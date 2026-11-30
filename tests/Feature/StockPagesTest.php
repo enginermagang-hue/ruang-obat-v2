@@ -1,0 +1,84 @@
+<?php
+
+use App\Models\Drug;
+use App\Models\Facility;
+use App\Models\FundSource;
+use App\Models\StockLot;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed();
+});
+
+function stockPageUser(string $email): User
+{
+    return User::query()->where('email', $email)->firstOrFail();
+}
+
+function stockPageLot(string $facilityCode, string $batch): StockLot
+{
+    return StockLot::query()->create([
+        'facility_id' => Facility::query()->where('code', $facilityCode)->value('id'),
+        'drug_id' => Drug::query()->where('generic_name', 'parasetamol')->where('dosage_form', 'TABLET')->value('id'),
+        'batch_no' => $batch,
+        'expired_date' => now()->addMonths(5)->toDateString(),
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'state' => 'AVAILABLE',
+        'qty_on_hand_base' => 75,
+        'unit_cost' => 800,
+    ]);
+}
+
+it('renders the stock page with the server data table', function () {
+    stockPageLot('PKM-01', 'PAGE-LOT-01');
+
+    $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
+        ->get('/stok')
+        ->assertOk()
+        ->assertSee('Stok & Batch')
+        ->assertSee('Saldo per lot')
+        ->assertSee('stock-lots')
+        ->assertSee('Near-ED (< 6 bulan)');
+});
+
+it('renders the lot detail page and blocks other facilities', function () {
+    $own = stockPageLot('PKM-01', 'PAGE-OWN');
+    $other = stockPageLot('PUSTU-01', 'PAGE-OTHER');
+
+    $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
+        ->get("/stok/{$own->id}")
+        ->assertOk()
+        ->assertSee('Riwayat batch')
+        ->assertSee('Mutasi ledger (50 terakhir)');
+
+    $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
+        ->get("/stok/{$other->id}")
+        ->assertForbidden();
+});
+
+it('renders pagu and charts on the dinas dashboard', function () {
+    $this->actingAs(stockPageUser('admin@ruang-obat.test'))
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee('Sebaran kedaluwarsa lot')
+        ->assertSee('Pagu anggaran')
+        ->assertSee('Menunggu tindakan Anda')
+        ->assertSee('Prioritas near-ED');
+});
+
+it('keeps the pustu dashboard free of charts and pagu', function () {
+    $this->actingAs(stockPageUser('operator.pustu@ruang-obat.test'))
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee('Prioritas near-ED')
+        ->assertDontSee('Sebaran kedaluwarsa lot')
+        ->assertDontSee('Pagu anggaran');
+});
+
+it('requires authentication for stock pages', function () {
+    $this->get('/stok')->assertRedirect('/login');
+    $this->get('/dashboard')->assertRedirect('/login');
+});

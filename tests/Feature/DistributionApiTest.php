@@ -1,0 +1,239 @@
+<?php
+
+use App\Models\Distribution;
+use App\Models\Drug;
+use App\Models\Facility;
+use App\Models\FundSource;
+use App\Models\StockInTransit;
+use App\Models\StockLedger;
+use App\Models\StockLot;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed();
+});
+
+function distUser(string $email): User
+{
+    return User::query()->where('email', $email)->firstOrFail();
+}
+
+function facilityId(string $code): int
+{
+    return (int) Facility::query()->where('code', $code)->value('id');
+}
+
+function seedPkmStock(float $qty = 1000): StockLot
+{
+    return StockLot::query()->create([
+        'facility_id' => facilityId('PKM-01'),
+        'drug_id' => Drug::query()->where('generic_name', 'parasetamol')->where('dosage_form', 'TABLET')->value('id'),
+        'batch_no' => 'PKM-BATCH-01',
+        'expired_date' => now()->addMonths(6)->toDateString(),
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'state' => 'AVAILABLE',
+        'qty_on_hand_base' => $qty,
+        'unit_cost' => 1000,
+    ]);
+}
+
+it('rejects self-managed source for stock requests', function () {
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'BLUD_PKM')->value('id'),
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => Drug::query()->value('id'), 'qty_requested_base' => 10]],
+    ])->assertStatus(422);
+});
+
+it('runs the full request → SBBK → BAST flow with a shortage', function () {
+    $lot = seedPkmStock(1000.0);
+    $drugId = (int) $lot->drug_id;
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+
+    // 1. Pustu mengajukan permintaan ke PKM.
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $request = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => $dak,
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugId, 'qty_requested_base' => 300]],
+    ])->assertCreated()->json('data');
+
+    $this->postJson("/api/v1/stock-requests/{$request['id']}/submit")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'submitted');
+
+    // 2. Apoteker PKM menyetujui (penyetuju ≠ pembuat).
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $this->postJson("/api/v1/stock-requests/{$request['id']}/approve")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'approved');
+
+    // 3. PKM menerbitkan SBBK; FEFO memilih batch otomatis.
+    $distribution = $this->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-01'),
+        'request_id' => $request['id'],
+        'fund_source_id' => $dak,
+        'items' => [[
+            'drug_id' => $drugId,
+            'fund_source_id' => $dak,
+            'qty_issued_base' => 300,
+        ]],
+    ])->assertCreated()->json('data');
+
+    expect($distribution['status'])->toBe('in_transit')
+        ->and($distribution['sbbk_number'])->toMatch('/^SBBK-[A-Z0-9]+-\d{4}\/\d{4}$/')
+        ->and((float) StockLot::query()->find($lot->id)->qty_on_hand_base)->toBe(700.0);
+
+    $this->assertDatabaseHas('stock_ledger', [
+        'doc_type' => 'DISTRIBUTION_OUT',
+        'doc_number' => $distribution['sbbk_number'],
+    ]);
+
+    $this->assertDatabaseHas('stock_in_transit', [
+        'distribution_id' => $distribution['id'],
+        'status' => 'in_transit',
+    ]);
+
+    // 4. Pustu menerima sebagian → BAST + selisih susut-kirim.
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $bast = $this->postJson('/api/v1/bast', [
+        'distribution_id' => $distribution['id'],
+        'received_at' => now()->toDateString(),
+        'items' => [[
+            'distribution_item_id' => $distribution['items'][0]['id'],
+            'qty_received_base' => 280,
+            'discrepancy_reason' => 'short_shipped',
+        ]],
+    ])->assertCreated()->json('data');
+
+    expect($bast['bast_number'])->toMatch('/^BAST-[A-Z0-9]+-\d{4}\/\d{4}$/')
+        ->and($bast['discrepancies'])->toHaveCount(1)
+        ->and((float) $bast['discrepancies'][0]['qty_short_base'])->toBe(20.0);
+
+    $pustuLot = StockLot::query()
+        ->where('facility_id', facilityId('PUSTU-01'))
+        ->where('batch_no', 'PKM-BATCH-01')
+        ->firstOrFail();
+
+    expect((float) $pustuLot->qty_on_hand_base)->toBe(280.0);
+
+    $ledger = StockLedger::query()->where('doc_number', $bast['bast_number'])->orderBy('id')->get();
+
+    expect($ledger->pluck('doc_type')->all())->toBe(['DISTRIBUTION_IN', 'SHORTAGE'])
+        ->and((float) $ledger[0]->qty_in_base)->toBe(300.0)
+        ->and((float) $ledger[1]->qty_out_base)->toBe(20.0)
+        ->and((float) $ledger[1]->balance_after_base)->toBe(280.0);
+
+    expect(Distribution::query()->find($distribution['id'])->status)->toBe('partially_received')
+        ->and(StockInTransit::query()->where('distribution_id', $distribution['id'])->value('status'))->toBe('shortage')
+        ->and($this->getJson('/api/v1/stock-requests/'.$request['id'])->json('data.status'))->toBe('received');
+});
+
+it('rejects distribution to a non-child facility', function () {
+    seedPkmStock();
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $this->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PKM-02'),
+        'fund_source_id' => $dak,
+        'items' => [[
+            'drug_id' => Drug::query()->value('id'),
+            'fund_source_id' => $dak,
+            'qty_issued_base' => 10,
+        ]],
+    ])->assertStatus(422);
+});
+
+it('rejects issuing more than available stock', function () {
+    seedPkmStock(50.0);
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $this->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-01'),
+        'fund_source_id' => $dak,
+        'items' => [[
+            'drug_id' => Drug::query()->value('id'),
+            'fund_source_id' => $dak,
+            'qty_issued_base' => 100,
+        ]],
+    ])->assertStatus(422);
+});
+
+it('requires a reason for manual batch override', function () {
+    seedPkmStock();
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $this->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-01'),
+        'fund_source_id' => $dak,
+        'items' => [[
+            'drug_id' => Drug::query()->value('id'),
+            'fund_source_id' => $dak,
+            'qty_issued_base' => 10,
+            'batch_no' => 'PKM-BATCH-01',
+            'expired_date' => now()->addMonths(6)->toDateString(),
+        ]],
+    ])->assertStatus(422);
+});
+
+it('only allows the receiving facility to create the BAST', function () {
+    $lot = seedPkmStock();
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $distribution = $this->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-01'),
+        'fund_source_id' => $dak,
+        'items' => [[
+            'drug_id' => $lot->drug_id,
+            'fund_source_id' => $dak,
+            'qty_issued_base' => 10,
+        ]],
+    ])->json('data');
+
+    $this->postJson('/api/v1/bast', [
+        'distribution_id' => $distribution['id'],
+        'items' => [[
+            'distribution_item_id' => $distribution['items'][0]['id'],
+            'qty_received_base' => 10,
+        ]],
+    ])->assertForbidden();
+
+    // Penerima (Pustu) boleh.
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $this->postJson('/api/v1/bast', [
+        'distribution_id' => $distribution['id'],
+        'items' => [[
+            'distribution_item_id' => $distribution['items'][0]['id'],
+            'qty_received_base' => 10,
+        ]],
+    ])->assertCreated();
+});

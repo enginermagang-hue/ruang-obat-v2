@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Requests\StockRequestRequest;
+use App\Models\Facility;
+use App\Models\FundSource;
+use App\Models\StockRequest;
+use App\Models\StockRequestItem;
+use App\Support\AuditLogger;
+use App\Support\DocumentNumberGenerator;
+use App\Support\FacilityAccess;
+use App\Support\FacilityQuery;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Permintaan ke induk (FR-17): hanya sumber VIA_IFK; SELF_MANAGED diarahkan ke PO mandiri (BR-04).
+ * Pustu→PKM, PKM/RS→IFK divalidasi lewat relasi parent_id.
+ */
+class StockRequestController extends ApiController
+{
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', StockRequest::class);
+
+        $query = FacilityQuery::apply(StockRequest::query()->with(['facility', 'parentFacility', 'fundSource']), $request->user())
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('q'), fn ($q) => $q->where('request_number', 'like', '%'.$request->string('q').'%'));
+
+        $this->applySort($query, $request, ['id', 'request_number', 'period', 'status'], 'id');
+
+        return $this->paginated($query->paginate($this->perPage($request)));
+    }
+
+    public function store(StockRequestRequest $request): JsonResponse
+    {
+        $this->authorize('create', StockRequest::class);
+
+        $data = $request->validated();
+        $facility = Facility::query()->findOrFail($data['facility_id']);
+
+        abort_unless((new FacilityAccess($request->user()))->canWrite((int) $facility->getKey()), 403, 'Tidak berwenang pada fasilitas ini.');
+
+        if ((int) $facility->parent_id !== (int) $data['parent_facility_id']) {
+            return response()->json([
+                'message' => 'Permintaan hanya boleh dikirim ke fasilitas induk langsung.',
+            ], 422);
+        }
+
+        $fundSource = FundSource::query()->findOrFail($data['fund_source_id']);
+
+        if ($fundSource->tipe_penyaluran !== 'VIA_IFK') {
+            return response()->json([
+                'message' => 'Sumber dana mandiri tidak memakai permintaan ke induk; buat PO mandiri (BR-04).',
+            ], 422);
+        }
+
+        $stockRequest = DB::transaction(function () use ($data, $facility, $request): StockRequest {
+            $stockRequest = StockRequest::query()->create([
+                'facility_id' => $facility->getKey(),
+                'parent_facility_id' => (int) $data['parent_facility_id'],
+                'request_type' => $data['request_type'],
+                'fund_source_id' => (int) $data['fund_source_id'],
+                'request_number' => DocumentNumberGenerator::next((int) $facility->getKey(), 'REQ'),
+                'period' => $data['period'],
+                'status' => 'draft',
+                'created_by' => $request->user()->getKey(),
+            ]);
+
+            foreach ((array) $data['items'] as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                StockRequestItem::query()->create([
+                    'request_id' => $stockRequest->getKey(),
+                    'drug_id' => (int) $item['drug_id'],
+                    'qty_requested_base' => (float) $item['qty_requested_base'],
+                    'notes' => $item['notes'] ?? null,
+                ]);
+            }
+
+            return $stockRequest->refresh();
+        });
+
+        AuditLogger::write('DISTRIBUTION', 'stock_request.created', $stockRequest, null, $stockRequest->toArray(), $stockRequest->request_number);
+
+        return $this->created($stockRequest->load('items')->toArray());
+    }
+
+    public function show(StockRequest $stockRequest): JsonResponse
+    {
+        $this->authorize('view', $stockRequest);
+
+        return $this->ok($stockRequest->load(['items.drug', 'facility', 'parentFacility', 'fundSource'])->toArray());
+    }
+
+    public function submit(StockRequest $stockRequest): JsonResponse
+    {
+        $this->authorize('update', $stockRequest);
+
+        if ($stockRequest->status !== 'draft') {
+            return response()->json(['message' => 'Hanya permintaan draft yang bisa diajukan.'], 422);
+        }
+
+        $stockRequest->forceFill(['status' => 'submitted'])->save();
+
+        AuditLogger::write('DISTRIBUTION', 'stock_request.submitted', $stockRequest, null, ['status' => 'submitted'], $stockRequest->request_number);
+
+        return $this->ok($stockRequest->toArray());
+    }
+
+    public function approve(StockRequest $stockRequest): JsonResponse
+    {
+        $this->authorize('approve', $stockRequest);
+
+        if ($stockRequest->status !== 'submitted') {
+            return response()->json(['message' => 'Hanya permintaan submitted yang bisa disetujui.'], 422);
+        }
+
+        // Penyetuju harus berwenang pada fasilitas induk (penerima permintaan).
+        abort_unless(
+            (new FacilityAccess(request()->user()))->canWrite((int) $stockRequest->parent_facility_id),
+            403,
+            'Tidak berwenang menyetujui permintaan fasilitas ini.'
+        );
+
+        $stockRequest->forceFill([
+            'status' => 'approved',
+            'approved_by' => request()->user()->getKey(),
+        ])->save();
+
+        AuditLogger::write('DISTRIBUTION', 'stock_request.approved', $stockRequest, null, ['status' => 'approved'], $stockRequest->request_number);
+
+        return $this->ok($stockRequest->toArray());
+    }
+
+    public function reject(StockRequest $stockRequest): JsonResponse
+    {
+        $this->authorize('approve', $stockRequest);
+
+        if ($stockRequest->status !== 'submitted') {
+            return response()->json(['message' => 'Hanya permintaan submitted yang bisa ditolak.'], 422);
+        }
+
+        $stockRequest->forceFill([
+            'status' => 'rejected',
+            'approved_by' => request()->user()->getKey(),
+        ])->save();
+
+        AuditLogger::write('DISTRIBUTION', 'stock_request.rejected', $stockRequest, null, ['status' => 'rejected'], $stockRequest->request_number);
+
+        return $this->ok($stockRequest->toArray());
+    }
+}

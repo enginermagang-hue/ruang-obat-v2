@@ -1,0 +1,69 @@
+@php
+    $isCompact = (bool) ($compact ?? false);
+    $showFund = (bool) ($showFund ?? false);
+@endphp
+
+<div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-100 text-sm {{ $isCompact ? 'text-xs' : '' }}">
+        <thead class="{{ $isCompact ? 'bg-slate-50/60' : 'bg-slate-50/80' }}">
+            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <th scope="col" class="sticky left-0 z-10 min-w-56 bg-slate-50 px-3 py-2.5">Obat</th>
+                <th scope="col" class="px-3 py-2.5 text-right">Stok Awal</th>
+                <th scope="col" class="px-3 py-2.5 text-right">Penerimaan</th>
+                <th scope="col" class="px-3 py-2.5 text-right">Persediaan</th>
+                <th scope="col" class="px-3 py-2.5 text-right">Pemakaian</th>
+                <th scope="col" class="px-3 py-2.5 text-right">Sisa</th>
+                <th scope="col" class="px-3 py-2.5 text-right">SO</th>
+                <th scope="col" class="px-3 py-2.5 text-right">Permintaan</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            @forelse ($lines as $line)
+                <tr class="hover:bg-slate-50/60">
+                    <td class="sticky left-0 z-10 bg-white px-3 py-2.5">
+                        <span class="block font-medium text-slate-800">{{ $line['drug'] }}</span>
+                        @if (($line['note'] ?? null) !== null)
+                            <span class="mt-0.5 block text-[10px] font-normal text-slate-400">{{ $line['note'] }}</span>
+                        @endif
+                        @if ($showFund && ($line['per_fund'] ?? []) !== [])
+                            <span class="mt-0.5 block text-[10px] font-normal text-slate-400">
+                                @foreach ($line['per_fund'] as $source => $fund)
+                                    {{ $source }}: {{ format_qty($fund['start'] ?? 0) }}/{{ format_qty($fund['received'] ?? 0) }}/{{ format_qty($fund['out'] ?? 0) }}@if (! $loop->last) · @endif
+                                @endforeach
+                            </span>
+                        @endif
+                    </td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ format_qty($line['stock_start_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ format_qty($line['received_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums font-medium text-slate-800">{{ format_qty($line['provision_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ format_qty($line['usage_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums {{ $line['stock_end_base'] <= 0 ? 'text-red-600' : 'text-slate-700' }}">{{ format_qty($line['stock_end_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ format_qty($line['stock_optimum_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right">
+                        <span class="inline-flex min-w-12 justify-end rounded-md px-1.5 py-0.5 tabular-nums {{ $line['requested_base'] > 0 ? 'bg-emerald-50 font-semibold text-emerald-800' : 'text-slate-400' }}">
+                            {{ format_qty($line['requested_base']) }}
+                        </span>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="8" class="px-3 py-10 text-center text-sm text-slate-400">Tidak ada baris LPLPO untuk periode ini.</td>
+                </tr>
+            @endforelse
+        </tbody>
+        @if (($totals ?? null) !== null && $lines !== [])
+            <tfoot class="border-t-2 border-slate-200 bg-slate-50/80 font-semibold text-slate-800">
+                <tr>
+                    <td class="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-xs uppercase tracking-wider text-slate-500">Total</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['stock_start_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['received_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['provision_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['usage_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['stock_end_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['stock_optimum_base']) }}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-emerald-800">{{ format_qty($totals['requested_base']) }}</td>
+                </tr>
+            </tfoot>
+        @endif
+    </table>
+</div>

@@ -1,0 +1,118 @@
+# AGENTS.md — Ruang Obat
+
+## Konteks
+
+Sistem manajemen logistik & stok obat berjenjang: Dinas Kesehatan (Gudang IFK), Rumah Sakit (IFRS), Puskesmas Induk, dan Puskesmas Pembantu (Pustu).
+
+Dokumen sumber kebenaran:
+
+- `PRD.md` — kebutuhan fungsional, RBAC, aturan bisnis
+- `Tech-Stack.md` — stack, pola frontend, katalog komponen
+- `Database-Schema.md` — skema tabel, enum, aturan integritas
+- `ROADMAP.md` — papan status & backlog
+
+Bila kode bertentangan dengan dokumen, **dokumen menang** — atau perbarui dokumen lebih dulu, baru kode.
+
+## Perintah
+
+- `npm run markdown:format` — format semua markdown (Prettier).
+- `npm run markdown:check` — verifikasi format; wajib lolos sebelum menyatakan selesai.
+
+Perintah Laravel (Laravel 13, PHP 8.4):
+
+- `php artisan test` atau `npm test` — Pest 5 (semua test).
+- `php artisan migrate` — migrasi DB. Development & test: SQLite; production: MySQL 8. Migrasi wajib portabel (tanpa `ENUM`, generated column, atau `SIGNAL` tanpa guard driver).
+- `php artisan migrate:fresh --seed` — reset DB dev + seeder master data (khusus local/testing; produksi hanya role/permission).
+- `php artisan db:seed` — seeder idempoten, aman dijalankan ulang. Password user contoh dari `SEED_USER_PASSWORD` (default lokal: `password`).
+- `composer lint` — Pint (format PHP). `composer analyse` — Larastan level 6.
+- `npm run build` / `npm run dev` — Vite (Tailwind v4 + Preline v5 + Alpine).
+- `npm run seed:fake:generate` — Node membuat JSON data demo 24 bulan di `docs/fake-data/` (tanpa menyentuh DB).
+- `npm run seed:fake` — generate + putar ulang JSON ke DB lewat `FakeDemoSeeder`. Wajib database bersih, local/testing saja.
+- `php artisan forecast:train --all --sync` — latih ANN manual. Tanpa `--sync` masuk queue; `--facility` + `--drug` untuk satu pasangan; `--force` melatih ulang.
+- `composer dev` — serve + queue + Pail + Vite sekaligus.
+
+## Data Demo
+
+- `scripts/seed-fake/` (Node) hanya menghasilkan `docs/fake-data/transactions.json`; tidak menyentuh DB dan tanpa dependency baru.
+- `FakeDemoSeeder` memutar ulang event lewat service domain (PO, penerimaan, distribusi, BAST, pemakaian, opname, LPLPO, RKO) sehingga ledger, audit, dan SoD tetap konsisten. Batch demo berprefix `FAKE-`.
+- Alur: `php artisan migrate:fresh --seed` → `npm run seed:fake` → `php artisan forecast:train --all --sync`.
+- Window 24 bulan berakhir di bulan lalu (bulan berjalan belum utuh). Edge case: 1 lot kedaluwarsa (karantina + musnah), 1 near-ED, 1 BAST kurang kirim, 1 retur, 1 penerimaan draft, 1 opname.
+- Hanya untuk local/testing; `FakeDemoSeeder` menolak berjalan di produksi dan menolak database yang sudah berisi transaksi.
+
+## Kontrak API (v1)
+
+- Prefix `/api/v1`, auth Bearer Sanctum, token kedaluwarsa 24 jam (`sanctum.expiration=1440`), throttle 60/menit (login 5/menit).
+- Cookie sesi Blade → `/api/v1` hanya aktif untuk host di `SANCTUM_STATEFUL_DOMAINS` (`localhost:*` + `127.0.0.1:*` untuk dev; produksi domain riil tanpa wildcard). `APP_URL` harus sama dengan URL yang dipakai; bila host tidak terdaftar, Axios menerima 401 meski halaman sudah login.
+- Sukses daftar: `{data, meta{current_page,per_page,total,last_page}}`. Sukses objek: `{data}`. Error: `{message, errors}` (422 validasi).
+- Query daftar: `?page&per_page&sort&direction&q`; `per_page` maks 100, `sort` dibatasi whitelist per endpoint.
+- Otorisasi lewat Policy + `FacilityQuery::apply()` untuk isolasi fasilitas; semua mutasi ditulis ke `audit_logs` (`MASTER`), auth ke `AUTH`.
+- Gelombang 1 (selesai): `auth/login|logout|me`, `facilities`, `fund-sources`, `suppliers`, `drugs`, `drugs/{drug}/packagings`, `drug-prices`, `budgets`.
+- Gelombang 2 (selesai): `purchase-orders` (+`/submit`, `/approve`, `/cancel`), `receipts` (+`/verify`). PO: validasi `VIA_IFK` vs `SELF_MANAGED` (BR-04), komitmen pagu saat approve, SoD pembuat≠penyetuju. Penerimaan: input draft (gudang) → posting oleh verifikator berbeda; posting menulis `stock_lots` + `stock_ledger` dalam satu transaksi ber-lock.
+- Gelombang 3 (selesai): `stock-requests` (+`/submit`, `/approve`, `/reject`), `distributions`, `bast`. Permintaan hanya `VIA_IFK`; SBBK wajib tujuan anak langsung, FEFO default (override batch wajib alasan), stok keluar + `stock_in_transit` + ledger satu transaksi. BAST menulis `DISTRIBUTION_IN` sebesar qty SBBK lalu `SHORTAGE` sebesar selisih sehingga saldo akhir = qty diterima; selisih masuk `bast_discrepancies`.
+- Gelombang 4 (selesai): `usages` (potong lot + ledger `USAGE`), `stock-opnames` (+`/submit`, `/approve`, `/reject`). Opname berjenjang: Pustu pending → disetujui PKM; `diff = fisik − sistem` diterapkan saat approve via ledger `OPNAME_ADJ`; pembuat ≠ penyetuju.
+
+- Gelombang 5 (selesai): `lplpo-reports` (+`/submit`, `/approve`). Dibuat dari agregasi `stock_ledger` (stok awal, penerimaan, keluar) + `usages`; `SO = SK+SWK+SWT+SP`, `Permintaan = max(0, SO − Sisa)`; LPLPO PKM mengonsolidasi Pustu dan menyimpan `snapshot_json` per sub-unit; In-Transit belum BAST otomatis tidak terhitung.
+- Gelombang 6 (selesai): `rkos` (+`/submit`, `/verify`, `/reject`, `/send`). Dihitung dari pemakaian 12 bulan + saldo lot (`A=(B+C+D)−E`), semua fasilitas wajib lewat Dinas; verifikasi hanya Admin Dinas, pembuat ≠ verifikator, penolakan wajib alasan.
+- Gelombang 7 (selesai): `quarantine-lots`, `returns` (+`/approve`, `/ship`, `/complete`), `destructions` (+`/approve`, `/execute`). Karantina memindahkan state lot (qty tetap, label unik); retur keluar via ledger `RETURN_OUT`; pemusnahan hanya dari QUARANTINE, keluar via `DESTRUCTION` saat BA dieksekusi, wajib 2 saksi + approve Admin.
+- Gelombang 8 (selesai): `forecast-models` (+`/predict`), `forecast-runs`. ANN backprop `12-x-1` PHP murni (sigmoid, normalisasi `0,8·…+0,1`), snapshot dataset + SHA-256, training via queue `TrainDrugModel`, metrik MSE/RMSE/MAPE/SMAPE, backtest `TEST` + prediksi `LIVE`, histori <12 bulan ditolak 422.
+- Gelombang 9 (selesai): job terjadwal `FlagNearEd` (01:00, ED lewat → karantina otomatis + label, near-ED → audit `stock.near_ed` tanpa ubah stok), `AgeInTransit` (01:15, `days_in_transit` + alert >7 hari), `TrainDrugModels` (02:00, dispatch training per fasilitas×obat dengan histori ≥12 bulan). Semua idempoten, `withoutOverlapping` + `onOneServer`.
+- Gelombang 10a (selesai): `dashboard/summary` adaptif per peran (stok, pagu, antrean approval, transit; cache 5 menit) + `stock-lots` (filter state/ED/cari, default hanya lot bersaldo) dan detail lot berisi 50 mutasi ledger. Halaman Blade `/stok`, `/stok/{lot}`, dan dashboard; ChartJS lazy hanya dimuat di non-Pustu.
+- Gelombang 10b (selesai): halaman master data `/obat`, `/supplier`, `/sumber-dana` (+pagu), `/fasilitas`; `form-async` mendukung ubah via `openFor` (method PUT, trigger opsional), endpoint `facilities` memuat relasi induk.
+- Gelombang 10c (selesai): halaman Purchase Order — daftar, form buat/ubah multi-item (`po-form`: kemasan per obat, total & sisa pagu real-time, validasi kanal VIA_IFK/SELF_MANAGED), detail dengan ajukan/setujui/batalkan (`po-detail`, SoD pembuat≠penyetuju), palette Ctrl/Cmd+K.
+- Refactor 10c: header PO memakai `x-inputs.select/text/textarea`; baris item memakai komponen reusable `line-items` (kontrol native, opsi async, kolom computed + total) yang juga dipakai di galeri komponen.
+- Belum: halaman penerimaan, permintaan/distribusi/BAST, pemakaian/opname, LPLPO, RKO, forecast, pengguna/audit trail, ekspor PDF/XLSX, uji konkurensi/NFR.
+
+## Konvensi Bahasa
+
+- Dokumen & UI: Bahasa Indonesia.
+- Nama tabel, nama kolom, dan nilai enum di database: Bahasa Inggris.
+- Label Indonesia hanya lewat `lang/id/enums.php` + helper `enum_label()`. Jangan hardcode string Indonesia di Blade.
+
+## Stack (mengikat — jangan diganti tanpa persetujuan)
+
+- Backend: Laravel 13, REST API `/api/v1`, Sanctum, Fortify, Socialite, Spatie Permission.
+- Frontend: Blade + Tailwind CSS v4 + Preline v5 + AlpineJS + AxiosJS.
+- Dilarang: HTMX, DataTable/jQuery, Tom Select, Flatpickr langsung.
+    - Select → Preline Advanced Select (`hasSearch: false` bila opsi < 10).
+    - Date → Preline Advanced Datepicker (Vanilla Calendar Pro + lodash).
+- ChartJS hanya di dashboard, lazy-load. Halaman operasional Pustu tanpa ChartJS.
+- Tabel: komponen custom `data-table` 2 mode — `server` (> 100 baris) dan `simple` (< 50 baris), dengan skeleton 5–8 baris, tanpa reload halaman.
+- Animasi/transisi wajib menghormati `prefers-reduced-motion`.
+
+## Aturan Data (tidak boleh dilanggar)
+
+- `stock_ledger` append-only: tidak ada `UPDATE`/`DELETE`; koreksi hanya via void dokumen, opname, BA selisih, retur, atau pemusnahan.
+- Kunci stok: `(facility_id, drug_id, batch_no, expired_date, fund_source_id, state)`.
+- Kuantitas dalam base unit `DECIMAL(18,4)`; uang `DECIMAL(18,2)`; tidak boleh float.
+- Segregation of Duties: pembuat PO/opname/LPLPO ≠ penyetuju; Admin tidak menginput penerimaan fisik.
+- `users` = tabel bawaan Laravel + migrasi tambahan; jangan mengedit migrasi bawaan Laravel.
+- Prediksi wajib menyimpan snapshot dataset + log epoch; ANN ditolak bila histori < 12 bulan.
+- Semua mutasi stok dalam satu DB transaction dengan row lock; saldo tidak boleh negatif.
+
+## Aturan Bisnis Kunci
+
+- Sumber dana: `VIA_IFK` vs `SELF_MANAGED`. RKO wajib lewat Dinas untuk semua tipe sumber dana.
+- Rumah Sakit punya dua jalur: mandiri (PO sendiri via e-Katalog) dan program (permintaan ke IFK). Jangan perlakukan RS seperti Puskesmas.
+- Pustu hanya mengirim LPLPO sub-unit dan draf angka; tidak menyusun RKO sendiri.
+- LPLPO: `Persediaan = Stok Awal + Penerimaan`, `Sisa = Persediaan - Pemakaian`, `SO = SK + SWK + SWT + SP`, `Permintaan = max(0, SO - Sisa)`.
+- FEFO sebagai default; override batch wajib alasan + persetujuan Kepala Gudang + log.
+- Distribusi memakai SBBK + BAST; selisih dicatat sebagai mutasi `SHORTAGE`, bukan dihapus.
+- ED `YYYY-MM` berarti berlaku sampai hari terakhir bulan tersebut.
+
+## Anti Scope-Creep
+
+Jangan menambahkan tanpa persetujuan eksplisit:
+
+- modul rapat/notulen (rakor tetap di luar sistem);
+- depo internal (UGD, rawat jalan, KIA) sebagai entitas stok terpisah — pemakaian dicatat agregat;
+- SIMRS/RME pasien, diagnosis, atau resep individual;
+- integrasi e-Monev, e-Katalog, SIPNAP (Fase 2);
+- package ML baru untuk v1 (ANN ditulis PHP murni).
+
+## Alur Kerja
+
+1. Baca `ROADMAP.md` sebelum mulai bekerja.
+2. Selesaikan satu modul sampai test hijau sebelum pindah ke modul lain.
+3. Perbarui `ROADMAP.md` (centang) hanya setelah pekerjaan benar-benar terverifikasi.
+4. Perubahan skema DB wajib memperbarui `Database-Schema.md`; perubahan stack wajib memperbarui `Tech-Stack.md`; perubahan kebutuhan wajib memperbarui `PRD.md`.
+5. Jalankan `npm run markdown:check` sebelum menyatakan pekerjaan selesai.

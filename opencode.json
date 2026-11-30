@@ -1,0 +1,21 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+    "mcp": {
+        "browsermcp": {
+            "type": "local",
+            "command": [
+                "node",
+                "C:/laragon/bin/nodejs/node-v24/node_modules/@browsermcp/mcp/dist/index.js"
+            ]
+        },
+        "laravel-boost": {
+            "type": "local",
+            "enabled": true,
+            "command": [
+                "php",
+                "artisan",
+                "boost:mcp"
+            ]
+        }
+    }
+}

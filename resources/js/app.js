@@ -1,0 +1,49 @@
+import './bootstrap';
+import Alpine from 'alpinejs';
+import * as FloatingUIDOM from '@floating-ui/dom';
+import _ from 'lodash';
+
+// Preline datepicker memakai lodash global (`_`).
+window._ = _;
+
+// Preline select dengan `dropdownScope: "window"` membutuhkan Floating UI
+// untuk memindahkan dropdown ke <body> dan menghitung posisinya.
+window.FloatingUIDOM = FloatingUIDOM;
+
+// Preline v5 — impor per plugin sesuai kebutuhan halaman agar bundle tetap
+// ringan (NFR Pustu <500KB).
+//
+// Catatan: package.json Preline menandai `sideEffects` hanya untuk entry
+// tertentu, jadi Vite membuang plugin yang diimpor murni untuk auto-init.
+// `vite.config.js` menimpa flag itu lewat plugin `prelineSideEffects`.
+import 'preline/plugins/overlay';
+import 'preline/plugins/dropdown';
+import 'preline/plugins/select';
+import 'preline/plugins/datepicker';
+import 'preline/plugins/toggle-password';
+import 'preline/plugins/strong-password';
+import 'preline/plugins/file-upload';
+import 'preline/plugins/input-number';
+import 'preline/plugins/pin-input';
+import 'preline/plugins/combobox';
+
+// Komponen Alpine per halaman.
+import './auth/login';
+import './components/app-shell';
+import './components/combobox';
+import './components/data-table';
+import './components/dashboard-chart';
+import './components/form-async';
+import './components/line-items';
+import './components/opname-form';
+import './components/pin';
+import './components/po-detail';
+import './components/po-form';
+import './components/receive-check';
+import './components/stock-picker';
+import './components/stock-lot';
+import './components/toast';
+
+window.Alpine = Alpine;
+
+Alpine.start();

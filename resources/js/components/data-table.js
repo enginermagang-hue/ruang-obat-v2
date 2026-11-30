@@ -1,0 +1,473 @@
+import Alpine from 'alpinejs';
+
+const enumLabels = (() => {
+    try {
+        const node = document.getElementById('enum-labels');
+
+        return node ? JSON.parse(node.textContent) : {};
+    } catch {
+        return {};
+    }
+})();
+
+const escapeHtml = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+const numberFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 });
+const currencyFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+});
+const dateFormatter = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
+const toneClasses = {
+    red: 'bg-red-50 text-red-700 ring-red-600/15',
+    amber: 'bg-amber-50 text-amber-800 ring-amber-600/15',
+    emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-600/15',
+    sky: 'bg-sky-50 text-sky-700 ring-sky-600/15',
+    slate: 'bg-slate-100 text-slate-600 ring-slate-500/15',
+};
+
+const dotClasses = {
+    red: 'bg-red-500',
+    amber: 'bg-amber-500',
+    emerald: 'bg-emerald-500',
+    sky: 'bg-sky-500',
+    slate: 'bg-slate-400',
+};
+
+const positiveValues = ['approved', 'received', 'verified', 'sent', 'closed', 'completed', 'posted', 'active', 'AVAILABLE'];
+const warningValues = ['draft', 'submitted', 'pending', 'partial', 'partially_received', 'in_transit', 'issued', 'training', 'MONTHLY', 'QUARTERLY'];
+const negativeValues = ['rejected', 'cancelled', 'failed', 'suspended', 'inactive', 'QUARANTINE', 'DESTROYED', 'RETURNED'];
+
+const badge = (tone, label, title = null) =>
+    `<span title="${escapeHtml(title ?? label)}" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${toneClasses[tone] ?? toneClasses.slate}"><span class="size-1.5 rounded-full ${dotClasses[tone] ?? dotClasses.slate}" aria-hidden="true"></span>${escapeHtml(label)}</span>`;
+
+function parseDate(value) {
+    if (!value) {
+        return null;
+    }
+
+    if (/^\d{4}-\d{2}$/.test(String(value))) {
+        const [year, month] = String(value).split('-').map(Number);
+        const date = new Date(year, month, 0);
+
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function monthsUntil(date) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
+
+    return (date.getFullYear() - today.getFullYear()) * 12 + (date.getMonth() - today.getMonth()) + (date < today ? -1 : 0);
+}
+
+function isPast(date) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
+
+    return date < today;
+}
+
+const builtInRenderers = {
+    text: (value) => escapeHtml(value ?? '—'),
+    mono: (value) => `<span class="font-mono text-xs text-slate-600">${escapeHtml(value ?? '—')}</span>`,
+    date: (value) => (value ? dateFormatter.format(new Date(value)) : '—'),
+    datetime: (value) => (value ? dateTimeFormatter.format(new Date(value)) : '—'),
+    qty: (value) => numberFormatter.format(Number(value ?? 0)),
+    currency: (value) => currencyFormatter.format(Number(value ?? 0)),
+    boolean: (value, column) =>
+        badge(
+            value ? 'emerald' : 'slate',
+            value ? column.trueLabel ?? 'Aktif' : column.falseLabel ?? 'Nonaktif',
+        ),
+    enum: (value, column) => {
+        if (value === null || value === undefined || value === '') {
+            return '—';
+        }
+
+        const label = enumLabels[column.enum]?.[value] ?? value;
+        let tone = 'slate';
+        if (positiveValues.includes(value)) {
+            tone = 'emerald';
+        } else if (warningValues.includes(value)) {
+            tone = 'amber';
+        } else if (negativeValues.includes(value)) {
+            tone = 'red';
+        }
+
+        if (column.tone && column.tone[value]) {
+            tone = column.tone[value];
+        }
+
+        return badge(tone, label);
+    },
+    badge_ed: (value) => {
+        const date = parseDate(value);
+
+        if (!date) {
+            return badge('slate', 'ED —');
+        }
+
+        const months = monthsUntil(date);
+
+        if (isPast(date)) {
+            return badge('red', 'Kedaluwarsa', `Berlaku sampai ${dateFormatter.format(date)}`);
+        }
+
+        if (months < 6) {
+            return badge('red', months < 1 ? '<1 bln' : `${months} bln`, `Berlaku sampai ${dateFormatter.format(date)}`);
+        }
+
+        if (months <= 12) {
+            return badge('amber', `${months} bln`, `Berlaku sampai ${dateFormatter.format(date)}`);
+        }
+
+        return badge('emerald', `${months} bln`, `Berlaku sampai ${dateFormatter.format(date)}`);
+    },
+    badge_stock: (value, column, row) => {
+        const qty = Number(value ?? 0);
+        const minimum = Number(row[column.minKey] ?? 0);
+        const unit = column.unit ? ` ${column.unit}` : '';
+        const lastUsed = column.lastUsedKey ? parseDate(row[column.lastUsedKey]) : null;
+        const isDead = qty > 0 && lastUsed !== null && (Date.now() - lastUsed.getTime()) / 86400000 > 180;
+
+        let tone = 'emerald';
+        let label = 'Aman';
+
+        if (qty <= 0) {
+            tone = 'red';
+            label = 'Habis';
+        } else if (isDead) {
+            tone = 'slate';
+            label = 'Mati';
+        } else if (minimum > 0 && qty < minimum) {
+            tone = 'amber';
+            label = 'Menipis';
+        } else if (minimum > 0 && qty > minimum * 3) {
+            tone = 'sky';
+            label = 'Overstock';
+        }
+
+        return badge(tone, label, `Stok ${numberFormatter.format(qty)}${unit}`);
+    },
+};
+
+const customRenderers = window.RuangObatTableRenderers ?? {};
+const renderers = { ...builtInRenderers, ...customRenderers };
+
+const actionClasses = {
+    primary: 'text-emerald-700 hover:bg-emerald-50',
+    danger: 'text-red-600 hover:bg-red-50',
+    secondary: 'text-slate-600 hover:bg-slate-100',
+};
+
+Alpine.data('dataTable', (config = {}) => ({
+    mode: config.mode ?? 'server',
+    endpoint: config.endpoint ?? '',
+    columns: config.columns ?? [],
+    rowKey: config.rowKey ?? 'id',
+    searchable: config.searchable ?? true,
+    searchPlaceholder: config.searchPlaceholder ?? 'Cari…',
+    emptyTitle: config.emptyTitle ?? 'Belum ada data',
+    emptyMessage: config.emptyMessage ?? null,
+    perPageOptions: config.perPageOptions ?? [10, 20, 50, 100],
+    perPage: config.perPage ?? 20,
+    q: '',
+    sort: config.sort ?? null,
+    direction: config.direction ?? 'asc',
+    page: 1,
+    rows: [],
+    meta: { current_page: 1, per_page: config.perPage ?? 20, total: 0, last_page: 1 },
+    filterValues: Object.fromEntries((config.filters ?? []).map((filter) => [filter.key, filter.default ?? ''])),
+    filterDefinitions: config.filters ?? [],
+    loading: true,
+    error: '',
+
+    init() {
+        this.load();
+    },
+
+    async load() {
+        this.loading = true;
+        this.error = '';
+
+        try {
+            const params = {};
+
+            if (this.mode === 'server') {
+                params.page = this.page;
+                params.per_page = this.perPage;
+
+                if (this.q.trim() !== '') {
+                    params.q = this.q.trim();
+                }
+
+                if (this.sort !== null) {
+                    params.sort = this.sort;
+                    params.direction = this.direction;
+                }
+
+                Object.entries(this.filterValues).forEach(([key, value]) => {
+                    if (value !== '' && value !== null && value !== undefined) {
+                        params[key] = value;
+                    }
+                });
+            } else {
+                params.per_page = 100;
+            }
+
+            const { data } = await window.axios.get(this.endpoint, { params });
+
+            this.rows = data?.data ?? [];
+
+            if (data?.meta) {
+                this.meta = data.meta;
+                this.page = data.meta.current_page ?? this.page;
+            } else {
+                this.meta = { current_page: 1, per_page: this.rows.length, total: this.rows.length, last_page: 1 };
+            }
+        } catch (error) {
+            this.rows = [];
+            const status = error.response?.status;
+
+            this.error =
+                status === 401
+                    ? 'Sesi Anda berakhir. Muat ulang halaman lalu masuk kembali.'
+                    : error.response?.data?.message ??
+                      'Data gagal dimuat. Periksa koneksi lalu coba lagi.';
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    refresh() {
+        this.load();
+    },
+
+    get visibleRows() {
+        if (this.mode !== 'simple') {
+            return this.rows;
+        }
+
+        let rows = [...this.rows];
+        const term = this.q.trim().toLowerCase();
+        const filterEntries = Object.entries(this.filterValues).filter(([, value]) => value !== '' && value !== null);
+
+        if (term !== '') {
+            rows = rows.filter((row) =>
+                this.columns.some((column) => {
+                    if (column.format === 'actions') {
+                        return false;
+                    }
+
+                    return String(this.valueFor(row, column) ?? '')
+                        .toLowerCase()
+                        .includes(term);
+                }),
+            );
+        }
+
+        filterEntries.forEach(([key, value]) => {
+            rows = rows.filter((row) => String(this.valueFor(row, { key }) ?? '') === String(value));
+        });
+
+        if (this.sort !== null) {
+            rows.sort((left, right) => {
+                const a = this.valueFor(left, { key: this.sort });
+                const b = this.valueFor(right, { key: this.sort });
+
+                if (a === b) {
+                    return 0;
+                }
+
+                const result = a === null || a === undefined ? 1 : b === null || b === undefined ? -1 : a > b ? 1 : -1;
+
+                return this.direction === 'desc' ? -result : result;
+            });
+        }
+
+        return rows;
+    },
+
+    get total() {
+        return this.mode === 'server' ? Number(this.meta.total ?? 0) : this.visibleRows.length;
+    },
+
+    get from() {
+        if (this.total === 0) {
+            return 0;
+        }
+
+        return this.mode === 'server' ? (this.page - 1) * this.perPage + 1 : 1;
+    },
+
+    get to() {
+        return this.mode === 'server' ? Math.min(this.page * this.perPage, this.total) : this.total;
+    },
+
+    get pages() {
+        const last = Number(this.meta.last_page ?? 1);
+        const start = Math.max(1, this.page - 2);
+        const end = Math.min(last, this.page + 2);
+
+        return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+    },
+
+    get activeFilterCount() {
+        return Object.values(this.filterValues).filter((value) => value !== '' && value !== null).length;
+    },
+
+    onSearch() {
+        if (this.mode === 'server') {
+            this.page = 1;
+            this.load();
+        }
+    },
+
+    setPage(page) {
+        if (this.mode !== 'server' || page < 1 || page > Number(this.meta.last_page ?? 1) || page === this.page) {
+            return;
+        }
+
+        this.page = page;
+        this.load();
+    },
+
+    setPerPage(size) {
+        const value = Number(size);
+
+        if (!Number.isFinite(value) || value <= 0 || this.perPage === value) {
+            return;
+        }
+
+        this.perPage = value;
+        this.page = 1;
+
+        if (this.mode === 'server') {
+            this.load();
+        }
+    },
+
+    setFilter(key, value) {
+        this.filterValues[key] = value;
+        this.page = 1;
+
+        if (this.mode === 'server') {
+            this.load();
+        }
+    },
+
+    filterLabel(filter) {
+        const value = this.filterValues[filter.key];
+        const option = (filter.options ?? []).find((item) => String(item.value) === String(value));
+
+        return option?.label ?? filter.placeholder ?? 'Semua';
+    },
+
+    sortBy(column) {
+        if (!column.sortable) {
+            return;
+        }
+
+        if (this.sort === column.key) {
+            this.direction = this.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.sort = column.key;
+            this.direction = 'asc';
+        }
+
+        if (this.mode === 'server') {
+            this.page = 1;
+            this.load();
+        }
+    },
+
+    get(row, path) {
+        return String(path ?? '')
+            .split('.')
+            .reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), row);
+    },
+
+    valueFor(row, column) {
+        return this.get(row, column.key);
+    },
+
+    renderCell(row, column) {
+        if (column.format === 'actions') {
+            return this.renderActions(column);
+        }
+
+        const value = this.valueFor(row, column);
+        const renderer = renderers[column.format ?? 'text'] ?? renderers.text;
+
+        return renderer(value, column, row);
+    },
+
+    renderActions(column) {
+        return `<div class="flex items-center justify-end gap-1">${(column.actions ?? [])
+            .map((action) => {
+                const classes = actionClasses[action.variant ?? 'secondary'] ?? actionClasses.secondary;
+
+                return `<button type="button" data-table-action="${escapeHtml(action.action)}" class="rounded-md px-2 py-1 text-xs font-medium transition ${classes}">${escapeHtml(action.label)}</button>`;
+            })
+            .join('')}</div>`;
+    },
+
+    handleRowAction(event, row) {
+        const button = event.target.closest('[data-table-action]');
+
+        if (!button) {
+            return;
+        }
+
+        this.$dispatch('table-action', { action: button.dataset.tableAction, row });
+    },
+
+    onFormSuccess(detail) {
+        if (!detail?.endpoint || !this.sameCollection(detail.endpoint)) {
+            return;
+        }
+
+        if (this.mode === 'server') {
+            this.load();
+
+            return;
+        }
+
+        const saved = detail.data ?? {};
+        const savedId = saved[this.rowKey];
+        const index = this.rows.findIndex((row) => row[this.rowKey] === savedId);
+
+        if (index >= 0) {
+            this.rows.splice(index, 1, saved);
+        } else if (savedId !== undefined) {
+            this.rows.unshift(saved);
+        }
+
+        this.meta.total = this.rows.length;
+    },
+
+    sameCollection(url) {
+        const normalize = (value) => String(value ?? '').split('?')[0].replace(/\/+$/, '');
+        const table = normalize(this.endpoint);
+        const form = normalize(url);
+
+        return form === table || form.startsWith(`${table}/`);
+    },
+}));

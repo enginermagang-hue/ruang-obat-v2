@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Receipt;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Policy Receipt: modul permission "receipt".
+ */
+class ReceiptPolicy extends BaseResourcePolicy
+{
+    protected string $module = 'receipt';
+
+    protected bool $facilityScoped = true;
+
+    public function verify(User $user, Model $model): bool
+    {
+        return $this->allows($user, 'verify') && $this->writable($user, $this->facilityOf($model))
+            && (int) $model->getAttribute('created_by') !== (int) $user->getKey();
+    }
+}

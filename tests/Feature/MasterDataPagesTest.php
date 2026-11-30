@@ -1,0 +1,89 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed();
+});
+
+function masterPageUser(string $email): User
+{
+    return User::query()->where('email', $email)->firstOrFail();
+}
+
+it('renders all master data pages for the dinas admin', function () {
+    $this->actingAs(masterPageUser('admin@ruang-obat.test'));
+
+    $this->get('/obat')->assertOk()->assertSee('Obat & KFA')->assertSee('Tambah obat');
+    $this->get('/supplier')->assertOk()->assertSee('Supplier')->assertSee('Tambah supplier');
+    $this->get('/sumber-dana')->assertOk()->assertSee('Sumber Dana & Pagu')->assertSee('Tambah sumber dana')->assertSee('Tambah pagu');
+    $this->get('/fasilitas')->assertOk()->assertSee('Fasilitas')->assertSee('Tambah fasilitas');
+});
+
+it('hides management forms from read-only roles', function () {
+    $this->actingAs(masterPageUser('operator.pkm@ruang-obat.test'))
+        ->get('/obat')
+        ->assertOk()
+        ->assertSee('Katalog obat')
+        ->assertDontSee('Tambah obat');
+
+    $this->actingAs(masterPageUser('kepala.gudang@ruang-obat.test'))
+        ->get('/sumber-dana')
+        ->assertOk()
+        ->assertSee('Pagu anggaran')
+        ->assertDontSee('Tambah sumber dana')
+        ->assertDontSee('Tambah pagu');
+});
+
+it('blocks pages for roles without the module permission', function () {
+    $this->actingAs(masterPageUser('operator.pustu@ruang-obat.test'));
+
+    $this->get('/supplier')->assertForbidden();
+    $this->get('/sumber-dana')->assertForbidden();
+});
+
+it('renders an edit-only form without a trigger button', function () {
+    $view = $this->blade(
+        '<x-form-async id="edit-demo" endpoint="/api/v1/drugs" endpoint-template="/api/v1/drugs/:id" :show-trigger="false" title="Ubah obat" edit-method="put">'
+        .'<input type="text" name="generic_name">'
+        .'</x-form-async>',
+    );
+
+    $view->assertSee('edit-demo-root', false)
+        ->assertSee('editMethod', false)
+        ->assertDontSee('x-on:click="open()"', false);
+});
+
+it('includes the parent facility in the facility listing', function () {
+    Sanctum::actingAs(masterPageUser('admin@ruang-obat.test'));
+
+    $this->getJson('/api/v1/facilities?q=PUSTU-01')
+        ->assertOk()
+        ->assertJsonPath('data.0.parent.code', 'PKM-01');
+});
+
+it('groups all master data pages under their own navigation group', function () {
+    $this->actingAs(masterPageUser('admin@ruang-obat.test'))
+        ->get('/obat')
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Operasional',
+            'Master Data',
+            'Supplier',
+            'Obat & KFA',
+            'Fasilitas',
+            'Sumber Dana & Pagu',
+            'Distribusi',
+            'Perencanaan',
+            'Pengadaan',
+            'Purchase Order',
+            'Penerimaan',
+            'Administrasi',
+            'Pengguna',
+            'Audit Trail',
+        ]);
+});
