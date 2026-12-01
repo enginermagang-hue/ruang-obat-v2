@@ -20,19 +20,23 @@ Keterangan:
 
 ## 1. Audit & Revisi PRD
 
-- [x] Audit awal `PRD.md` v1.0 terhadap referensi (Permenkes 72/74/26/2020/5/2019, Juknis RKO, Juknis Yankefar 2019, KMK ILP, Depkes 2002, SOP SBBK)
+- [x] Audit awal `PRD.md` v1.0 terhadap referensi (Permenkes 72/74/26/2020/5/2019, Juknis RKO,
+      Juknis Yankefar 2019, KMK ILP, Depkes 2002, SOP SBBK)
 - [x] Perbaiki dasar hukum (74/2016 jo. 26/2020 + 72/2016 + 5/2019 + Juknis RKO)
 - [x] Pecah peran RS: IFRS mandiri e-Katalog vs jalur program IFK (hapus asumsi RS = Puskesmas)
-- [x] Perbaiki rumus LPLPO & Stok Optimum ke standar Depkes (`SO = SK+SWK+SWT+SP`, `Permintaan = SO-SS`)
+- [x] Perbaiki rumus LPLPO & Stok Optimum ke standar Depkes (`SO = SK+SWK+SWT+SP`,
+      `Permintaan = SO-SS`)
 - [x] Tegaskan Pustu tidak menyusun RKO mandiri; penanggung jawab Tim Perencanaan + Apoteker PJ
-- [x] Tambah definisi ringan `Induk = agregat Gudang Farmasi` vs `Sub-Unit = eksternal` (anti depo internal)
+- [x] Tambah definisi ringan `Induk = agregat Gudang Farmasi` vs `Sub-Unit = eksternal` (anti depo
+      internal)
 - [x] Revisi RBAC + SoD (pembuat ≠ penyetuju PO/opname/LPLPO), 2FA berbasis risiko peran
 - [x] Prosedur SBBK + BAST + selisih (`susut-kirim`) agar ledger tetap balance
 - [x] Alur retur PBF (TTRB/RMA) + pemusnahan (BA + saksi) masuk scope
 - [x] NFR dibuat terukur (TLS 1.2+, idle 15 mnt, Pustu <500KB, uji 50 konkurensi)
 - [x] Pembedaan `VIA_IFK` vs `SELF_MANAGED` per sumber dana untuk RS-BLUD & PKM-BLUD
 - [x] Seragamkan nilai enum teknis ke Inggris + label Indonesia di lapisan tampilan
-- [x] Sinkronkan status PO (`draft → submitted → approved → partial → closed/cancelled`) & status RKO
+- [x] Sinkronkan status PO (`draft → submitted → approved → partial → closed/cancelled`) & status
+      RKO
 - [x] Format Prettier (`markdown:format` + `markdown:check` lolos)
 
 ## 2. Tech Stack
@@ -42,7 +46,8 @@ Keterangan:
 - [x] Coret HTMX (hindari dua pola request)
 - [x] Coret DataTable/jQuery → komponen tabel custom Alpine + Axios 2 mode (`server`/`simple`)
 - [x] Tentukan skeleton loading pada `data-table` (5–8 baris, `aria-busy`, tanpa layout shift)
-- [x] Coret Tom Select → Preline **Advanced Select** (`hasSearch:false` bila opsi <10, remote + infinite scroll)
+- [x] Coret Tom Select → Preline **Advanced Select** (`hasSearch:false` bila opsi <10, remote +
+      infinite scroll)
 - [x] Coret Flatpickr langsung → Preline **Advanced Datepicker** (Vanilla Calendar Pro + lodash)
 - [x] Konfirmasi Preline v5 resmi Tailwind v4 (`@import`, `@source`, `@plugin`)
 - [x] Tentukan ANN Backprop Laravel murni `12-12-1` (fallback `12-13-1`), tanpa package ML di v1
@@ -53,18 +58,21 @@ Keterangan:
 ## 3. Database Schema
 
 - [x] Konvensi: InnoDB, `DECIMAL` untuk uang/kuantitas, append-only ledger, `facility_id` wajib
-- [x] Master: facilities, users, fund_sources, budgets, suppliers, drugs (KFA 91/92/93/94), packagings, prices
+- [x] Master: facilities, users, fund_sources, budgets, suppliers, drugs (KFA 91/92/93/94),
+      packagings, prices
 - [x] Pengadaan: purchase_orders(+`submitted`, SP/DPA, SoD), items, receipts, receipt_items
 - [x] Stok: stock_lots (kunci komposit), stock_ledger immutable, in_transit, opname + lines
 - [x] Distribusi: stock_requests, distributions (SBBK), bast, bast_discrepancies
 - [x] Pemakaian & LPLPO: usages, lplpo_reports/lines (generated), lplpo_sub_units
 - [x] Perencanaan: rkos/rko_lines, pustu_draft_needs
-- [x] Prediksi: `forecast_datasets` (snapshot + hash), `forecast_models`, `forecast_train_logs`, `forecast_runs`
+- [x] Prediksi: `forecast_datasets` (snapshot + hash), `forecast_models`, `forecast_train_logs`,
+      `forecast_runs`
 - [x] Karantina, retur, pemusnahan
 - [x] Audit: audit_logs, document_sequences
 - [x] Pakai tabel `users` bawaan Laravel + migrasi tambahan (bukan susun ulang), Fortify JSON 2FA
 - [x] Seragamkan enum ke Inggris + §2.1 Display Label Mapping (`lang/id/enums.php`)
-- [x] Aturan integritas DB 1–11 (immutable trigger, non-negatif, SoD, unique nomor, ANN <12 bln ditolak)
+- [x] Aturan integritas DB 1–11 (immutable trigger, non-negatif, SoD, unique nomor, ANN <12 bln
+      ditolak)
 - [x] Format Prettier lolos
 
 ---
@@ -84,20 +92,38 @@ Keterangan:
 - [x] Migrasi: master, ledger, distribusi, LPLPO, RKO, forecast
 - [x] Seeder: fasilitas, fund source, KFA sample, role/permission
 - [x] Policy + query scope RBAC (`Own`, `Own+Child`, `IFK`, `All`)
-- [x] Service domain: `PurchaseOrderService`, `ReceiptPoster`, `DistributionIssuer`, `BastReceiver`, `UsageRecorder`, `OpnameService`, `LplpoGenerator`, `RkoGenerator`, `ForecastDatasetBuilder`, `ForecastTrainer`, `AnnNetwork`
+- [x] Service domain: `PurchaseOrderService`, `ReceiptPoster`, `DistributionIssuer`, `BastReceiver`,
+      `UsageRecorder`, `OpnameService`, `LplpoGenerator`, `RkoGenerator`, `ForecastDatasetBuilder`,
+      `ForecastTrainer`, `AnnNetwork`
 - [x] Job: `TrainDrugModels`, `FlagNearEd`, `AgeInTransit`
 - [x] API `/api/v1` + komponen Blade (§3.5 Tech-Stack)
-- [x] Halaman login Blade: form AJAX Axios ke Fortify, validasi server, throttle, audit login, tombol Google placeholder
-- [x] Komponen Blade Batch 1: layout dinamis (sidebar ≥1600px, topbar <1600px), input (text/email/password/textarea/checkbox/select/date), button, feedback, badge ED/stok, pagu-meter, doc-header, confirm-approve, `enum_label()`, galeri `/dev/components`
-- [x] Komponen Blade Batch 2: `data-table` server/simple (sort/search/filter/pagination, skeleton 5–8/3 baris, empty/error+retry, renderer kolom, event aksi), `form-async` (modal Preline, 422 per field, anti double-submit, toast + `form-success`), toast host global
-- [x] Komponen Blade Batch 3: `stock-picker-fefo` (default FEFO + override alasan), `lplpo-sheet` (gudang + sub-unit), `receive-check` (penuh/parsial + selisih), `opname-form` (sistem/fisik/selisih + alasan wajib), `forecast-card` (MAPE/SMAPE/RMSE, sparkline, prediksi, blok histori <12 bulan)
-- [x] Input lanjutan: file upload default, input-style file picker, single-image/avatar, input number compact, combobox, PIN input, radio group, switch, strong password; Dropzone + Preline plugin + galeri
-- [x] Halaman Dashboard adaptif per peran (`dashboard/summary`) + Stok/Batch (`/stok`, `/stok/{lot}`), ChartJS lazy hanya non-Pustu
-- [x] Halaman master data: `/obat`, `/supplier`, `/sumber-dana` (+pagu), `/fasilitas`; `form-async` mendukung mode ubah (`openFor` + method PUT, trigger opsional)
-- [x] Halaman Purchase Order: daftar, form buat/ubah multi-item (pagu real-time, kemasan), detail dengan ajukan/setujui/batalkan + SoD, palette Ctrl/Cmd+K
-- [x] Halaman Penerimaan: daftar, form prefill PO (`month` ED + faktor kemasan), detail + verifikasi/posting ber-konfirmasi; guard sisa PO & item rusak → karantina
-- [x] Hapus draft (pembuat saja): PO, penerimaan, permintaan — API + policy + tombol konfirmasi di detail PO/penerimaan
-- [x] Komponen `line-items` (editor baris dinamis reusable) + header PO memakai `x-inputs.*`; tercatat di katalog Tech-Stack
+- [x] Halaman login Blade: form AJAX Axios ke Fortify, validasi server, throttle, audit login,
+      tombol Google placeholder
+- [x] Komponen Blade Batch 1: layout dinamis (sidebar ≥1600px, topbar <1600px), input
+      (text/email/password/textarea/checkbox/select/date), button, feedback, badge ED/stok,
+      pagu-meter, doc-header, confirm-approve, `enum_label()`, galeri `/dev/components`
+- [x] Komponen Blade Batch 2: `data-table` server/simple (sort/search/filter/pagination, skeleton
+      5–8/3 baris, empty/error+retry, renderer kolom, event aksi), `form-async` (modal Preline, 422
+      per field, anti double-submit, toast + `form-success`), toast host global
+- [x] Komponen Blade Batch 3: `stock-picker-fefo` (default FEFO + override alasan), `lplpo-sheet`
+      (gudang + sub-unit), `receive-check` (penuh/parsial + selisih), `opname-form`
+      (sistem/fisik/selisih + alasan wajib), `forecast-card` (MAPE/SMAPE/RMSE, sparkline, prediksi,
+      blok histori <12 bulan)
+- [x] Input lanjutan: file upload default, input-style file picker, single-image/avatar, input
+      number compact, combobox, PIN input, radio group, switch, strong password; Dropzone + Preline
+      plugin + galeri
+- [x] Halaman Dashboard adaptif per peran (`dashboard/summary`) + Stok/Batch (`/stok`,
+      `/stok/{lot}`), ChartJS lazy hanya non-Pustu
+- [x] Halaman master data: `/obat`, `/supplier`, `/sumber-dana` (+pagu), `/fasilitas`; `form-async`
+      mendukung mode ubah (`openFor` + method PUT, trigger opsional)
+- [x] Halaman Purchase Order: daftar, form buat/ubah multi-item (pagu real-time, kemasan), detail
+      dengan ajukan/setujui/batalkan + SoD, palette Ctrl/Cmd+K
+- [x] Halaman Penerimaan: daftar, form prefill PO (`month` ED + faktor kemasan), detail +
+      verifikasi/posting ber-konfirmasi; guard sisa PO & item rusak → karantina
+- [x] Hapus draft (pembuat saja): PO, penerimaan, permintaan — API + policy + tombol konfirmasi di
+      detail PO/penerimaan
+- [x] Komponen `line-items` (editor baris dinamis reusable) + header PO memakai `x-inputs.*`;
+      tercatat di katalog Tech-Stack
 - [ ] Ekspor PDF/XLSX (PO, SBBK, BAST, LPLPO, RKO, BA)
 - [ ] Test: konkurensi stok, SoD, immutable ledger, akurasi ANN (MAPE/SMAPE)
 - [ ] Uji NFR Pustu: <500KB, TTI <5 dtk 3G, Lighthouse ≥80
@@ -117,204 +143,168 @@ Keterangan:
 
 ## 7. Riwayat Pembaruan
 
-Catatan kronologis per area. Detail teknis lengkap ada di §1–§6; bagian ini
-sengaja ringkas agar mudah dipindai.
+Catatan kronologis per area. Detail teknis lengkap ada di §1–§6; bagian ini sengaja ringkas agar
+mudah dipindai.
 
 ### Spesifikasi & arsip
 
 - **2026-11-30** — Dipindahkan ke root proyek sebagai `ROADMAP.md`.
-- **2026-11-30** — Dokumen dibuat; seluruh pekerjaan spesifikasi PRD,
-  Tech-Stack, dan Database-Schema dicatat selesai.
-- **2026-11-29** — `plan.md` lama (proyek dinkes) diarsipkan ke
-  `plan-dinkes-arsip.md`.
+- **2026-11-30** — Dokumen dibuat; seluruh pekerjaan spesifikasi PRD, Tech-Stack, dan
+  Database-Schema dicatat selesai.
+- **2026-11-29** — `plan.md` lama (proyek dinkes) diarsipkan ke `plan-dinkes-arsip.md`.
 
 ### Fondasi: scaffold, skema, seeder, job
 
-- **2026-11-30** — Scaffold Laravel 13.44.1 di root proyek: Vite 7 +
-  Tailwind 4.3 + Preline 5.1 (impor per-plugin, JS 114 kB), Pest 5.3.7 +
-  Larastan level 6 + Pint, composer/npm lock, OPcache PHP 8.4.12 aktif.
-- **2026-11-30** — 33 migrasi skema (39 tabel domain) lolos `migrate:fresh`,
-  `migrate:reset`, dan `migrate` ulang di SQLite; CHECK + trigger immutable
-  MySQL via migrasi terpisah; `password` tetap NOT NULL.
-- **2026-11-30** — Seeder master data: 8 fasilitas (Dinkes→RS/2 PKM→4 Pustu),
-  7 sumber dana, 42 obat Fornas FPKTP + 74 kemasan, 2 PBF, 9 pagu, 72 counter
-  dokumen, 8 role / 83 permission, 11 user contoh; idempoten + 3 test regresi.
-- **2026-11-30** — 39 model Eloquent (relasi + cast desimal/tanggal/JSON,
-  `$guarded=['id']`) + `User` dengan `HasRoles`, `SoftDeletes`, cast
-  `encrypted` 2FA, helper `requiresTwoFactor()`; test pemetaan tabel & relasi.
-- **2026-11-30** — Job terjadwal: `FlagNearEd` (auto-karantina ED lewat +
-  flag near-ED), `AgeInTransit` (aging + alert >7 hari), `TrainDrugModels`
-  (batch malam); jadwal di `routes/console.php`, idempoten +
-  `withoutOverlapping`/`onOneServer`; 4 test.
+- **2026-11-30** — Scaffold Laravel 13.44.1 di root proyek: Vite 7 + Tailwind 4.3 + Preline 5.1
+  (impor per-plugin, JS 114 kB), Pest 5.3.7 + Larastan level 6 + Pint, composer/npm lock, OPcache
+  PHP 8.4.12 aktif.
+- **2026-11-30** — 33 migrasi skema (39 tabel domain) lolos `migrate:fresh`, `migrate:reset`, dan
+  `migrate` ulang di SQLite; CHECK + trigger immutable MySQL via migrasi terpisah; `password` tetap
+  NOT NULL.
+- **2026-11-30** — Seeder master data: 8 fasilitas (Dinkes→RS/2 PKM→4 Pustu), 7 sumber dana, 42 obat
+  Fornas FPKTP + 74 kemasan, 2 PBF, 9 pagu, 72 counter dokumen, 8 role / 83 permission, 11 user
+  contoh; idempoten + 3 test regresi.
+- **2026-11-30** — 39 model Eloquent (relasi + cast desimal/tanggal/JSON, `$guarded=['id']`) +
+  `User` dengan `HasRoles`, `SoftDeletes`, cast `encrypted` 2FA, helper `requiresTwoFactor()`; test
+  pemetaan tabel & relasi.
+- **2026-11-30** — Job terjadwal: `FlagNearEd` (auto-karantina ED lewat + flag near-ED),
+  `AgeInTransit` (aging + alert >7 hari), `TrainDrugModels` (batch malam); jadwal di
+  `routes/console.php`, idempoten + `withoutOverlapping`/`onOneServer`; 4 test.
 
 ### API v1 & RBAC
 
-- **2026-12-01** — Lengkapi permintaan: `PUT/PATCH /api/v1/stock-requests/{id}`
-  (draft milik pembuat, item diganti seluruhnya, validasi induk langsung +
-  `VIA_IFK`, audit `stock_request.updated`); policy `update` diperketat ke
-  `created_by`. Tambah user demo `apoteker.rs` (role `apoteker_pj`, RS-01)
-  sehingga jalur program RS → IFK bisa diuji; test RS: buat/ubah/hapus draft
-  berhasil, approve tetap 403 (milik Dinas). Seeder kini 11 user contoh.
+- **2026-12-01** — Lengkapi permintaan: `PUT/PATCH /api/v1/stock-requests/{id}` (draft milik
+  pembuat, item diganti seluruhnya, validasi induk langsung + `VIA_IFK`, audit
+  `stock_request.updated`); policy `update` diperketat ke `created_by`. Tambah user demo
+  `apoteker.rs` (role `apoteker_pj`, RS-01) sehingga jalur program RS → IFK bisa diuji; test RS:
+  buat/ubah/hapus draft berhasil, approve tetap 403 (milik Dinas). Seeder kini 11 user contoh.
 
-- **2026-12-01** — Legenda `D` PRD diperjelas menjadi _hapus draft milik
-  pembuat_; `DELETE` diaktifkan untuk `purchase-orders`, `receipts`, dan
-  `stock-requests` (hanya status `draft`, policy `created_by` = user, audit
-  `*.deleted`), PO yang sudah punya penerimaan ditolak 422. Permission
-  `receipt.delete` ditambahkan; role `pembuat_po`, `petugas_gudang`,
-  `kepala_gudang`, `apoteker_pj`, `operator_pkm`, `operator_pustu` mendapat
-  `delete` sesuai lingkupnya. Tombol hapus draft tersedia di detail PO dan
-  penerimaan; 7 test API/policy + 4 assertion halaman baru.
+- **2026-12-01** — Legenda `D` PRD diperjelas menjadi _hapus draft milik pembuat_; `DELETE`
+  diaktifkan untuk `purchase-orders`, `receipts`, dan `stock-requests` (hanya status `draft`, policy
+  `created_by` = user, audit `*.deleted`), PO yang sudah punya penerimaan ditolak 422. Permission
+  `receipt.delete` ditambahkan; role `pembuat_po`, `petugas_gudang`, `kepala_gudang`, `apoteker_pj`,
+  `operator_pkm`, `operator_pustu` mendapat `delete` sesuai lingkupnya. Tombol hapus draft tersedia
+  di detail PO dan penerimaan; 7 test API/policy + 4 assertion halaman baru.
 
-- **2026-12-01** — Selaraskan izin penerimaan dengan matriks PRD §4.B:
-  `penyetuju_po` mendapat `receipt:verify` (verifikator penerimaan RS
-  mandiri), `apoteker_pj` mendapat `receipt:create`/`receipt:update` (input
-  penerimaan PKM). SoD pembuat ≠ verifikator tetap berlaku; test RBAC
-  penerimaan lintas fasilitas (RS/PKM) ditambahkan.
+- **2026-12-01** — Selaraskan izin penerimaan dengan matriks PRD §4.B: `penyetuju_po` mendapat
+  `receipt:verify` (verifikator penerimaan RS mandiri), `apoteker_pj` mendapat
+  `receipt:create`/`receipt:update` (input penerimaan PKM). SoD pembuat ≠ verifikator tetap berlaku;
+  test RBAC penerimaan lintas fasilitas (RS/PKM) ditambahkan.
 
-- **2026-11-30** — Perbaikan 401 data-table: `SANCTUM_STATEFUL_DOMAINS`
-  dev menambahkan wildcard port (`localhost:*`, `127.0.0.1:*`) sehingga
-  cookie sesi tetap dipakai Axios di port mana pun; `APP_URL` tetap jadi
-  host stateful otomatis. Test regresi login → API dengan cookie sesi.
-- **2026-11-30** — Gelombang 10a: dashboard adaptif per peran
-  (`GET /api/v1/dashboard/summary` — stok, pagu, antrean approval, transit;
-  cache 5 menit per fasilitas+peran+izin, ChartJS hanya non-Pustu) + saldo
-  lot (`GET /api/v1/stock-lots`, filter state/ED/cari, `has_stock`,
-  sort whitelist) dan detail lot + 50 mutasi ledger; halaman `/stok`,
-  `/stok/{lot}`, dashboard baru; 15 test.
-- **2026-11-30** — Gelombang 8: ANN backprop PHP murni `12-x-1` (sigmoid,
-  LR 0,1, early-stop), dataset snapshot + hash, queue `TrainDrugModel`,
-  metrik MSE/RMSE/MAPE/SMAPE, backtest TEST + prediksi LIVE, guard histori
-  <12 bulan, permission `forecast.train`; 5 test.
-- **2026-11-30** — Gelombang 7: karantina (state QUARANTINE + label QRN),
-  retur PBF (`RETURN_OUT`, draft→approved→shipped→completed), pemusnahan
-  (hanya QUARANTINE, BA 2 saksi, `DESTRUCTION`, approve Admin); 6 test.
-- **2026-11-30** — Gelombang 6: RKO (`A=(B+C+D)−E` dari pemakaian 12 bln +
-  stok, batas 12 bulan, dedup per tahun), status
-  draft→submitted→verified/rejected→sent, verifikasi Admin + SoD, reject
+- **2026-11-30** — Perbaikan 401 data-table: `SANCTUM_STATEFUL_DOMAINS` dev menambahkan wildcard
+  port (`localhost:*`, `127.0.0.1:*`) sehingga cookie sesi tetap dipakai Axios di port mana pun;
+  `APP_URL` tetap jadi host stateful otomatis. Test regresi login → API dengan cookie sesi.
+- **2026-11-30** — Gelombang 10a: dashboard adaptif per peran (`GET /api/v1/dashboard/summary` —
+  stok, pagu, antrean approval, transit; cache 5 menit per fasilitas+peran+izin, ChartJS hanya
+  non-Pustu) + saldo lot (`GET /api/v1/stock-lots`, filter state/ED/cari, `has_stock`, sort
+  whitelist) dan detail lot + 50 mutasi ledger; halaman `/stok`, `/stok/{lot}`, dashboard baru; 15
+  test.
+- **2026-11-30** — Gelombang 8: ANN backprop PHP murni `12-x-1` (sigmoid, LR 0,1, early-stop),
+  dataset snapshot + hash, queue `TrainDrugModel`, metrik MSE/RMSE/MAPE/SMAPE, backtest TEST +
+  prediksi LIVE, guard histori <12 bulan, permission `forecast.train`; 5 test.
+- **2026-11-30** — Gelombang 7: karantina (state QUARANTINE + label QRN), retur PBF (`RETURN_OUT`,
+  draft→approved→shipped→completed), pemusnahan (hanya QUARANTINE, BA 2 saksi, `DESTRUCTION`,
+  approve Admin); 6 test.
+- **2026-11-30** — Gelombang 6: RKO (`A=(B+C+D)−E` dari pemakaian 12 bln + stok, batas 12 bulan,
+  dedup per tahun), status draft→submitted→verified/rejected→sent, verifikasi Admin + SoD, reject
   wajib alasan; 6 test.
-- **2026-11-30** — Gelombang 5: LPLPO dari agregasi ledger+usage (rumus
-  Juknis), konsolidasi sub-unit dengan snapshot, exclusion in-transit, SoD
-  approve, granted quantity; 5 test.
-- **2026-11-30** — Gelombang 4: pemakaian (lot lock, ledger `USAGE`, tolak
-  saldo kurang/lintas fasilitas) + opname berjenjang
-  (draft→pending→approved, SoD, `OPNAME_ADJ` +/−, penolakan lintas
+- **2026-11-30** — Gelombang 5: LPLPO dari agregasi ledger+usage (rumus Juknis), konsolidasi
+  sub-unit dengan snapshot, exclusion in-transit, SoD approve, granted quantity; 5 test.
+- **2026-11-30** — Gelombang 4: pemakaian (lot lock, ledger `USAGE`, tolak saldo kurang/lintas
+  fasilitas) + opname berjenjang (draft→pending→approved, SoD, `OPNAME_ADJ` +/−, penolakan lintas
   fasilitas); 6 test.
-- **2026-11-30** — Gelombang 3: permintaan (VIA_IFK, induk langsung, SoD),
-  SBBK (FEFO, override+alasan, in-transit, ledger OUT), BAST
-  (`DISTRIBUTION_IN` + `SHORTAGE`, discrepancies, status
-  distribusi/permintaan); 6 test.
-- **2026-11-30** — Gelombang 2: PO (BR-04 channel check, pagu committed,
-  SoD, nomor `PO-DINKES01-0001/2026`) + penerimaan (draft → verify, posting
-  `stock_lots`/`stock_ledger` ber-lock, ED `YYYY-MM` → akhir bulan, tolak
-  batch kedaluwarsa, PO partial/closed, budget actual); 6 test.
-- **2026-11-30** — Gelombang 1: Sanctum (token 24 jam), envelope
-  `{data,meta}`/`{message,errors}`, 8 endpoint master + auth, 8 FormRequest,
-  `AuditLogger`, throttle 60/menit (login 5/menit); 8 test API.
-- **2026-11-30** — RBAC: 41 Policy (`BaseResourcePolicy` + 40 per model,
-  auto-discovery), `FacilityScope` enum, `FacilityAccess`
-  (ALL/IFK/OWN_CHILD/OWN; tulis ke anak hanya alur distribusi),
-  `FacilityQuery::apply()` untuk filter daftar, SoD maker≠checker; 5 test.
+- **2026-11-30** — Gelombang 3: permintaan (VIA_IFK, induk langsung, SoD), SBBK (FEFO,
+  override+alasan, in-transit, ledger OUT), BAST (`DISTRIBUTION_IN` + `SHORTAGE`, discrepancies,
+  status distribusi/permintaan); 6 test.
+- **2026-11-30** — Gelombang 2: PO (BR-04 channel check, pagu committed, SoD, nomor
+  `PO-DINKES01-0001/2026`) + penerimaan (draft → verify, posting `stock_lots`/`stock_ledger`
+  ber-lock, ED `YYYY-MM` → akhir bulan, tolak batch kedaluwarsa, PO partial/closed, budget actual);
+  6 test.
+- **2026-11-30** — Gelombang 1: Sanctum (token 24 jam), envelope `{data,meta}`/`{message,errors}`, 8
+  endpoint master + auth, 8 FormRequest, `AuditLogger`, throttle 60/menit (login 5/menit); 8 test
+  API.
+- **2026-11-30** — RBAC: 41 Policy (`BaseResourcePolicy` + 40 per model, auto-discovery),
+  `FacilityScope` enum, `FacilityAccess` (ALL/IFK/OWN_CHILD/OWN; tulis ke anak hanya alur
+  distribusi), `FacilityQuery::apply()` untuk filter daftar, SoD maker≠checker; 5 test.
 
 ### Blade & komponen
 
-- **2026-12-01** - Gelombang 10d: halaman Penerimaan (`/penerimaan`,
-  `/penerimaan/buat`, detail) memakai `data-table` server, `doc-header`,
-  `confirm-approve`, `button` loading-bind; `receipt-form` mem-prefill baris
-  dari PO (sisa qty, kemasan, harga) dan `receipt-detail` memposting lewat
-  konfirmasi inline dengan catatan SoD. Backend: `ReceiptRequest` +
-  `ReceiptPoster` menolak penerimaan melebihi sisa PO (validasi per field +
-  guard row lock) dan `po_item_id` lintas PO; item `condition=damaged` masuk
-  lot `QUARANTINE` + label `QRN` sesuai BR-08. `line-items` menambah tipe
-  kolom `month` dan properti `sync`/`syncDefaults` (faktor kemasan) serta
-  `setRows()` untuk prefill; data demo menambah 1 penerimaan rusak; 10 test
-  baru (4 guard API + 6 halaman) + 1 test komponen.
-- **2026-12-01** - `x-inputs.number` mendukung prop `variant`
-  (`default` = input lebar + tombol kecil terpisah, `horizontal` = tombol
-  menempel di kanan seperti sebelumnya, `compact` = tombol di kiri/kanan);
-  default `horizontal` agar pemakaian lama tidak berubah; galeri menampilkan
-  tiga varian; test urutan tombol per varian ditambahkan.
-- **2026-12-01** - `line-items` mendukung input angka dan rupiah: kolom
-  `number` memakai komponen `x-inputs.number` (Preline Input Number,
-  integer; init dinamis lewat `x-preline:input-number` dan sinkronisasi
-  `change.hs.inputNumber`, `variant="horizontal"` default, `size="md"` +
-  `full-width` agar sejajar kontrol lain), kolom `currency` memakai komponen
-  baru
-  `x-inputs.rupiah` + `rupiahInput` (integer, pemisah ribuan, hidden value
-  numerik, `x-modelable`); PO memakai `currency` untuk harga satuan dan qty
-  integer; galeri menambah contoh rupiah; test komponen rupiah ditambahkan.
-- **2026-12-01** - `line-items` memakai Preline Advanced Select untuk kolom
-  `select`/`async-select` lewat mode ekspresi `x-preline:select`
-  (`addOption`/`removeOption` + `setValue`, config diteruskan ke konstruktor);
-  opsi async dan nilai edit tetap sinkron; error server dipetakan ke
-  `formErrors` (bug `$root.errors` diperbaiki) + `aria-describedby`;
-  `preline_select_config()` dipakai bersama `x-inputs.select`; demo galeri
-  select + async select; test helper config ditambahkan.
-- **2026-12-01** - Directive `x-preline` (`resources/js/components/preline-bind.js`):
-  plugin Preline untuk node hasil `x-for`/`x-if`/`x-html` — instance per
-  elemen, `destroy()` saat Alpine melepas node, dropdown
-  `dropdownScope:"window"` dibersihkan manual; galeri "Preline di DOM
-  dinamis" (tambah/hapus baris, reset nilai via `setValue`); 3 assertion.
-- **2026-12-01** - `x-button` mendukung `loading-bind` (ekspresi Alpine):
-  spinner + `loading-text` otomatis, `aria-busy` terikat, slot normal
-  disembunyikan saat memproses. Footer form PO, tombol aksi detail PO
-  (ajukan/setujui/batalkan + konfirmasi), dan tombol retry stok memakai
-  komponen ini; markup tombol manual dihapus.
-- **2026-11-30** - Refactor PO: header memakai `x-inputs.select/text/textarea`
-  (error 422 otomatis dari scope Alpine, prefill via `HSSelect.setValue`),
-  baris item diekstrak ke komponen `line-items` (baris dinamis, opsi async
-  kemasan, kolom computed + total) dan dipakai juga di galeri komponen.
-- **2026-11-30** - Gelombang 10c: halaman Purchase Order (`/purchase-order`,
-  `/purchase-order/buat`, detail, ubah) dengan `po-form` (item dinamis,
-  kemasan per obat, total & sisa pagu real-time, validasi kanal) dan
-  `po-detail` (ajukan/setujui/batalkan dengan konfirmasi inline, SoD
+- **2026-12-01** - Gelombang 10d: halaman Penerimaan (`/penerimaan`, `/penerimaan/buat`, detail)
+  memakai `data-table` server, `doc-header`, `confirm-approve`, `button` loading-bind;
+  `receipt-form` mem-prefill baris dari PO (sisa qty, kemasan, harga) dan `receipt-detail`
+  memposting lewat konfirmasi inline dengan catatan SoD. Backend: `ReceiptRequest` + `ReceiptPoster`
+  menolak penerimaan melebihi sisa PO (validasi per field + guard row lock) dan `po_item_id` lintas
+  PO; item `condition=damaged` masuk lot `QUARANTINE` + label `QRN` sesuai BR-08. `line-items`
+  menambah tipe kolom `month` dan properti `sync`/`syncDefaults` (faktor kemasan) serta `setRows()`
+  untuk prefill; data demo menambah 1 penerimaan rusak; 10 test baru (4 guard API + 6 halaman) + 1
+  test komponen.
+- **2026-12-01** - `x-inputs.number` mendukung prop `variant` (`default` = input lebar + tombol
+  kecil terpisah, `horizontal` = tombol menempel di kanan seperti sebelumnya, `compact` = tombol di
+  kiri/kanan); default `horizontal` agar pemakaian lama tidak berubah; galeri menampilkan tiga
+  varian; test urutan tombol per varian ditambahkan.
+- **2026-12-01** - `line-items` mendukung input angka dan rupiah: kolom `number` memakai komponen
+  `x-inputs.number` (Preline Input Number, integer; init dinamis lewat `x-preline:input-number` dan
+  sinkronisasi `change.hs.inputNumber`, `variant="horizontal"` default, `size="md"` + `full-width`
+  agar sejajar kontrol lain), kolom `currency` memakai komponen baru `x-inputs.rupiah` +
+  `rupiahInput` (integer, pemisah ribuan, hidden value numerik, `x-modelable`); PO memakai
+  `currency` untuk harga satuan dan qty integer; galeri menambah contoh rupiah; test komponen rupiah
+  ditambahkan.
+- **2026-12-01** - `line-items` memakai Preline Advanced Select untuk kolom `select`/`async-select`
+  lewat mode ekspresi `x-preline:select` (`addOption`/`removeOption` + `setValue`, config diteruskan
+  ke konstruktor); opsi async dan nilai edit tetap sinkron; error server dipetakan ke `formErrors`
+  (bug `$root.errors` diperbaiki) + `aria-describedby`; `preline_select_config()` dipakai bersama
+  `x-inputs.select`; demo galeri select + async select; test helper config ditambahkan.
+- **2026-12-01** - Directive `x-preline` (`resources/js/components/preline-bind.js`): plugin Preline
+  untuk node hasil `x-for`/`x-if`/`x-html` — instance per elemen, `destroy()` saat Alpine melepas
+  node, dropdown `dropdownScope:"window"` dibersihkan manual; galeri "Preline di DOM dinamis"
+  (tambah/hapus baris, reset nilai via `setValue`); 3 assertion.
+- **2026-12-01** - `x-button` mendukung `loading-bind` (ekspresi Alpine): spinner + `loading-text`
+  otomatis, `aria-busy` terikat, slot normal disembunyikan saat memproses. Footer form PO, tombol
+  aksi detail PO (ajukan/setujui/batalkan + konfirmasi), dan tombol retry stok memakai komponen ini;
+  markup tombol manual dihapus.
+- **2026-11-30** - Refactor PO: header memakai `x-inputs.select/text/textarea` (error 422 otomatis
+  dari scope Alpine, prefill via `HSSelect.setValue`), baris item diekstrak ke komponen `line-items`
+  (baris dinamis, opsi async kemasan, kolom computed + total) dan dipakai juga di galeri komponen.
+- **2026-11-30** - Gelombang 10c: halaman Purchase Order (`/purchase-order`, `/purchase-order/buat`,
+  detail, ubah) dengan `po-form` (item dinamis, kemasan per obat, total & sisa pagu real-time,
+  validasi kanal) dan `po-detail` (ajukan/setujui/batalkan dengan konfirmasi inline, SoD
   pembuat≠penyetuju); palette Ctrl/Cmd+K menautkan Stok, Obat, dan PO; 5 test.
-- **2026-11-30** - Gelombang 10b: halaman master data `/obat`, `/supplier`,
-  `/sumber-dana` (+kartu pagu & form pagu), `/fasilitas` dengan `data-table`
-  server mode; `form-async` mendukung mode ubah (`openFor`, method PUT,
-  trigger opsional, isi switch hidden+checkbox); endpoint fasilitas memuat
+- **2026-11-30** - Gelombang 10b: halaman master data `/obat`, `/supplier`, `/sumber-dana` (+kartu
+  pagu & form pagu), `/fasilitas` dengan `data-table` server mode; `form-async` mendukung mode ubah
+  (`openFor`, method PUT, trigger opsional, isi switch hidden+checkbox); endpoint fasilitas memuat
   relasi induk; 5 test.
-- **2026-11-30** - Input pilihan & keamanan: `inputs/radio` (radio group +
-  deskripsi), `inputs/switch` (role switch, hidden value 0/1),
-  `inputs/strong-password` (strip kekuatan, hints Indonesia, show/hide,
-  `checksExclude`); plugin `strong-password`; galeri "Pilihan & keamanan";
-  7 assertion.
-- **2026-11-30** — Input lanjutan: `inputs/file` (Dropzone,
-  preview/progress/remove), `inputs/file-picker` (input-style single file),
-  `inputs/image` (avatar single image), `inputs/number` (compact,
-  min/max/step), `inputs/combobox` (autocomplete + hidden value),
-  `inputs/pin` (hidden gabungan); plugin Preline
-  file-upload/input-number/pin-input/combobox + Dropzone global; galeri
-  "Advanced inputs"; 12 assertion.
-- **2026-11-30** — Batch 3: `stock-picker-fefo` (urutan ED, override batch
-  wajib alasan), `lplpo-sheet` (gudang + sub-unit, total, rumus SO),
-  `receive-check` (SBBK penuh/parsial, selisih + alasan, ringkasan),
-  `opname-form` (sistem/fisik/selisih, alasan wajib, foto opsional, alur
-  Pustu→PKM), `forecast-card` (MAPE/SMAPE/RMSE/MSE, sparkline SVG, tabel
-  run, prediksi, blok histori <12 bulan); galeri + 8 assertion; 6 test.
-- **2026-11-30** — Batch 2: `data-table` 2 mode (server
-  pagination/sort/search/filter via API; simple fetch-all + filter lokal),
-  skeleton 5–8/3 baris, empty/error+retry, renderer
-  `text/mono/date/datetime/qty/currency/boolean/enum/badge_ed/badge_stock/actions`,
-  event `table-action`; `form-async` modal Preline + Axios (422 per field,
-  anti double-submit, `form-success`, reset select); toast host global;
-  galeri diperluas; 6 test.
-- **2026-11-30** — Batch 1: layout dinamis (topbar <1600px, sidebar +
-  topbar ≥1600px; global search Ctrl/Cmd+K, notifikasi, user menu), input
-  text/email/password/textarea/checkbox/select/date, button, feedback,
-  badge ED/stok, pagu-meter, doc-header, confirm-approve; `enum_label()` +
-  `lang/id/enums.php`, session API `statefulApi()`, galeri
-  `/dev/components`, 5 test.
-- **2026-11-30** — Halaman login Blade AJAX: layout guest, form Alpine +
-  Axios `POST /login`, error 422/429/419 Bahasa Indonesia, toggle kata
-  sandi Preline, tombol Google placeholder; `Fortify::authenticateUsing`
-  menyamakan aturan API (whitelist + status aktif), listener
-  `RecordUserLogin` menulis `last_login_*` + audit `AUTH/login.success`;
-  `/` → `/dashboard`, dashboard placeholder; 9 test.
+- **2026-11-30** - Input pilihan & keamanan: `inputs/radio` (radio group + deskripsi),
+  `inputs/switch` (role switch, hidden value 0/1), `inputs/strong-password` (strip kekuatan, hints
+  Indonesia, show/hide, `checksExclude`); plugin `strong-password`; galeri "Pilihan & keamanan"; 7
+  assertion.
+- **2026-11-30** — Input lanjutan: `inputs/file` (Dropzone, preview/progress/remove),
+  `inputs/file-picker` (input-style single file), `inputs/image` (avatar single image),
+  `inputs/number` (compact, min/max/step), `inputs/combobox` (autocomplete + hidden value),
+  `inputs/pin` (hidden gabungan); plugin Preline file-upload/input-number/pin-input/combobox +
+  Dropzone global; galeri "Advanced inputs"; 12 assertion.
+- **2026-11-30** — Batch 3: `stock-picker-fefo` (urutan ED, override batch wajib alasan),
+  `lplpo-sheet` (gudang + sub-unit, total, rumus SO), `receive-check` (SBBK penuh/parsial, selisih +
+  alasan, ringkasan), `opname-form` (sistem/fisik/selisih, alasan wajib, foto opsional, alur
+  Pustu→PKM), `forecast-card` (MAPE/SMAPE/RMSE/MSE, sparkline SVG, tabel run, prediksi, blok histori
+  <12 bulan); galeri + 8 assertion; 6 test.
+- **2026-11-30** — Batch 2: `data-table` 2 mode (server pagination/sort/search/filter via API;
+  simple fetch-all + filter lokal), skeleton 5–8/3 baris, empty/error+retry, renderer
+  `text/mono/date/datetime/qty/currency/boolean/enum/badge_ed/badge_stock/actions`, event
+  `table-action`; `form-async` modal Preline + Axios (422 per field, anti double-submit,
+  `form-success`, reset select); toast host global; galeri diperluas; 6 test.
+- **2026-11-30** — Batch 1: layout dinamis (topbar <1600px, sidebar + topbar ≥1600px; global search
+  Ctrl/Cmd+K, notifikasi, user menu), input text/email/password/textarea/checkbox/select/date,
+  button, feedback, badge ED/stok, pagu-meter, doc-header, confirm-approve; `enum_label()` +
+  `lang/id/enums.php`, session API `statefulApi()`, galeri `/dev/components`, 5 test.
+- **2026-11-30** — Halaman login Blade AJAX: layout guest, form Alpine + Axios `POST /login`, error
+  422/429/419 Bahasa Indonesia, toggle kata sandi Preline, tombol Google placeholder;
+  `Fortify::authenticateUsing` menyamakan aturan API (whitelist + status aktif), listener
+  `RecordUserLogin` menulis `last_login_*` + audit `AUTH/login.success`; `/` → `/dashboard`,
+  dashboard placeholder; 9 test.
 
 ### Data demo
 
-- **2026-11-30** — Data demo hybrid (Node → JSON → `FakeDemoSeeder`): 24
-  bulan transaksi (8 PO, 9 penerimaan, 32 permintaan/SBBK/BAST, 768
-  pemakaian, opname, LPLPO, RKO, karantina/retur/musnah) lewat service
-  domain; perintah `forecast:train` (queue/sync); nomor dokumen menyertakan
-  kode fasilitas agar unik global; seed 8 dtk; 3 test command.
+- **2026-11-30** — Data demo hybrid (Node → JSON → `FakeDemoSeeder`): 24 bulan transaksi (8 PO, 9
+  penerimaan, 32 permintaan/SBBK/BAST, 768 pemakaian, opname, LPLPO, RKO, karantina/retur/musnah)
+  lewat service domain; perintah `forecast:train` (queue/sync); nomor dokumen menyertakan kode
+  fasilitas agar unik global; seed 8 dtk; 3 test command.
