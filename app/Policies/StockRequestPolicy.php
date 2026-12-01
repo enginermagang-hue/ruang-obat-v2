@@ -36,13 +36,15 @@ class StockRequestPolicy extends BaseResourcePolicy
     public function update(User $user, Model $model): bool
     {
         return $this->allows($user, 'update') && $model instanceof StockRequest
-            && (new FacilityAccess($user))->canWrite($model->facility_id);
+            && (new FacilityAccess($user))->canWrite($model->facility_id)
+            && (int) $model->created_by === (int) $user->getKey();
     }
 
     public function delete(User $user, Model $model): bool
     {
         return $this->allows($user, 'delete') && $model instanceof StockRequest
-            && (new FacilityAccess($user))->canWrite($model->facility_id);
+            && (new FacilityAccess($user))->canWrite($model->facility_id)
+            && (int) $model->created_by === (int) $user->getKey();
     }
 
     public function approve(User $user, Model $model): bool

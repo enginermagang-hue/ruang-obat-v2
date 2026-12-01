@@ -4,8 +4,8 @@
         "browsermcp": {
             "type": "local",
             "command": [
-                "node",
-                "C:/laragon/bin/nodejs/node-v24/node_modules/@browsermcp/mcp/dist/index.js"
+                "npx",
+                "@browsermcp/mcp@latest"
             ]
         },
         "laravel-boost": {

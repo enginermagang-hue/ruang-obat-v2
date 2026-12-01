@@ -53,11 +53,21 @@ it('renders the component gallery for authenticated users', function () {
         ->assertSee('Baris per halaman')
         ->assertSee('Form async')
         ->assertSee('Editor baris dinamis')
+        ->assertSee('Preline di DOM dinamis')
+        ->assertSee('x-preline:select', false)
+        ->assertSee('demo_dynamic_drug', false)
+        ->assertSee('Baris dengan select & async select Preline')
+        ->assertSee('selectConfig(column)', false)
+        ->assertSee('config: selectConfig(column)', false)
         ->assertSee('Advanced inputs')
         ->assertSee('Default file upload')
         ->assertSee('Input-style file picker')
         ->assertSee('Single-image upload')
-        ->assertSee('Compact input number')
+        ->assertSee('Default controls')
+        ->assertSee('Horizontal buttons')
+        ->assertSee('Compact size')
+        ->assertSee('Input rupiah')
+        ->assertSee('demo_amount')
         ->assertSee('Combo box pencarian obat')
         ->assertSee('PIN input (6 digit)')
         ->assertSee('Pilihan & keamanan')
@@ -120,7 +130,8 @@ it('binds the button loading state from an alpine expression', function () {
 it('renders the reusable line items editor', function () {
     $columns = [
         ['key' => 'drug_id', 'label' => 'Obat', 'type' => 'select', 'options' => [['value' => 1, 'label' => 'Parasetamol']], 'placeholder' => 'Pilih obat…', 'col' => 'lg:col-span-4'],
-        ['key' => 'qty_pack', 'label' => 'Qty', 'type' => 'number', 'default' => 1, 'col' => 'lg:col-span-2'],
+        ['key' => 'qty_pack', 'label' => 'Qty', 'type' => 'number', 'default' => 1, 'step' => 1, 'min' => 1, 'col' => 'lg:col-span-2'],
+        ['key' => 'unit_price', 'label' => 'Harga', 'type' => 'currency', 'min' => 0, 'col' => 'lg:col-span-2'],
         ['key' => 'subtotal', 'label' => 'Subtotal', 'type' => 'computed', 'product' => ['qty_pack', 'unit_price'], 'format' => 'money', 'total' => true, 'col' => 'lg:col-span-1'],
     ];
 
@@ -134,7 +145,94 @@ it('renders the reusable line items editor', function () {
         ->assertSee('lineItems', false)
         ->assertSee('Subtotal')
         ->assertSee('drug_id', false)
-        ->assertSee('errorPrefix', false);
+        ->assertSee('errorPrefix', false)
+        ->assertSee('x-preline:select', false)
+        ->assertSee('selectConfig(column)', false)
+        ->assertSee('x-preline:input-number', false)
+        ->assertSee('numberConfig(column)', false)
+        ->assertSee('setNumber(row, column, value)', false)
+        ->assertSee('rupiahInput', false)
+        ->assertSee('fieldId(column, row)', false)
+        ->assertSee('syncErrors', false)
+        ->assertSee('errorId(column, row)', false);
+});
+
+it('renders month columns and option sync mapping in the line items editor', function () {
+    $columns = [
+        ['key' => 'packaging_id', 'label' => 'Kemasan', 'type' => 'async-select', 'dependsOn' => 'drug_id', 'endpoint' => '/api/v1/drugs/:value/packagings', 'optionLabel' => 'unit_name', 'sync' => ['qty_in_base' => 'qty_in_base'], 'syncDefaults' => ['qty_in_base' => 1], 'col' => 'lg:col-span-3'],
+        ['key' => 'expired_date', 'label' => 'ED', 'type' => 'month', 'col' => 'lg:col-span-2'],
+        ['key' => 'qty_base', 'label' => 'Qty base', 'type' => 'computed', 'product' => ['qty_pack', 'qty_in_base'], 'format' => 'qty', 'col' => 'lg:col-span-2'],
+    ];
+
+    $view = $this->blade(
+        '<x-line-items title="Item uji" add-label="Tambah baris" error-prefix="items" :columns="$columns" />',
+        ['columns' => $columns],
+    );
+
+    $view->assertSee('type="month"', false)
+        ->assertSee('column.type === \'month\'', false)
+        ->assertSee('qty_in_base', false)
+        ->assertSee('syncDefaults', false);
+});
+
+it('renders the number input with optional dynamic alpine bindings', function () {
+    $view = $this->blade(
+        '<x-inputs.number :name="null" :label="null" size="md" full-width preline="{ config: numberConfig(column) }" id-expression="fieldId(column, row)" invalid="hasError(column, index)" described-by="errorId(column, row)" />',
+    );
+
+    $view->assertSee('inputmode="numeric"', false)
+        ->assertSee('h-10', false)
+        ->assertSee('flex w-full', false)
+        ->assertSee('flex-1', false)
+        ->assertDontSee('w-20', false)
+        ->assertDontSee("data-hs-input-number='", false)
+        ->assertSee('x-preline:input-number="{ config: numberConfig(column) }"', false)
+        ->assertSee('x-bind:id="fieldId(column, row)"', false)
+        ->assertSee('x-bind:aria-invalid="hasError(column, index)"', false)
+        ->assertSee('x-bind:aria-describedby="errorId(column, row)"', false);
+});
+
+it('renders the input number variants', function () {
+    $horizontal = $this->blade('<x-inputs.number name="qty" label="Qty" variant="horizontal" :value="1" />');
+    $horizontal->assertSee('border-l', false)
+        ->assertSeeInOrder(['data-hs-input-number-input', 'data-hs-input-number-decrement', 'data-hs-input-number-increment'], false);
+
+    $default = $this->blade('<x-inputs.number name="qty" label="Qty" variant="default" :value="1" />');
+    $default->assertSee('items-center gap-2', false)
+        ->assertSee('rounded-md', false)
+        ->assertSeeInOrder(['data-hs-input-number-input', 'data-hs-input-number-decrement', 'data-hs-input-number-increment'], false);
+
+    $compact = $this->blade('<x-inputs.number name="qty" label="Qty" variant="compact" :value="1" />');
+    $compact->assertSee('size-6', false)
+        ->assertSeeInOrder(['data-hs-input-number-decrement', 'data-hs-input-number-input', 'data-hs-input-number-increment'], false);
+});
+
+it('renders the rupiah input with a numeric hidden value', function () {
+    $view = $this->blade(
+        '<x-inputs.rupiah name="amount" model="form.amount" label="Nominal" :value="1250000" />',
+    );
+
+    $view->assertSee('inputmode="numeric"', false)
+        ->assertSee('x-modelable="value"', false)
+        ->assertSee('x-model="form.amount"', false)
+        ->assertSee('name="amount"', false)
+        ->assertSee('rupiahInput', false)
+        ->assertSee('displayValue', false)
+        ->assertSee('1.250.000');
+});
+
+it('builds the shared preline select config', function () {
+    $config = preline_select_config([
+        'hasSearch' => true,
+        'placeholder' => 'Cari obat…',
+    ]);
+
+    expect($config['hasSearch'])->toBeTrue()
+        ->and($config['placeholder'])->toBe('Cari obat…')
+        ->and($config['dropdownScope'])->toBe('window')
+        ->and($config['dropdownAutoPlacement'])->toBeTrue()
+        ->and($config['toggleTag'])->toContain('data-title')
+        ->and($config['searchPlaceholder'])->toBe('Cari…');
 });
 
 it('allows session authenticated requests to the api', function () {

@@ -1,5 +1,8 @@
 import Alpine from 'alpinejs';
 
+import { trans } from './i18n';
+import { setSelectValue } from './preline-value';
+
 const moneyFormatter = new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
@@ -59,7 +62,7 @@ Alpine.data('poForm', (config = {}) => ({
             const element = this.$refs[ref];
 
             if (element) {
-                window.HSSelect?.getInstance(element, true)?.setValue(String(value ?? ''));
+                setSelectValue(element, value);
             }
         });
     },
@@ -81,16 +84,16 @@ Alpine.data('poForm', (config = {}) => ({
         }
 
         if (source.tipe_penyaluran === 'VIA_IFK' && facility.type !== 'DINKES') {
-            return 'Sumber dana VIA_IFK hanya untuk PO di IFK Dinas.';
+            return trans('js.po.channel_via_ifk');
         }
 
         if (source.tipe_penyaluran === 'SELF_MANAGED') {
             if (facility.type === 'DINKES') {
-                return 'Sumber dana mandiri tidak dipakai di IFK Dinas.';
+                return trans('js.po.channel_self_dinas');
             }
 
             if (!facility.is_blud) {
-                return 'Sumber dana mandiri hanya untuk fasilitas BLUD.';
+                return trans('js.po.channel_self_blud');
             }
         }
 
@@ -197,7 +200,7 @@ Alpine.data('poForm', (config = {}) => ({
 
             this.$dispatch('toast', {
                 type: 'success',
-                message: this.mode === 'edit' ? 'PO berhasil diperbarui.' : 'PO berhasil dibuat.',
+                message: this.mode === 'edit' ? trans('js.po.updated') : trans('js.po.created'),
             });
 
             window.location.assign(`${this.baseUrl}/${saved.id}`);
@@ -207,11 +210,11 @@ Alpine.data('poForm', (config = {}) => ({
 
             if (status === 422) {
                 this.errors = body.errors ?? {};
-                this.message = body.message ?? 'Periksa kembali isian formulir.';
+                this.message = body.message ?? trans('js.po.invalid');
             } else if (status === 403) {
-                this.message = body.message ?? 'Anda tidak berwenang pada fasilitas ini.';
+                this.message = body.message ?? trans('js.po.forbidden');
             } else {
-                this.message = body.message ?? 'PO gagal disimpan. Coba lagi.';
+                this.message = body.message ?? trans('js.po.failed');
             }
 
             this.$dispatch('toast', { type: 'error', message: this.message });

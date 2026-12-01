@@ -31,7 +31,7 @@ it('seeds master data idempotently', function () {
     expect($snapshot())->toBe($first)
         ->and($first['facilities'])->toBe(8)
         ->and($first['drugs'])->toBeGreaterThanOrEqual(35)
-        ->and($first['users'])->toBe(10);
+        ->and($first['users'])->toBe(11);
 });
 
 it('keeps facility hierarchy consistent', function () {

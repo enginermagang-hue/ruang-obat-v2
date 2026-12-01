@@ -1,0 +1,71 @@
+<?php
+
+return [
+
+    'aria' => 'Navigasi utama',
+    'coming_soon' => 'Segera',
+    'coming_soon_title' => 'Modul segera hadir',
+    'menu_open' => 'Buka menu navigasi',
+    'menu_close' => 'Tutup menu',
+    'facility_missing' => 'Fasilitas belum terhubung',
+    'no_role' => 'Tanpa peran',
+    'no_facility' => 'Tanpa fasilitas',
+    'logout' => 'Keluar',
+
+    'groups' => [
+        'operations' => 'Operasional',
+        'master' => 'Master Data',
+        'distribution' => 'Distribusi',
+        'planning' => 'Perencanaan',
+        'procurement' => 'Pengadaan',
+        'administration' => 'Administrasi',
+    ],
+
+    'items' => [
+        'dashboard' => 'Dashboard',
+        'stock' => 'Stok & Batch',
+        'usage' => 'Pemakaian',
+        'opname' => 'Stock Opname',
+        'suppliers' => 'Supplier',
+        'drugs' => 'Obat & KFA',
+        'facilities' => 'Fasilitas',
+        'fund_sources' => 'Sumber Dana & Pagu',
+        'requests' => 'Permintaan',
+        'sbbk' => 'SBBK',
+        'bast' => 'BAST',
+        'in_transit' => 'In-Transit',
+        'lplpo' => 'LPLPO',
+        'rko' => 'RKO',
+        'forecast' => 'Prediksi ANN',
+        'purchase_orders' => 'Purchase Order',
+        'receipts' => 'Penerimaan',
+        'users' => 'Pengguna',
+        'audit' => 'Audit Trail',
+    ],
+
+    'notifications' => [
+        'label' => 'Notifikasi',
+        'new' => ':count baru',
+        'empty' => 'Belum ada notifikasi operasional.',
+        'hint' => 'Peringatan near-ED dan In-Transit akan tampil di sini.',
+        'close' => 'Tutup notifikasi',
+    ],
+
+    'drawer_label' => 'Menu navigasi',
+
+    'profile' => 'Profil',
+    'settings' => 'Pengaturan',
+    'soon' => 'Segera',
+
+    'search' => [
+        'open' => 'Buka pencarian global',
+        'label' => 'Pencarian global',
+        'placeholder' => 'Cari obat, dokumen, atau fasilitas…',
+        'placeholder_short' => 'Cari obat, dokumen, fasilitas…',
+        'keyword' => 'Kata kunci pencarian',
+        'close' => 'Tutup pencarian',
+        'shortcuts' => 'Pintasan',
+        'hint' => 'Pencarian lintas modul akan aktif setelah modul stok dan dokumen dibangun.',
+    ],
+
+];

@@ -18,10 +18,10 @@ function masterPageUser(string $email): User
 it('renders all master data pages for the dinas admin', function () {
     $this->actingAs(masterPageUser('admin@ruang-obat.test'));
 
-    $this->get('/obat')->assertOk()->assertSee('Obat & KFA')->assertSee('Tambah obat');
-    $this->get('/supplier')->assertOk()->assertSee('Supplier')->assertSee('Tambah supplier');
-    $this->get('/sumber-dana')->assertOk()->assertSee('Sumber Dana & Pagu')->assertSee('Tambah sumber dana')->assertSee('Tambah pagu');
-    $this->get('/fasilitas')->assertOk()->assertSee('Fasilitas')->assertSee('Tambah fasilitas');
+    $this->get('/obat')->assertOk()->assertSee('Obat & KFA')->assertSee('Tambah obat')->assertSee('Ubah obat');
+    $this->get('/supplier')->assertOk()->assertSee('Supplier')->assertSee('Tambah supplier')->assertSee('Ubah supplier');
+    $this->get('/sumber-dana')->assertOk()->assertSee('Sumber Dana & Pagu')->assertSee('Tambah sumber dana')->assertSee('Tambah pagu')->assertSee('Ubah sumber dana')->assertSee('Ubah pagu')->assertSee('aria-roledescription="Rupiah field"', false);
+    $this->get('/fasilitas')->assertOk()->assertSee('Fasilitas')->assertSee('Tambah fasilitas')->assertSee('Ubah fasilitas');
 });
 
 it('hides management forms from read-only roles', function () {

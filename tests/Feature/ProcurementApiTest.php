@@ -6,6 +6,7 @@ use App\Models\DrugPackaging;
 use App\Models\Facility;
 use App\Models\FundSource;
 use App\Models\PurchaseOrder;
+use App\Models\Receipt;
 use App\Models\StockLedger;
 use App\Models\StockLot;
 use App\Models\Supplier;
@@ -224,4 +225,105 @@ it('rejects expired batches at posting', function () {
         ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'kedaluwarsa'));
 
     expect(StockLot::query()->where('batch_no', 'BATCH-EXPIRED')->exists())->toBeFalse();
+});
+
+it('deletes only draft purchase orders owned by the maker', function () {
+    $pembuat = procurementUser('pembuat.po@ruang-obat.test');
+    $penyetuju = procurementUser('penyetuju.po@ruang-obat.test');
+
+    Sanctum::actingAs($pembuat);
+    $orderId = $this->postJson('/api/v1/purchase-orders', poPayload())->json('data.id');
+
+    $this->deleteJson("/api/v1/purchase-orders/{$orderId}")->assertOk();
+
+    expect(PurchaseOrder::query()->find($orderId))->toBeNull();
+    $this->assertDatabaseHas('audit_logs', ['event' => 'po.deleted']);
+
+    // Pembuat lain tidak boleh menghapus draft milik orang lain.
+    $secondId = $this->postJson('/api/v1/purchase-orders', poPayload())->json('data.id');
+
+    Sanctum::actingAs($penyetuju);
+    $this->deleteJson("/api/v1/purchase-orders/{$secondId}")->assertForbidden();
+
+    // PO non-draft tidak bisa dihapus.
+    Sanctum::actingAs($pembuat);
+    $this->postJson("/api/v1/purchase-orders/{$secondId}/submit")->assertOk();
+
+    $this->deleteJson("/api/v1/purchase-orders/{$secondId}")
+        ->assertStatus(422)
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'non-draft'));
+});
+
+it('refuses to delete a purchase order that already has receipts', function () {
+    $pembuat = procurementUser('pembuat.po@ruang-obat.test');
+
+    Sanctum::actingAs($pembuat);
+    $order = $this->postJson('/api/v1/purchase-orders', poPayload())->json('data');
+
+    Receipt::query()->create([
+        'facility_id' => $order['facility_id'],
+        'purchase_order_id' => $order['id'],
+        'receipt_number' => 'RC-DEL-GUARD-01',
+        'supplier_id' => $order['supplier_id'],
+        'received_at' => now()->toDateString(),
+        'status' => 'draft',
+        'total_amount' => 1000,
+        'created_by' => $pembuat->id,
+    ]);
+
+    $this->deleteJson("/api/v1/purchase-orders/{$order['id']}")
+        ->assertStatus(422)
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'penerimaan'));
+});
+
+it('deletes only draft receipts owned by the maker', function () {
+    $petugas = procurementUser('petugas.gudang@ruang-obat.test');
+    $kepala = procurementUser('kepala.gudang@ruang-obat.test');
+
+    Sanctum::actingAs($petugas);
+    $receiptId = $this->postJson('/api/v1/receipts', [
+        'facility_id' => dinkesId(),
+        'supplier_id' => Supplier::query()->value('id'),
+        'received_at' => now()->toDateString(),
+        'items' => [[
+            'drug_id' => Drug::query()->value('id'),
+            'batch_no' => 'BATCH-DEL-01',
+            'expired_date' => now()->addYear()->format('Y-m'),
+            'qty_pack' => 1,
+            'qty_base' => 100,
+            'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+            'unit_price' => 1000,
+        ]],
+    ])->json('data.id');
+
+    $this->deleteJson("/api/v1/receipts/{$receiptId}")->assertOk();
+
+    expect(Receipt::query()->find($receiptId))->toBeNull();
+    $this->assertDatabaseHas('audit_logs', ['event' => 'receipt.deleted']);
+
+    // Verifikator bukan pembuat: tidak boleh menghapus.
+    $secondId = $this->postJson('/api/v1/receipts', [
+        'facility_id' => dinkesId(),
+        'supplier_id' => Supplier::query()->value('id'),
+        'received_at' => now()->toDateString(),
+        'items' => [[
+            'drug_id' => Drug::query()->value('id'),
+            'batch_no' => 'BATCH-DEL-02',
+            'expired_date' => now()->addYear()->format('Y-m'),
+            'qty_pack' => 1,
+            'qty_base' => 100,
+            'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+            'unit_price' => 1000,
+        ]],
+    ])->json('data.id');
+
+    Sanctum::actingAs($kepala);
+    $this->deleteJson("/api/v1/receipts/{$secondId}")->assertForbidden();
+
+    $this->postJson("/api/v1/receipts/{$secondId}/verify")->assertOk();
+
+    Sanctum::actingAs($petugas);
+    $this->deleteJson("/api/v1/receipts/{$secondId}")
+        ->assertStatus(422)
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'diposting'));
 });

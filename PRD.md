@@ -81,7 +81,7 @@ Sistem memakai pohon `parent_id` dinamis, tetapi **aturan alur dibedakan per jen
 
 ### 3.5. Penerimaan Gudang
 
-- **FR-12 (Penerimaan Berbasis PO/SP):** Referensi PO/SP aktif, dukung partial multi-termin. Cek fisik wajib: jenis, jumlah kemasan, batch, ED, kondisi, vs SBBK/faktur/SP. Tolak/retur parsial boleh per baris. Status PO: `draft → submitted → approved → partial → closed/cancelled`.
+- **FR-12 (Penerimaan Berbasis PO/SP):** Referensi PO/SP aktif, dukung partial multi-termin. Cek fisik wajib: jenis, jumlah kemasan, batch, ED, kondisi, vs SBBK/faktur/SP. Tolak/retur parsial boleh per baris. Status PO: `draft → submitted → approved → partial → closed/cancelled`. Penerimaan melebihi sisa qty PO ditolak (422) dan item `condition = damaged` langsung masuk karantina saat posting (BR-08), bukan stok tersedia.
 - **FR-13 (Batch/ED Imutabel per Sumber):** Per baris terima wajib: Nomor Batch, ED (aturan: ED bulan saja = hari terakhir bulan itu), qty kemasan → konversi base unit, sumber dana, harga. Kunci stok unik: `(fasilitas_id, obat_id, batch, ED, sumber_dana)`. Batch sama beda sumber = baris stok terpisah. Bedakan ED pabrik vs BUD racikan/buka kemasan.
 
 ### 3.6. Permintaan & Distribusi Berjenjang
@@ -115,7 +115,7 @@ Sistem memakai pohon `parent_id` dinamis, tetapi **aturan alur dibedakan per jen
 
 ### 4.1. Legenda
 
-- Operasi: `C` Buat, `R` Lihat/Ekspor, `U` Ubah, `D` Void/Hapus, `A` Setujui/Verifikasi, `-` Tanpa akses.
+- Operasi: `C` Buat, `R` Lihat/Ekspor, `U` Ubah, `D` Hapus (master data & dokumen draft milik pembuat), `A` Setujui/Verifikasi, `-` Tanpa akses.
 - Scope: `(All)` semua fasilitas, `(IFK)` gudang Dinkes, `(Own)` fasilitas sendiri, `(Own+Child)` sendiri + agregat anak (baca saja kecuali distribusi), `(Prog)` khusus obat program untuk RS.
 
 > Prinsip: manajemen user/hierarki hanya Admin. Pembuat ≠ Penyetuju pada PO & opname. Pustu minimal baca log sendiri.
@@ -134,23 +134,29 @@ Sistem memakai pohon `parent_id` dinamis, tetapi **aturan alur dibedakan per jen
 
 #### B. Perencanaan, Pengadaan & Penerimaan
 
-| Sub-Modul           | Admin Dinas                                      | Gudang Dinas                 | RS                                               | Puskesmas                                       | Pustu                                   |
-| :------------------ | :----------------------------------------------- | :--------------------------- | :----------------------------------------------- | :---------------------------------------------- | :-------------------------------------- |
-| Prediksi AI         | `R (All)`                                        | `R (IFK)`                    | `R (Own)`                                        | `R (Own+Child)`                                 | `R (Own)`                               |
-| RKO                 | `R,A (All, verif akhir, semua sumber)`           | `C,R,U (IFK buffer VIA_IFK)` | `C,R,U (Own, mandiri+program, tetap via Dinas)`  | `C,R,U (Own+Child konsolidasi, semua sumber)`   | `C (draf kebutuhan, bukan RKO e-Monev)` |
-| PO                  | `A (PO IFK VIA_IFK)` + `R (audit PO mandiri)`    | `R`                          | `C,U (PO RS SELF_MANAGED sendiri), A (Kadir RS)` | `C,U (PO mandiri BLUD/SELF_MANAGED saja)`       | `-`                                     |
-| Realisasi Anggaran  | `R,A (All VIA_IFK)` + `R (monitor SELF_MANAGED)` | `R (IFK)` + input terima     | `R (Own, pagu RS/BLUD sendiri)`                  | `R (Own, pagu BLUD sendiri untuk SELF_MANAGED)` | `-`                                     |
-| Penerimaan Supplier | `R (audit)`                                      | `C,R,U (IFK VIA_IFK)`        | `C,R,U (Own RS SELF_MANAGED)`                    | `C,R,U (Own mandiri/SELF_MANAGED)`              | `-`                                     |
+| Sub-Modul           | Admin Dinas                                      | Gudang Dinas                   | RS                                                        | Puskesmas                                          | Pustu                                   |
+| :------------------ | :----------------------------------------------- | :----------------------------- | :-------------------------------------------------------- | :------------------------------------------------- | :-------------------------------------- |
+| Prediksi AI         | `R (All)`                                        | `R (IFK)`                      | `R (Own)`                                                 | `R (Own+Child)`                                    | `R (Own)`                               |
+| RKO                 | `R,A (All, verif akhir, semua sumber)`           | `C,R,U (IFK buffer VIA_IFK)`   | `C,R,U (Own, mandiri+program, tetap via Dinas)`           | `C,R,U (Own+Child konsolidasi, semua sumber)`      | `C (draf kebutuhan, bukan RKO e-Monev)` |
+| PO                  | `A (PO IFK VIA_IFK)` + `R (audit PO mandiri)`    | `R`                            | `C,U,D (draft, PO RS SELF_MANAGED sendiri), A (Kadir RS)` | `C,U,D (draft, PO mandiri BLUD/SELF_MANAGED saja)` | `-`                                     |
+| Realisasi Anggaran  | `R,A (All VIA_IFK)` + `R (monitor SELF_MANAGED)` | `R (IFK)` + input terima       | `R (Own, pagu RS/BLUD sendiri)`                           | `R (Own, pagu BLUD sendiri untuk SELF_MANAGED)`    | `-`                                     |
+| Penerimaan Supplier | `R (audit)`                                      | `C,R,U,D (draft, IFK VIA_IFK)` | `C,R,U,D (draft, Own RS SELF_MANAGED)`                    | `C,R,U,D (draft, Own mandiri/SELF_MANAGED)`        | `-`                                     |
 
 > Catatan SoD + VIA_IFK vs SELF_MANAGED: pada satu PO, user yang `C` tidak boleh `A`. `PO IFK` tolak jika sumber SELF_MANAGED. `PO Mandiri` tolak jika sumber VIA_IFK dan cek pagu pemilik (RS/PKM-BLUD), bukan pagu Dinkes. RKO tidak dibedakan — semua sumber wajib via Dinas (Permenkes 5/2019).
+>
+> Penerimaan (BR-05) tetap dua peran: input oleh petugas gudang/penerimaan, posting oleh verifikator berbeda — Kepala Gudang (IFK), Kepala RS atau pejabat penyetuju PO (RS mandiri), dan Apoteker PJ (PKM). Pembuat tidak boleh memverifikasi dokumennya sendiri.
+>
+> Operasi `D` hanya berlaku untuk **draft milik pembuat sendiri** (`created_by`); setelah dokumen diajukan/disetujui/diposting, koreksi memakai cancel/void + BA, bukan hapus (FR-21, BR-07).
 
 #### C. Permintaan & Distribusi
 
-| Sub-Modul                | Admin     | Gudang                 | RS                                                               | Puskesmas                                                   | Pustu              |
-| :----------------------- | :-------- | :--------------------- | :--------------------------------------------------------------- | :---------------------------------------------------------- | :----------------- |
-| Permintaan ke Induk      | `R (All)` | `R`                    | `C,R,U,D (Prog/VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (ke PKM)` |
-| Distribusi/SBBK (FEFO)   | `R (All)` | `C,R,U,A (ke PKM)`     | `- (kecuali antar-depo RS, diatur IFRS)`                         | `C,R,U,A (ke Pustu)`                                        | `-`                |
-| Konfirmasi Terima (BAST) | `R (All)` | `R (aging In-Transit)` | `R,A (Prog)`                                                     | `R,A (dari IFK)`                                            | `R,A (dari PKM)`   |
+| Sub-Modul                | Admin     | Gudang                 | RS                                                                      | Puskesmas                                                          | Pustu                     |
+| :----------------------- | :-------- | :--------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------------------- | :------------------------ |
+| Permintaan ke Induk      | `R (All)` | `R`                    | `C,R,U,D (draft, Prog/VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (draft, VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (draft, ke PKM)` |
+| Distribusi/SBBK (FEFO)   | `R (All)` | `C,R,U,A (ke PKM)`     | `- (kecuali antar-depo RS, diatur IFRS)`                                | `C,R,U,A (ke Pustu)`                                               | `-`                       |
+| Konfirmasi Terima (BAST) | `R (All)` | `R (aging In-Transit)` | `R,A (Prog)`                                                            | `R,A (dari IFK)`                                                   | `R,A (dari PKM)`          |
+
+> Peran peminta: Pustu → `operator_pustu` (ke PKM), Puskesmas → `operator_pkm`/`apoteker_pj` (ke IFK), RS → `apoteker_pj` (IFRS, jalur program ke IFK). Persetujuan tetap milik fasilitas induk; pembuat tidak boleh menyetujui permintaannya sendiri.
 
 #### D. Pemakaian, LPLPO & Stok
 

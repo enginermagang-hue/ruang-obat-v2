@@ -7,6 +7,7 @@ use App\Models\FundSource;
 use App\Models\StockInTransit;
 use App\Models\StockLedger;
 use App\Models\StockLot;
+use App\Models\StockRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -236,4 +237,196 @@ it('only allows the receiving facility to create the BAST', function () {
             'qty_received_base' => 10,
         ]],
     ])->assertCreated();
+});
+
+it('deletes a draft stock request owned by the requester', function () {
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $requestId = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => Drug::query()->value('id'), 'qty_requested_base' => 10]],
+    ])->json('data.id');
+
+    $this->deleteJson("/api/v1/stock-requests/{$requestId}")->assertOk();
+
+    expect(StockRequest::query()->find($requestId))->toBeNull();
+    $this->assertDatabaseMissing('stock_request_items', ['request_id' => $requestId]);
+    $this->assertDatabaseHas('audit_logs', ['event' => 'stock_request.deleted']);
+});
+
+it('refuses to delete a submitted stock request', function () {
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $requestId = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => Drug::query()->value('id'), 'qty_requested_base' => 10]],
+    ])->json('data.id');
+
+    $this->postJson("/api/v1/stock-requests/{$requestId}/submit")->assertOk();
+
+    $this->deleteJson("/api/v1/stock-requests/{$requestId}")
+        ->assertStatus(422)
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'draft'));
+
+    expect(StockRequest::query()->find($requestId))->not->toBeNull();
+});
+
+it('blocks deleting a stock request from another user or role', function () {
+    Sanctum::actingAs(distUser('operator.pkm@ruang-obat.test'));
+
+    $requestId = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PKM-01'),
+        'parent_facility_id' => facilityId('DINKES-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => Drug::query()->value('id'), 'qty_requested_base' => 10]],
+    ])->json('data.id');
+
+    // Fasilitas sama + punya izin, tetapi bukan pembuat.
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+    $this->deleteJson("/api/v1/stock-requests/{$requestId}")->assertForbidden();
+
+    // Role tanpa stock_request.delete.
+    Sanctum::actingAs(distUser('kepala.gudang@ruang-obat.test'));
+    $this->deleteJson("/api/v1/stock-requests/{$requestId}")->assertForbidden();
+
+    expect(StockRequest::query()->find($requestId))->not->toBeNull();
+});
+
+it('updates a draft stock request and replaces its items', function () {
+    $drugA = (int) Drug::query()->orderBy('id')->value('id');
+    $drugB = (int) Drug::query()->orderByDesc('id')->value('id');
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $requestId = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => $dak,
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugA, 'qty_requested_base' => 10]],
+    ])->json('data.id');
+
+    $response = $this->putJson("/api/v1/stock-requests/{$requestId}", [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'PROGRAM',
+        'fund_source_id' => $dak,
+        'period' => now()->addMonth()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugB, 'qty_requested_base' => 25, 'notes' => 'Revisi']],
+    ])->assertOk();
+
+    expect($response->json('data.request_type'))->toBe('PROGRAM')
+        ->and($response->json('data.items'))->toHaveCount(1)
+        ->and((int) $response->json('data.items.0.drug_id'))->toBe($drugB)
+        ->and((float) $response->json('data.items.0.qty_requested_base'))->toBe(25.0);
+
+    $this->assertDatabaseMissing('stock_request_items', ['request_id' => $requestId, 'drug_id' => $drugA]);
+    $this->assertDatabaseHas('audit_logs', ['event' => 'stock_request.updated']);
+});
+
+it('refuses to update a non-draft or other user stock request', function () {
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+    $drugId = (int) Drug::query()->value('id');
+    $payload = fn (): array => [
+        'facility_id' => facilityId('PKM-01'),
+        'parent_facility_id' => facilityId('DINKES-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => $dak,
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugId, 'qty_requested_base' => 10]],
+    ];
+
+    Sanctum::actingAs(distUser('operator.pkm@ruang-obat.test'));
+    $requestId = $this->postJson('/api/v1/stock-requests', $payload())->json('data.id');
+
+    // Fasilitas sama, tetapi bukan pembuat.
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+    $this->putJson("/api/v1/stock-requests/{$requestId}", $payload())->assertForbidden();
+
+    Sanctum::actingAs(distUser('operator.pkm@ruang-obat.test'));
+    $this->postJson("/api/v1/stock-requests/{$requestId}/submit")->assertOk();
+
+    $this->putJson("/api/v1/stock-requests/{$requestId}", $payload())
+        ->assertStatus(422)
+        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'draft'));
+});
+
+it('rejects a self-managed source when updating a stock request', function () {
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+    $drugId = (int) Drug::query()->value('id');
+
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $requestId = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => $dak,
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugId, 'qty_requested_base' => 10]],
+    ])->json('data.id');
+
+    $this->putJson("/api/v1/stock-requests/{$requestId}", [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'BLUD_PKM')->value('id'),
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugId, 'qty_requested_base' => 10]],
+    ])->assertStatus(422);
+});
+
+it('lets the RS pharmacist request supplies without approving them', function () {
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+    $drugId = (int) Drug::query()->value('id');
+
+    Sanctum::actingAs(distUser('apoteker.rs@ruang-obat.test'));
+
+    $request = $this->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('RS-01'),
+        'parent_facility_id' => facilityId('DINKES-01'),
+        'request_type' => 'PROGRAM',
+        'fund_source_id' => $dak,
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugId, 'qty_requested_base' => 50]],
+    ])->assertCreated()->json('data');
+
+    $this->putJson("/api/v1/stock-requests/{$request['id']}", [
+        'facility_id' => facilityId('RS-01'),
+        'parent_facility_id' => facilityId('DINKES-01'),
+        'request_type' => 'PROGRAM',
+        'fund_source_id' => $dak,
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [['drug_id' => $drugId, 'qty_requested_base' => 75]],
+    ])->assertOk();
+
+    $this->postJson("/api/v1/stock-requests/{$request['id']}/submit")->assertOk();
+
+    // Persetujuan tetap milik fasilitas induk (Dinas), bukan RS.
+    $this->postJson("/api/v1/stock-requests/{$request['id']}/approve")->assertForbidden();
+
+    $other = StockRequest::query()->create([
+        'facility_id' => facilityId('RS-01'),
+        'parent_facility_id' => facilityId('DINKES-01'),
+        'request_type' => 'PROGRAM',
+        'fund_source_id' => $dak,
+        'request_number' => 'REQ-RS-OTHER-001',
+        'period' => now()->startOfMonth()->toDateString(),
+        'status' => 'submitted',
+        'created_by' => distUser('petugas.penerimaan.rs@ruang-obat.test')->id,
+    ]);
+
+    $this->postJson("/api/v1/stock-requests/{$other->id}/approve")->assertForbidden();
 });

@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Batch — Ruang Obat')
+@section('title', __('stock.show.title'))
 
 @section('content')
     <div x-data="stockLotDetail({{ $lotId }})" class="space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Operasional</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Riwayat batch</h1>
-                <p class="mt-1 text-sm text-slate-500">Mutasi ledger bersifat append-only; koreksi hanya lewat dokumen resmi.</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('stock.eyebrow') }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ __('stock.show.heading') }}</h1>
+                <p class="mt-1 text-sm text-slate-500">{{ __('stock.show.description') }}</p>
             </div>
             <x-button size="sm" variant="secondary" :href="route('stock.index')">
                 <x-slot:icon><x-icon name="chevron-down" class="size-4 rotate-90" /></x-slot:icon>
-                Kembali ke stok
+                {{ __('stock.show.back') }}
             </x-button>
         </div>
 
@@ -22,11 +22,11 @@
         </div>
 
         <div x-show="!loading && error" x-cloak>
-            <x-feedback type="error" title="Gagal memuat lot">
+            <x-feedback type="error" title="{{ __('stock.show.load_failed') }}">
                 <span x-text="error"></span>
                 <x-button size="sm" variant="secondary" x-on:click="load()" class="mt-2">
                     <x-slot:icon><x-icon name="refresh" class="size-3.5" /></x-slot:icon>
-                    Coba lagi
+                    {{ __('stock.show.retry') }}
                 </x-button>
             </x-feedback>
         </div>
@@ -39,12 +39,12 @@
                         <p class="mt-1 text-sm text-slate-500">
                             <span x-text="[lot?.drug?.strength, lot?.drug?.dosage_form, lot?.drug?.ucum_unit].filter(Boolean).join(' · ') || '—'"></span>
                             <span class="mx-1 text-slate-300">|</span>
-                            KFA <span class="font-mono text-xs" x-text="lot?.drug?.kfa_poak_code ?? '—'"></span>
+                            {{ __('stock.show.kfa') }} <span class="font-mono text-xs" x-text="lot?.drug?.kfa_poak_code ?? '—'"></span>
                         </p>
                         <p class="mt-1 text-xs text-slate-500">
                             <span x-text="lot?.facility?.name ?? '—'"></span>
                             <span class="mx-1 text-slate-300">·</span>
-                            Sumber dana <span class="font-medium" x-text="lot?.fund_source?.name ?? '—'"></span>
+                            {{ __('stock.show.fund_source') }} <span class="font-medium" x-text="lot?.fund_source?.name ?? '—'"></span>
                         </p>
                     </div>
 
@@ -64,52 +64,52 @@
 
                 <dl class="mt-5 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div>
-                        <dt class="text-xs text-slate-500">Batch</dt>
+                        <dt class="text-xs text-slate-500">{{ __('stock.show.batch') }}</dt>
                         <dd class="mt-1 font-mono text-sm font-medium text-slate-900" x-text="lot?.batch_no ?? '—'"></dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-500">Kedaluwarsa</dt>
+                        <dt class="text-xs text-slate-500">{{ __('stock.show.expired') }}</dt>
                         <dd class="mt-1 text-sm font-medium text-slate-900" x-text="date(lot?.expired_date)"></dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-500">Saldo saat ini</dt>
+                        <dt class="text-xs text-slate-500">{{ __('stock.show.balance') }}</dt>
                         <dd class="mt-1 text-sm font-medium text-slate-900">
                             <span x-text="qty(lot?.qty_on_hand_base)"></span>
                             <span class="text-xs text-slate-500" x-text="lot?.drug?.ucum_unit ?? ''"></span>
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-500">Nilai persediaan</dt>
+                        <dt class="text-xs text-slate-500">{{ __('stock.show.stock_value') }}</dt>
                         <dd class="mt-1 text-sm font-medium text-slate-900" x-text="money(lot?.stock_value)"></dd>
                     </div>
                 </dl>
 
                 <p class="mt-4 text-xs text-slate-400">
-                    Pergerakan terakhir:
-                    <span class="font-medium text-slate-500" x-text="lot?.last_movement_at ? dateTime(lot.last_movement_at) : 'belum ada'"></span>
+                    {{ __('stock.show.last_movement') }}
+                    <span class="font-medium text-slate-500" x-text='lot?.last_movement_at ? dateTime(lot.last_movement_at) : {{ Js::from(__('stock.show.no_movement')) }}'></span>
                 </p>
             </div>
 
             <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 px-5 py-4">
-                    <h2 class="text-sm font-semibold text-slate-900">Mutasi ledger (50 terakhir)</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Saldo setelah mutasi adalah hasil append-only, tidak dapat diubah.</p>
+                    <h2 class="text-sm font-semibold text-slate-900">{{ __('stock.show.ledger_title') }}</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ __('stock.show.ledger_description') }}</p>
                 </div>
 
                 <div x-show="ledger.length === 0" x-cloak class="p-5">
-                    <x-feedback variant="empty" title="Belum ada mutasi" message="Lot ini belum memiliki entri ledger." />
+                    <x-feedback variant="empty" title="{{ __('stock.show.empty_ledger_title') }}" message="{{ __('stock.show.empty_ledger_message') }}" />
                 </div>
 
                 <div x-show="ledger.length > 0" x-cloak class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-100">
                         <thead class="bg-slate-50/70">
                             <tr>
-                                <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Waktu</th>
-                                <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Dokumen</th>
-                                <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Masuk</th>
-                                <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Keluar</th>
-                                <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo</th>
-                                <th scope="col" class="hidden px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 sm:table-cell">Petugas</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('stock.show.columns.time') }}</th>
+                                <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('stock.show.columns.document') }}</th>
+                                <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('stock.show.columns.in') }}</th>
+                                <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('stock.show.columns.out') }}</th>
+                                <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('stock.show.columns.balance') }}</th>
+                                <th scope="col" class="hidden px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 sm:table-cell">{{ __('stock.show.columns.officer') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">

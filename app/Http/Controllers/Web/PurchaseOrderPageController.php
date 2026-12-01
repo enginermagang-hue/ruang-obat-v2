@@ -70,6 +70,7 @@ class PurchaseOrderPageController extends Controller
             'budget' => $budget,
             'canUpdate' => $user->can('update', $purchase_order),
             'canApprove' => $user->can('approve', $purchase_order),
+            'canDelete' => $purchase_order->status === 'draft' && $user->can('delete', $purchase_order),
             'isMaker' => (int) $purchase_order->created_by === (int) $user->getKey(),
         ]);
     }

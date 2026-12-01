@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Stok & Batch — Ruang Obat')
+@section('title', __('stock.index.title'))
 
 @section('content')
     @php
@@ -8,21 +8,21 @@
         $facility = $summary['facility'];
 
         $columns = [
-            ['key' => 'drug.generic_name', 'label' => 'Obat', 'sortable' => false],
-            ['key' => 'drug.kfa_poak_code', 'label' => 'Kode KFA', 'format' => 'mono', 'hideOnMobile' => true],
-            ['key' => 'batch_no', 'label' => 'Batch', 'format' => 'mono', 'sortable' => true],
-            ['key' => 'expired_date', 'label' => 'ED', 'format' => 'badge_ed', 'sortable' => true],
-            ['key' => 'fund_source.name', 'label' => 'Sumber dana', 'hideOnMobile' => true],
-            ['key' => 'state', 'label' => 'Status', 'format' => 'enum', 'enum' => 'lot_state', 'align' => 'center'],
-            ['key' => 'qty_on_hand_base', 'label' => 'Saldo', 'format' => 'qty', 'align' => 'right', 'sortable' => true],
-            ['key' => 'stock_value', 'label' => 'Nilai', 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
+            ['key' => 'drug.generic_name', 'label' => __('stock.index.columns.drug'), 'sortable' => false],
+            ['key' => 'drug.kfa_poak_code', 'label' => __('stock.index.columns.kfa'), 'format' => 'mono', 'hideOnMobile' => true],
+            ['key' => 'batch_no', 'label' => __('stock.index.columns.batch'), 'format' => 'mono', 'sortable' => true],
+            ['key' => 'expired_date', 'label' => __('stock.index.columns.ed'), 'format' => 'badge_ed', 'sortable' => true],
+            ['key' => 'fund_source.name', 'label' => __('stock.index.columns.fund_source'), 'hideOnMobile' => true],
+            ['key' => 'state', 'label' => __('common.fields.status'), 'format' => 'enum', 'enum' => 'lot_state', 'align' => 'center'],
+            ['key' => 'qty_on_hand_base', 'label' => __('stock.index.columns.balance'), 'format' => 'qty', 'align' => 'right', 'sortable' => true],
+            ['key' => 'stock_value', 'label' => __('stock.index.columns.value'), 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
             [
                 'key' => 'actions',
-                'label' => 'Aksi',
+                'label' => __('common.fields.actions'),
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => 'Riwayat', 'variant' => 'primary'],
+                    ['action' => 'detail', 'label' => __('stock.index.columns.history'), 'variant' => 'primary'],
                 ],
             ],
         ];
@@ -30,32 +30,32 @@
         $filters = [
             [
                 'key' => 'state',
-                'label' => 'Status',
+                'label' => __('common.fields.status'),
                 'options' => [
-                    ['value' => '', 'label' => 'Semua status'],
-                    ['value' => 'AVAILABLE', 'label' => 'Tersedia'],
-                    ['value' => 'QUARANTINE', 'label' => 'Karantina'],
-                    ['value' => 'IN_TRANSIT', 'label' => 'Dalam perjalanan'],
+                    ['value' => '', 'label' => __('common.filters.all_status')],
+                    ['value' => 'AVAILABLE', 'label' => enum_label('lot_state', 'AVAILABLE')],
+                    ['value' => 'QUARANTINE', 'label' => enum_label('lot_state', 'QUARANTINE')],
+                    ['value' => 'IN_TRANSIT', 'label' => enum_label('lot_state', 'IN_TRANSIT')],
                 ],
             ],
             [
                 'key' => 'ed',
-                'label' => 'ED',
+                'label' => __('stock.index.columns.ed'),
                 'options' => [
-                    ['value' => '', 'label' => 'Semua ED'],
-                    ['value' => 'expired', 'label' => 'Kedaluwarsa'],
-                    ['value' => 'near6', 'label' => '< 6 bulan'],
-                    ['value' => 'near12', 'label' => '6–12 bulan'],
-                    ['value' => 'ok', 'label' => '> 12 bulan'],
+                    ['value' => '', 'label' => __('stock.index.filters.ed_all')],
+                    ['value' => 'expired', 'label' => __('stock.index.filters.expired')],
+                    ['value' => 'near6', 'label' => __('stock.index.filters.near6')],
+                    ['value' => 'near12', 'label' => __('stock.index.filters.near12')],
+                    ['value' => 'ok', 'label' => __('stock.index.filters.ok')],
                 ],
             ],
         ];
 
         $highlight = $stock === null ? [] : [
-            ['label' => __('dashboard.stats.stock_drugs'), 'value' => number_format($stock['total_drugs'], 0, ',', '.'), 'hint' => $stock['total_lots'].' lot bersaldo'],
-            ['label' => __('dashboard.stats.near_ed'), 'value' => number_format($stock['near_ed'], 0, ',', '.'), 'hint' => 'Prioritaskan FEFO', 'tone' => $stock['near_ed'] > 0 ? 'text-amber-700' : null],
-            ['label' => __('dashboard.stats.expired'), 'value' => number_format($stock['expired'], 0, ',', '.'), 'hint' => 'Sudah melewati ED', 'tone' => $stock['expired'] > 0 ? 'text-red-700' : null],
-            ['label' => __('dashboard.stats.below_minimum'), 'value' => number_format($stock['below_minimum'], 0, ',', '.'), 'hint' => 'Obat di bawah minimum', 'tone' => $stock['below_minimum'] > 0 ? 'text-amber-700' : null],
+            ['label' => __('dashboard.stats.stock_drugs'), 'value' => number_format($stock['total_drugs'], 0, ',', '.'), 'hint' => __('stock.index.highlight.lot_count', ['count' => number_format($stock['total_lots'], 0, ',', '.')])],
+            ['label' => __('dashboard.stats.near_ed'), 'value' => number_format($stock['near_ed'], 0, ',', '.'), 'hint' => __('stock.index.highlight.prioritize_fefo'), 'tone' => $stock['near_ed'] > 0 ? 'text-amber-700' : null],
+            ['label' => __('dashboard.stats.expired'), 'value' => number_format($stock['expired'], 0, ',', '.'), 'hint' => __('stock.index.highlight.past_ed'), 'tone' => $stock['expired'] > 0 ? 'text-red-700' : null],
+            ['label' => __('dashboard.stats.below_minimum'), 'value' => number_format($stock['below_minimum'], 0, ',', '.'), 'hint' => __('stock.index.highlight.below_minimum'), 'tone' => $stock['below_minimum'] > 0 ? 'text-amber-700' : null],
         ];
     @endphp
 
@@ -65,12 +65,12 @@
     >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Operasional</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Stok & Batch</h1>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('stock.eyebrow') }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ __('stock.index.heading') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    Saldo per lot (batch) untuk
-                    <span class="font-medium text-slate-700">{{ $facility['name'] ?? 'fasilitas Anda' }}</span>.
-                    FEFO default: batch dengan ED terdekat dipakai lebih dulu.
+                    {{ __('stock.index.description_prefix') }}
+                    <span class="font-medium text-slate-700">{{ $facility['name'] ?? __('stock.index.facility_fallback') }}</span>.
+                    {{ __('stock.index.description_suffix') }}
                 </p>
             </div>
             <a
@@ -78,7 +78,7 @@
                 class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
                 <x-icon name="chart" class="size-4" />
-                Dashboard
+                {{ __('stock.index.dashboard_link') }}
             </a>
         </div>
 
@@ -95,15 +95,15 @@
         @endif
 
         <x-data-table
-            title="Saldo per lot"
-            description="Klik Riwayat untuk melihat mutasi ledger lot tersebut."
+            title="{{ __('stock.index.table.title') }}"
+            description="{{ __('stock.index.table.description') }}"
             endpoint="/api/v1/stock-lots"
             :columns="$columns"
             :filters="$filters"
             :per-page="20"
-            search-placeholder="Cari obat, kode KFA, atau batch…"
-            empty-title="Belum ada lot bersaldo"
-            empty-message="Lot akan muncul setelah penerimaan diverifikasi atau distribusi diterima."
+            search-placeholder="{{ __('stock.index.table.search') }}"
+            empty-title="{{ __('stock.index.table.empty_title') }}"
+            empty-message="{{ __('stock.index.table.empty_message') }}"
         />
     </div>
 @endsection

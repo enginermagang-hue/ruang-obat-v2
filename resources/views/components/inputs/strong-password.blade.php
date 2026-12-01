@@ -24,11 +24,11 @@
     $excludedChecks = array_values(array_diff($allChecks, $activeChecks));
 
     $ruleLabels = [
-        'min-length' => 'Minimal '.$minLength.' karakter',
-        'lowercase' => 'Mengandung huruf kecil',
-        'uppercase' => 'Mengandung huruf besar',
-        'numbers' => 'Mengandung angka',
-        'special-characters' => 'Mengandung karakter khusus',
+        'min-length' => __('components.input.password_min_length', ['count' => $minLength]),
+        'lowercase' => __('components.input.password_lowercase'),
+        'uppercase' => __('components.input.password_uppercase'),
+        'numbers' => __('components.input.password_numbers'),
+        'special-characters' => __('components.input.password_special'),
     ];
 
     $config = json_encode(array_filter([
@@ -70,7 +70,7 @@
                 type="button"
                 data-hs-toggle-password='{"target": "#{{ $inputId }}"}'
                 class="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
-                aria-label="Tampilkan atau sembunyikan kata sandi"
+                aria-label="{{ __('components.input.show_password') }}"
             >
                 <svg class="size-5 hs-active:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -93,9 +93,9 @@
     @if ($showHints)
         <div id="{{ $hintsId }}" class="mt-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
             <p class="text-xs text-slate-500">
-                Kekuatan:
+                {{ __('components.input.password_strength') }}
                 <span
-                    data-hs-strong-password-hints-weakness-text='["Kosong", "Lemah", "Sedang", "Kuat", "Sangat Kuat", "Sangat Kuat"]'
+                    data-hs-strong-password-hints-weakness-text='@json(__('components.input.password_weakness'))'
                     class="font-semibold text-slate-700"
                 ></span>
             </p>

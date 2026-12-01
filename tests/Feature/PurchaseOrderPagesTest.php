@@ -78,6 +78,7 @@ it('shows draft actions to the maker and hides self-approval', function () {
         ->assertSee('Detail purchase order')
         ->assertSee('Ajukan untuk persetujuan')
         ->assertSee('Ubah')
+        ->assertSee('Hapus draft')
         ->assertDontSee('Setujui PO');
 
     $this->actingAs(poPageUser('pembuat.po@ruang-obat.test'))
@@ -99,7 +100,8 @@ it('offers approval to the checker but never to the maker', function () {
         ->get("/purchase-order/{$order->id}")
         ->assertOk()
         ->assertSee('Setujui PO')
-        ->assertDontSee('Ajukan untuk persetujuan');
+        ->assertDontSee('Ajukan untuk persetujuan')
+        ->assertDontSee('Hapus draft');
 });
 
 it('blocks editing a non-draft PO and cross-facility access', function () {

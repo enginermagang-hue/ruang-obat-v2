@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs';
 
+import { trans } from './i18n';
+
 const enumLabels = (() => {
     try {
         const node = document.getElementById('enum-labels');
@@ -94,7 +96,7 @@ const builtInRenderers = {
     boolean: (value, column) =>
         badge(
             value ? 'emerald' : 'slate',
-            value ? column.trueLabel ?? 'Aktif' : column.falseLabel ?? 'Nonaktif',
+            value ? column.trueLabel ?? trans('js.table.active') : column.falseLabel ?? trans('js.table.inactive'),
         ),
     enum: (value, column) => {
         if (value === null || value === undefined || value === '') {
@@ -121,24 +123,28 @@ const builtInRenderers = {
         const date = parseDate(value);
 
         if (!date) {
-            return badge('slate', 'ED —');
+            return badge('slate', trans('js.table.ed_unknown'));
         }
 
         const months = monthsUntil(date);
 
         if (isPast(date)) {
-            return badge('red', 'Kedaluwarsa', `Berlaku sampai ${dateFormatter.format(date)}`);
+            return badge('red', trans('js.table.expired'), trans('js.table.valid_until', { date: dateFormatter.format(date) }));
         }
 
         if (months < 6) {
-            return badge('red', months < 1 ? '<1 bln' : `${months} bln`, `Berlaku sampai ${dateFormatter.format(date)}`);
+            return badge(
+                'red',
+                months < 1 ? trans('js.table.less_than_month') : trans('js.table.months', { count: months }),
+                trans('js.table.valid_until', { date: dateFormatter.format(date) }),
+            );
         }
 
         if (months <= 12) {
-            return badge('amber', `${months} bln`, `Berlaku sampai ${dateFormatter.format(date)}`);
+            return badge('amber', trans('js.table.months', { count: months }), trans('js.table.valid_until', { date: dateFormatter.format(date) }));
         }
 
-        return badge('emerald', `${months} bln`, `Berlaku sampai ${dateFormatter.format(date)}`);
+        return badge('emerald', trans('js.table.months', { count: months }), trans('js.table.valid_until', { date: dateFormatter.format(date) }));
     },
     badge_stock: (value, column, row) => {
         const qty = Number(value ?? 0);
@@ -148,23 +154,23 @@ const builtInRenderers = {
         const isDead = qty > 0 && lastUsed !== null && (Date.now() - lastUsed.getTime()) / 86400000 > 180;
 
         let tone = 'emerald';
-        let label = 'Aman';
+        let label = trans('js.table.stock_safe');
 
         if (qty <= 0) {
             tone = 'red';
-            label = 'Habis';
+            label = trans('js.table.stock_empty');
         } else if (isDead) {
             tone = 'slate';
-            label = 'Mati';
+            label = trans('js.table.stock_dead');
         } else if (minimum > 0 && qty < minimum) {
             tone = 'amber';
-            label = 'Menipis';
+            label = trans('js.table.stock_low');
         } else if (minimum > 0 && qty > minimum * 3) {
             tone = 'sky';
-            label = 'Overstock';
+            label = trans('js.table.stock_overstock');
         }
 
-        return badge(tone, label, `Stok ${numberFormatter.format(qty)}${unit}`);
+        return badge(tone, label, trans('js.table.stock', { qty: `${numberFormatter.format(qty)}${unit}` }));
     },
 };
 
@@ -183,8 +189,8 @@ Alpine.data('dataTable', (config = {}) => ({
     columns: config.columns ?? [],
     rowKey: config.rowKey ?? 'id',
     searchable: config.searchable ?? true,
-    searchPlaceholder: config.searchPlaceholder ?? 'Cari…',
-    emptyTitle: config.emptyTitle ?? 'Belum ada data',
+    searchPlaceholder: config.searchPlaceholder ?? trans('js.common.search_placeholder'),
+    emptyTitle: config.emptyTitle ?? trans('js.common.empty_title'),
     emptyMessage: config.emptyMessage ?? null,
     perPageOptions: config.perPageOptions ?? [10, 20, 50, 100],
     perPage: config.perPage ?? 20,
@@ -248,9 +254,8 @@ Alpine.data('dataTable', (config = {}) => ({
 
             this.error =
                 status === 401
-                    ? 'Sesi Anda berakhir. Muat ulang halaman lalu masuk kembali.'
-                    : error.response?.data?.message ??
-                      'Data gagal dimuat. Periksa koneksi lalu coba lagi.';
+                    ? trans('js.common.session_expired')
+                    : error.response?.data?.message ?? trans('js.common.load_failed');
         } finally {
             this.loading = false;
         }

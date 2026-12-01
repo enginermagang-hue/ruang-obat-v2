@@ -10,6 +10,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-full bg-slate-50 font-sans text-slate-900 antialiased">
+        <script type="application/json" id="enum-labels">@json(__('enums'))</script>
+        <script type="application/json" id="js-labels">@json(['js' => __('js')])</script>
+
         @yield('content')
     </body>
 </html>

@@ -5,7 +5,7 @@
     'method' => 'post',
     'redirect' => null,
     'readonly' => false,
-    'submitLabel' => 'Simpan BAST',
+    'submitLabel' => __('components.receive_check.submit'),
     'withSignedFile' => true,
     'notes' => null,
 ])
@@ -16,7 +16,7 @@
 
         return [
             'id' => $item['id'] ?? $item['distribution_item_id'] ?? $index,
-            'drug' => $item['drug'] ?? $item['drug_name'] ?? ('Item #'.($index + 1)),
+            'drug' => $item['drug'] ?? $item['drug_name'] ?? __('components.opname.item_fallback', ['number' => $index + 1]),
             'batch_no' => $item['batch_no'] ?? '—',
             'expired_date' => $item['expired_date'] ?? null,
             'issued' => $issued,
@@ -36,11 +36,7 @@
 
     $fileInputId = 'receive-signed-file-'.Str::random(6);
 
-    $reasonOptions = [
-        'short_shipped' => 'Kurang Kirim',
-        'damaged' => 'Rusak',
-        'lost' => 'Hilang',
-    ];
+    $reasonOptions = __('components.receive_check.reasons');
 
     $issuedAt = $distribution['issued_at'] ?? null;
     if ($issuedAt !== null) {
@@ -57,12 +53,12 @@
 <div {{ $attributes->merge(['class' => 'rounded-xl border border-slate-200 bg-white shadow-sm']) }} x-data="receiveCheck({{ Js::from($config) }})">
     <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 p-5">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Penerimaan SBBK</p>
-            <h3 class="mt-1 text-base font-semibold text-slate-900">{{ $distribution['number'] ?? $distribution['sbbk_number'] ?? 'Surat Bukti Barang Keluar' }}</h3>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('components.receive_check.eyebrow') }}</p>
+            <h3 class="mt-1 text-base font-semibold text-slate-900">{{ $distribution['number'] ?? $distribution['sbbk_number'] ?? __('components.receive_check.doc_fallback') }}</h3>
             <p class="mt-0.5 text-xs text-slate-500">
-                {{ $distribution['from'] ?? $distribution['from_facility'] ?? 'Gudang asal' }}
+                {{ $distribution['from'] ?? $distribution['from_facility'] ?? __('components.receive_check.from_fallback') }}
                 <span class="mx-1 text-slate-300">→</span>
-                {{ $distribution['to'] ?? $distribution['to_facility'] ?? 'Fasilitas tujuan' }}
+                {{ $distribution['to'] ?? $distribution['to_facility'] ?? __('components.receive_check.to_fallback') }}
                 @if ($issuedAt !== null) · {{ $issuedAt }} @endif
             </p>
         </div>
@@ -95,11 +91,11 @@
             <table class="min-w-full divide-y divide-slate-100 text-sm">
                 <thead class="bg-slate-50/80">
                     <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        <th scope="col" class="px-4 py-3">Obat / Batch</th>
-                        <th scope="col" class="px-4 py-3 text-right">Jumlah SBBK</th>
-                        <th scope="col" class="px-4 py-3 text-right">Diterima</th>
-                        <th scope="col" class="px-4 py-3 text-right">Selisih</th>
-                        <th scope="col" class="min-w-44 px-4 py-3">Alasan selisih</th>
+                        <th scope="col" class="px-4 py-3">{{ __('components.receive_check.columns.drug_batch') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right">{{ __('components.receive_check.columns.issued') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right">{{ __('components.receive_check.columns.received') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right">{{ __('components.receive_check.columns.difference') }}</th>
+                        <th scope="col" class="min-w-44 px-4 py-3">{{ __('components.receive_check.columns.reason') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -145,7 +141,7 @@
                                         :disabled="$readonly"
                                     />
                                 </div>
-                                <span x-show="shortage(items[{{ $index }}]) <= 0" class="text-[11px] text-slate-400">Tidak ada selisih</span>
+                                <span x-show="shortage(items[{{ $index }}]) <= 0" class="text-[11px] text-slate-400">{{ __('components.receive_check.no_difference') }}</span>
                             </td>
                         </tr>
                     @endforeach
@@ -155,15 +151,15 @@
 
         <div class="grid gap-3 border-t border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-3">
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Total SBBK</p>
+                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.receive_check.totals.issued') }}</p>
                 <p class="mt-0.5 text-sm font-semibold tabular-nums text-slate-800" x-text="fmt(totalIssued)"></p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Total diterima</p>
+                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.receive_check.totals.received') }}</p>
                 <p class="mt-0.5 text-sm font-semibold tabular-nums text-emerald-700" x-text="fmt(totalReceived)"></p>
             </div>
             <div class="rounded-lg border px-3 py-2" x-bind:class="hasShortage ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white'">
-                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Selisih</p>
+                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.receive_check.totals.difference') }}</p>
                 <p class="mt-0.5 text-sm font-semibold tabular-nums" x-bind:class="hasShortage ? 'text-red-700' : 'text-slate-800'" x-text="fmt(totalShortage)"></p>
             </div>
         </div>
@@ -171,20 +167,20 @@
         <div class="space-y-3 border-t border-slate-200 p-4">
             <p class="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
                 <x-icon name="alert" class="mt-0.5 size-4 shrink-0 text-amber-500" />
-                <span>Selisih dicatat sebagai mutasi <strong>SHORTAGE</strong> pada ledger, bukan dihapus. BAST tetap menjadi bukti resmi penerimaan.</span>
+                <span>{{ __('components.receive_check.shortage_note_before') }} <strong>SHORTAGE</strong> {{ __('components.receive_check.shortage_note_after') }}</span>
             </p>
 
             <x-inputs.textarea
                 name="notes"
-                label="Catatan penerimaan"
+                label="{{ __('components.receive_check.notes') }}"
                 :value="$notes"
-                placeholder="Kondisi kemasan, berita acara, atau catatan lain…"
+                placeholder="{{ __('components.receive_check.notes_placeholder') }}"
                 rows="2"
             />
 
             @if ($withSignedFile)
                 <div>
-                    <label for="{{ $fileInputId }}" class="mb-1.5 block text-sm font-medium text-slate-700">Dokumen BAST bertanda tangan</label>
+                    <label for="{{ $fileInputId }}" class="mb-1.5 block text-sm font-medium text-slate-700">{{ __('components.receive_check.signed_file') }}</label>
                     <input
                         id="{{ $fileInputId }}"
                         type="file"
@@ -193,7 +189,7 @@
                         @disabled($readonly)
                         class="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-600 file:mr-3 file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                    <p class="mt-1 text-[11px] text-slate-400">Opsional · PDF/JPG/PNG maks. 5 MB.</p>
+                    <p class="mt-1 text-[11px] text-slate-400">{{ __('components.receive_check.signed_hint') }}</p>
                 </div>
             @endif
 
@@ -217,7 +213,7 @@
                         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
                         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                     </svg>
-                    <span x-text="loading ? 'Menyimpan…' : {{ Js::from($submitLabel) }}"></span>
+                    <span x-text="loading ? {{ Js::from(__('components.receive_check.saving')) }} : {{ Js::from($submitLabel) }}"></span>
                 </button>
             </div>
         @endif

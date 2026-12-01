@@ -22,8 +22,8 @@
     if ($date === null) {
         $tone = 'slate';
         $months = null;
-        $display = 'ED —';
-        $title = 'Tanggal kedaluwarsa belum tersedia';
+        $display = __('components.badge_ed.unknown');
+        $title = __('components.badge_ed.unknown_title');
     } else {
         $today = \Carbon\CarbonImmutable::now()->startOfDay();
         $days = (int) $today->diffInDays($date->startOfDay(), false);
@@ -31,19 +31,19 @@
 
         if ($days < 0) {
             $tone = 'red';
-            $display = 'Kedaluwarsa';
+            $display = __('components.badge_ed.expired');
         } elseif ($months < 6) {
             $tone = 'red';
-            $display = $months < 1 ? '<1 bln' : $months.' bln';
+            $display = $months < 1 ? __('components.badge_ed.less_than_month') : __('components.badge_ed.months', ['count' => $months]);
         } elseif ($months <= 12) {
             $tone = 'amber';
-            $display = $months.' bln';
+            $display = __('components.badge_ed.months', ['count' => $months]);
         } else {
             $tone = 'emerald';
-            $display = $months.' bln';
+            $display = __('components.badge_ed.months', ['count' => $months]);
         }
 
-        $title = 'Berlaku sampai '.$date->translatedFormat('j F Y');
+        $title = __('components.badge_ed.valid_until', ['date' => $date->translatedFormat('j F Y')]);
     }
 
     $tones = [

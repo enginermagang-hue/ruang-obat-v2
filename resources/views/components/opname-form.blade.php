@@ -10,7 +10,7 @@
     'readonly' => false,
     'reasonRequired' => true,
     'withPhoto' => false,
-    'submitLabel' => 'Ajukan Opname',
+    'submitLabel' => __('components.opname.submit'),
     'unit' => null,
 ])
 
@@ -20,7 +20,7 @@
 
         return [
             'id' => $line['id'] ?? $line['stock_lot_id'] ?? $index,
-            'drug' => $line['drug'] ?? $line['drug_name'] ?? ('Item #'.($index + 1)),
+            'drug' => $line['drug'] ?? $line['drug_name'] ?? __('components.opname.item_fallback', ['number' => $index + 1]),
             'batch_no' => $line['batch_no'] ?? '—',
             'expired_date' => $line['expired_date'] ?? null,
             'system' => $system,
@@ -54,12 +54,12 @@
 <div {{ $attributes->merge(['class' => 'rounded-xl border border-slate-200 bg-white shadow-sm']) }} x-data="opnameForm({{ Js::from($config) }})">
     <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 p-5">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Stock Opname</p>
-            <h3 class="mt-1 text-base font-semibold text-slate-900">{{ $facility ?? 'Opname fisik gudang' }}</h3>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('components.opname.eyebrow') }}</p>
+            <h3 class="mt-1 text-base font-semibold text-slate-900">{{ $facility ?? __('components.opname.title_fallback') }}</h3>
             <p class="mt-0.5 text-xs text-slate-500">
-                Periode {{ $periodLabel ?? '—' }}
-                @if ($unit !== null) · satuan {{ $unit }} @endif
-                · {{ count($normalizedLines) }} baris
+                {{ __('components.opname.period', ['period' => $periodLabel ?? '—']) }}
+                @if ($unit !== null) · {{ __('components.opname.unit', ['unit' => $unit]) }} @endif
+                · {{ __('components.opname.rows', ['count' => count($normalizedLines)]) }}
             </p>
         </div>
 
@@ -71,9 +71,9 @@
     </div>
 
     <div class="border-b border-slate-100 bg-slate-50/60 px-5 py-2.5 text-[11px] text-slate-500">
-        <span class="font-medium text-slate-600">Alur:</span>
-        Pustu mengajukan <span class="font-medium">pending</span> → disetujui Puskesmas Induk.
-        Saldo berubah saat approve lewat ledger <span class="font-mono">OPNAME_ADJ</span>.
+        <span class="font-medium text-slate-600">{{ __('components.opname.flow_label') }}</span>
+        {{ __('components.opname.flow_before') }} <span class="font-medium">pending</span> {{ __('components.opname.flow_after') }}
+        <span class="font-mono">OPNAME_ADJ</span>.
     </div>
 
     <form x-ref="form" x-on:submit.prevent="submit" enctype="multipart/form-data" novalidate>
@@ -92,13 +92,13 @@
             <table class="min-w-full divide-y divide-slate-100 text-sm">
                 <thead class="bg-slate-50/80">
                     <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        <th scope="col" class="px-4 py-3">Obat / Batch</th>
-                        <th scope="col" class="px-4 py-3 text-right">Sistem</th>
-                        <th scope="col" class="px-4 py-3 text-right">Fisik</th>
-                        <th scope="col" class="px-4 py-3 text-right">Selisih</th>
-                        <th scope="col" class="min-w-52 px-4 py-3">Alasan {{ $reasonRequired ? '(wajib)' : '' }}</th>
+                        <th scope="col" class="px-4 py-3">{{ __('components.opname.columns.drug_batch') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right">{{ __('components.opname.columns.system') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right">{{ __('components.opname.columns.physical') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right">{{ __('components.opname.columns.difference') }}</th>
+                        <th scope="col" class="min-w-52 px-4 py-3">{{ __('components.opname.columns.reason') }} {{ $reasonRequired ? __('components.opname.columns.reason_required') : '' }}</th>
                         @if ($withPhoto)
-                            <th scope="col" class="px-4 py-3">Foto</th>
+                            <th scope="col" class="px-4 py-3">{{ __('components.opname.columns.photo') }}</th>
                         @endif
                     </tr>
                 </thead>
@@ -140,7 +140,7 @@
                                     x-model="lines[{{ $index }}].reason"
                                     @disabled($readonly)
                                     @if ($reasonRequired) required @endif
-                                    placeholder="Contoh: susut timbang / salah catat"
+                                    placeholder="{{ __('components.opname.reason_placeholder') }}"
                                     class="block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/25 disabled:bg-slate-50 disabled:text-slate-500"
                                 >
                             </td>
@@ -163,15 +163,15 @@
 
         <div class="grid gap-3 border-t border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-3">
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Surplus</p>
-                <p class="mt-0.5 text-sm font-semibold tabular-nums text-emerald-700"><span x-text="surplusCount"></span> baris</p>
+                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.opname.summary.surplus') }}</p>
+                <p class="mt-0.5 text-sm font-semibold tabular-nums text-emerald-700"><span x-text="surplusCount"></span> {{ __('components.opname.summary.rows') }}</p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Kurang</p>
-                <p class="mt-0.5 text-sm font-semibold tabular-nums text-red-600"><span x-text="shortageCount"></span> baris</p>
+                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.opname.summary.shortage') }}</p>
+                <p class="mt-0.5 text-sm font-semibold tabular-nums text-red-600"><span x-text="shortageCount"></span> {{ __('components.opname.summary.rows') }}</p>
             </div>
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Selisih bersih</p>
+                <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.opname.summary.net') }}</p>
                 <p class="mt-0.5 text-sm font-semibold tabular-nums" x-bind:class="netDiff === 0 ? 'text-slate-700' : (netDiff > 0 ? 'text-emerald-700' : 'text-red-600')" x-text="fmtDiff(netDiff)"></p>
             </div>
         </div>
@@ -195,7 +195,7 @@
                         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
                         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                     </svg>
-                    <span x-text="loading ? 'Mengirim…' : {{ Js::from($submitLabel) }}"></span>
+                    <span x-text="loading ? {{ Js::from(__('components.opname.sending')) }} : {{ Js::from($submitLabel) }}"></span>
                 </button>
             </div>
         @endif

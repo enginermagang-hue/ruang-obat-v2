@@ -20,7 +20,7 @@
         $requested = (float) ($line['requested_base'] ?? max(0, $stockOptimum - $stockEnd));
 
         $drugId = $line['drug_id'] ?? null;
-        $drug = $line['drug'] ?? $line['drug_name'] ?? ($drugId !== null ? ($drugNames[$drugId] ?? null) : null) ?? ($drugId !== null ? 'Obat #'.$drugId : '—');
+        $drug = $line['drug'] ?? $line['drug_name'] ?? ($drugId !== null ? ($drugNames[$drugId] ?? null) : null) ?? ($drugId !== null ? __('components.lplpo.drug_fallback', ['id' => $drugId]) : '—');
 
         return [
             'drug' => $drug,
@@ -39,7 +39,7 @@
     $normalizedLines = collect($lines)->map($normalize)->values()->all();
 
     $normalizedSubUnits = collect($subUnits)->map(function (array $subUnit) use ($normalize): array {
-        $name = $subUnit['name'] ?? $subUnit['facility']['name'] ?? 'Sub-unit';
+        $name = $subUnit['name'] ?? $subUnit['facility']['name'] ?? __('components.lplpo.subunit_fallback');
         $subLines = $subUnit['lines'] ?? $subUnit['snapshot_json']['lines'] ?? [];
 
         return [
@@ -85,11 +85,11 @@
 <div {{ $attributes->merge(['class' => 'overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm']) }}>
     <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 p-5">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">LPLPO</p>
-            <h3 class="mt-1 text-base font-semibold text-slate-900">{{ $facility ?? 'Laporan Pemakaian dan Lembar Permintaan Obat' }}</h3>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('components.lplpo.eyebrow') }}</p>
+            <h3 class="mt-1 text-base font-semibold text-slate-900">{{ $facility ?? __('components.lplpo.title_fallback') }}</h3>
             <p class="mt-0.5 text-xs text-slate-500">
-                Periode {{ $periodLabel ?? '—' }} · {{ enum_label('period_type', $periodType) }}
-                @if ($unit !== null) · satuan {{ $unit }} @endif
+                {{ __('components.lplpo.period', ['period' => $periodLabel ?? '—']) }} · {{ enum_label('period_type', $periodType) }}
+                @if ($unit !== null) · {{ __('components.lplpo.unit', ['unit' => $unit]) }} @endif
             </p>
         </div>
 
@@ -106,9 +106,8 @@
     </div>
 
     <div class="border-b border-slate-100 bg-slate-50/60 px-5 py-2.5 text-[11px] text-slate-500">
-        <span class="font-medium text-slate-600">Rumus:</span>
-        Persediaan = Stok Awal + Penerimaan · Sisa = Persediaan − Pemakaian ·
-        SO = SK + SWK + SWT + SP · Permintaan = max(0, SO − Sisa)
+        <span class="font-medium text-slate-600">{{ __('components.lplpo.formula_label') }}</span>
+        {{ __('components.lplpo.formula') }}
     </div>
 
     @include('components.partials.lplpo-table', [
@@ -122,10 +121,10 @@
         <div class="border-t border-slate-200 p-5">
             <div class="mb-3 flex items-center justify-between gap-3">
                 <div>
-                    <p class="text-sm font-semibold text-slate-900">Sub-unit</p>
-                    <p class="text-xs text-slate-500">Konsolidasi gudang induk + sub-unit pada periode yang sama.</p>
+                    <p class="text-sm font-semibold text-slate-900">{{ __('components.lplpo.subunit_title') }}</p>
+                    <p class="text-xs text-slate-500">{{ __('components.lplpo.subunit_description') }}</p>
                 </div>
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{{ count($normalizedSubUnits) }} sub-unit</span>
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{{ __('components.lplpo.subunit_count', ['count' => count($normalizedSubUnits)]) }}</span>
             </div>
 
             <div class="space-y-2">
@@ -137,7 +136,7 @@
                                 {{ $subUnit['name'] }}
                             </span>
                             <span class="flex items-center gap-2 text-[11px] text-slate-400">
-                                {{ count($subUnit['lines']) }} obat
+                                {{ __('components.lplpo.drug_count', ['count' => count($subUnit['lines'])]) }}
                                 <x-icon name="chevron-down" class="size-4 transition group-open:rotate-180" />
                             </span>
                         </summary>

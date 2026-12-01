@@ -97,6 +97,70 @@ class StockRequestController extends ApiController
         return $this->ok($stockRequest->load(['items.drug', 'facility', 'parentFacility', 'fundSource'])->toArray());
     }
 
+    /**
+     * Ubah draft milik pembuat; item diganti seluruhnya agar konsisten dengan payload.
+     */
+    public function update(StockRequestRequest $request, StockRequest $stockRequest): JsonResponse
+    {
+        $this->authorize('update', $stockRequest);
+
+        if ($stockRequest->status !== 'draft') {
+            return response()->json(['message' => 'Hanya permintaan draft yang bisa diubah.'], 422);
+        }
+
+        $data = $request->validated();
+        $facility = Facility::query()->findOrFail($data['facility_id']);
+
+        abort_unless((new FacilityAccess($request->user()))->canWrite((int) $facility->getKey()), 403, 'Tidak berwenang pada fasilitas ini.');
+
+        if ((int) $facility->parent_id !== (int) $data['parent_facility_id']) {
+            return response()->json([
+                'message' => 'Permintaan hanya boleh dikirim ke fasilitas induk langsung.',
+            ], 422);
+        }
+
+        $fundSource = FundSource::query()->findOrFail($data['fund_source_id']);
+
+        if ($fundSource->tipe_penyaluran !== 'VIA_IFK') {
+            return response()->json([
+                'message' => 'Sumber dana mandiri tidak memakai permintaan ke induk; buat PO mandiri (BR-04).',
+            ], 422);
+        }
+
+        $before = $stockRequest->load('items')->toArray();
+
+        DB::transaction(function () use ($stockRequest, $data): void {
+            $stockRequest->forceFill([
+                'facility_id' => (int) $data['facility_id'],
+                'parent_facility_id' => (int) $data['parent_facility_id'],
+                'request_type' => $data['request_type'],
+                'fund_source_id' => (int) $data['fund_source_id'],
+                'period' => $data['period'],
+            ])->save();
+
+            $stockRequest->items()->delete();
+
+            foreach ((array) $data['items'] as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                StockRequestItem::query()->create([
+                    'request_id' => $stockRequest->getKey(),
+                    'drug_id' => (int) $item['drug_id'],
+                    'qty_requested_base' => (float) $item['qty_requested_base'],
+                    'notes' => $item['notes'] ?? null,
+                ]);
+            }
+        });
+
+        $stockRequest->refresh()->load('items');
+
+        AuditLogger::write('DISTRIBUTION', 'stock_request.updated', $stockRequest, $before, $stockRequest->toArray(), $stockRequest->request_number);
+
+        return $this->ok($stockRequest->toArray());
+    }
+
     public function submit(StockRequest $stockRequest): JsonResponse
     {
         $this->authorize('update', $stockRequest);
@@ -153,5 +217,24 @@ class StockRequestController extends ApiController
         AuditLogger::write('DISTRIBUTION', 'stock_request.rejected', $stockRequest, null, ['status' => 'rejected'], $stockRequest->request_number);
 
         return $this->ok($stockRequest->toArray());
+    }
+
+    /**
+     * Hapus draft milik pembuat sendiri (PRD §4.B legenda D).
+     */
+    public function destroy(StockRequest $stockRequest): JsonResponse
+    {
+        $this->authorize('delete', $stockRequest);
+
+        if ($stockRequest->status !== 'draft') {
+            return response()->json(['message' => 'Hanya permintaan draft yang bisa dihapus; gunakan reject/cancel.'], 422);
+        }
+
+        $before = $stockRequest->load('items')->toArray();
+        $stockRequest->delete();
+
+        AuditLogger::write('DISTRIBUTION', 'stock_request.deleted', $stockRequest, $before, null, $before['request_number'] ?? null);
+
+        return $this->ok(['message' => 'Permintaan draft dihapus.']);
     }
 }

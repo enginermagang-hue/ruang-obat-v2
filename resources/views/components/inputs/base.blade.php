@@ -82,7 +82,7 @@
                 type="button"
                 data-hs-toggle-password='{"target": "#{{ $inputId }}"}'
                 class="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
-                aria-label="Tampilkan atau sembunyikan {{ $label ? Str::lower($label) : 'kata sandi' }}"
+                aria-label="{{ $label ? __('components.input.show_named_password', ['label' => Str::lower($label)]) : __('components.input.show_password') }}"
             >
                 <svg class="size-5 hs-active:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>

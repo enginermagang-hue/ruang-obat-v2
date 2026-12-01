@@ -1,34 +1,34 @@
 @extends('layouts.app')
 
-@section('title', 'Supplier — Ruang Obat')
+@section('title', __('master.suppliers.title'))
 
 @section('content')
     @php
         $actions = $canManage
-            ? [['action' => 'edit', 'label' => 'Ubah', 'variant' => 'primary']]
+            ? [['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
             : [];
 
         $columns = [
-            ['key' => 'name', 'label' => 'Nama PBF', 'sortable' => true],
-            ['key' => 'pbf_license_no', 'label' => 'Izin PBF', 'format' => 'mono', 'hideOnMobile' => true],
-            ['key' => 'cdob_cert_no', 'label' => 'CDOB', 'format' => 'mono', 'hideOnMobile' => true],
-            ['key' => 'phone', 'label' => 'Telepon'],
-            ['key' => 'email', 'label' => 'Email', 'hideOnMobile' => true],
-            ['key' => 'is_active', 'label' => 'Status', 'format' => 'boolean', 'align' => 'center'],
+            ['key' => 'name', 'label' => __('master.suppliers.columns.name'), 'sortable' => true],
+            ['key' => 'pbf_license_no', 'label' => __('master.suppliers.columns.pbf_license'), 'format' => 'mono', 'hideOnMobile' => true],
+            ['key' => 'cdob_cert_no', 'label' => __('master.suppliers.columns.cdob_cert'), 'format' => 'mono', 'hideOnMobile' => true],
+            ['key' => 'phone', 'label' => __('master.suppliers.columns.phone')],
+            ['key' => 'email', 'label' => __('master.suppliers.columns.email'), 'hideOnMobile' => true],
+            ['key' => 'is_active', 'label' => __('common.fields.status'), 'format' => 'boolean', 'align' => 'center'],
         ];
 
         if ($actions !== []) {
-            $columns[] = ['key' => 'actions', 'label' => 'Aksi', 'format' => 'actions', 'align' => 'right', 'actions' => $actions];
+            $columns[] = ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => $actions];
         }
 
         $filters = [
             [
                 'key' => 'is_active',
-                'label' => 'Status',
+                'label' => __('common.fields.status'),
                 'options' => [
-                    ['value' => '', 'label' => 'Semua status'],
-                    ['value' => '1', 'label' => 'Aktif'],
-                    ['value' => '0', 'label' => 'Nonaktif'],
+                    ['value' => '', 'label' => __('common.filters.all_status')],
+                    ['value' => '1', 'label' => __('common.state.active')],
+                    ['value' => '0', 'label' => __('common.state.inactive')],
                 ],
             ],
         ];
@@ -42,46 +42,47 @@
     >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Master data</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Supplier</h1>
-                <p class="mt-1 text-sm text-slate-500">Pedagang Besar Farmasi (PBF) beserta izin PBF dan sertifikat CDOB.</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('master.eyebrow') }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ __('master.suppliers.heading') }}</h1>
+                <p class="mt-1 text-sm text-slate-500">{{ __('master.suppliers.description') }}</p>
             </div>
 
             @if ($canManage)
                 <x-form-async
                     id="supplier-form"
-                    title="Tambah supplier"
+                    title="{{ __('master.suppliers.form.title') }}"
+                    edit-title="{{ __('master.suppliers.form.edit_title') }}"
                     endpoint="/api/v1/suppliers"
                     endpoint-template="/api/v1/suppliers/:id"
-                    success-message="Data supplier berhasil disimpan."
+                    success-message="{{ __('master.suppliers.form.success') }}"
                 >
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <x-inputs.text name="name" label="Nama PBF" placeholder="PT Kimia Farma Trading" required />
+                            <x-inputs.text name="name" label="{{ __('master.suppliers.form.name') }}" placeholder="PT Kimia Farma Trading" required />
                         </div>
-                        <x-inputs.text name="pbf_license_no" label="Nomor izin PBF" placeholder="PBF/0001/2026" />
-                        <x-inputs.text name="cdob_cert_no" label="Sertifikat CDOB" placeholder="CDOB/0001/2026" />
-                        <x-inputs.text name="phone" label="Telepon" placeholder="021-0000000" />
-                        <x-inputs.email name="email" label="Email" placeholder="sales@pbf.co.id" />
+                        <x-inputs.text name="pbf_license_no" label="{{ __('master.suppliers.form.pbf_license') }}" placeholder="PBF/0001/2026" />
+                        <x-inputs.text name="cdob_cert_no" label="{{ __('master.suppliers.form.cdob_cert') }}" placeholder="CDOB/0001/2026" />
+                        <x-inputs.text name="phone" label="{{ __('master.suppliers.form.phone') }}" placeholder="021-0000000" />
+                        <x-inputs.email name="email" label="{{ __('master.suppliers.form.email') }}" placeholder="sales@pbf.co.id" />
                         <div class="sm:col-span-2">
-                            <x-inputs.text name="address" label="Alamat" placeholder="Jl. Contoh No. 1, Jakarta" />
+                            <x-inputs.text name="address" label="{{ __('master.suppliers.form.address') }}" placeholder="Jl. Contoh No. 1, Jakarta" />
                         </div>
-                        <x-inputs.switch name="is_active" label="Aktif" :checked="true" />
+                        <x-inputs.switch name="is_active" label="{{ __('master.suppliers.form.active') }}" :checked="true" />
                     </div>
                 </x-form-async>
             @endif
         </div>
 
         <x-data-table
-            title="Daftar supplier"
-            description="Klik Ubah untuk menyunting data supplier."
+            title="{{ __('master.suppliers.table.title') }}"
+            description="{{ __('master.suppliers.table.description') }}"
             endpoint="/api/v1/suppliers"
             :columns="$columns"
             :filters="$filters"
             :per-page="20"
-            search-placeholder="Cari nama PBF…"
-            empty-title="Belum ada supplier"
-            empty-message="Tambahkan PBF rekanan terlebih dahulu."
+            search-placeholder="{{ __('master.suppliers.table.search') }}"
+            empty-title="{{ __('master.suppliers.table.empty_title') }}"
+            empty-message="{{ __('master.suppliers.table.empty_message') }}"
         />
     </div>
 @endsection

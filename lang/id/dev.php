@@ -1,0 +1,213 @@
+<?php
+
+return [
+
+    'title' => 'Galeri Komponen — Ruang Obat',
+    'eyebrow' => 'Development',
+    'heading' => 'Galeri komponen',
+    'intro_before' => 'Halaman ini hanya tersedia di environment',
+    'intro_after' => 'Ubah lebar jendela: sidebar muncul pada viewport ≥ 1600px.',
+    'batch_note' => 'Batch 1 — fondasi, input, badge, pagu, dokumen, dan SoD.',
+    'status_draft' => 'Masih dapat diubah',
+    'status_submitted' => 'Menunggu persetujuan',
+    'status_approved' => 'Siap diteruskan',
+
+    'sections' => [
+        'buttons' => [
+            'title' => 'Tombol',
+            'description' => 'Varian, ukuran, ikon, dan state loading/disabled.',
+        ],
+        'inputs' => [
+            'title' => 'Input',
+            'description' => 'Text, email, password, select Preline, datepicker, textarea, dan checkbox.',
+        ],
+        'advanced_inputs' => [
+            'title' => 'Advanced inputs',
+            'description' => 'File upload, avatar, input number, input rupiah, combo box, dan PIN input.',
+        ],
+        'choices' => [
+            'title' => 'Pilihan & keamanan',
+            'description' => 'Radio group, switch, dan indikator kekuatan kata sandi.',
+        ],
+        'badges' => [
+            'title' => 'Badge ED & stok',
+            'description' => 'Ambang ED: merah < 6 bulan, kuning 6–12 bulan, hijau > 12 bulan.',
+        ],
+        'pagu_docs' => [
+            'title' => 'Pagu & dokumen',
+            'description' => 'Meter pagu dengan komitmen/realisasi dan kop dokumen dengan status.',
+        ],
+        'sod' => [
+            'title' => 'Pemisahan tugas',
+            'description' => 'Maker–checker normal dan pelanggaran SoD.',
+        ],
+        'feedback' => [
+            'title' => 'Feedback',
+            'description' => 'Alert inline, toast, dan empty state.',
+        ],
+        'data_table' => [
+            'title' => 'Data table',
+            'description' => 'Mode server memakai pagination/sort/search/filter API; mode simple mengambil semua baris sekali lalu memfilter di klien.',
+        ],
+        'form_async' => [
+            'title' => 'Form async',
+            'description_before' => 'Modal Preline + Axios. Validasi 422 tampil per field; sukses memicu toast dan event',
+            'description_after' => '.',
+        ],
+        'dynamic_form' => [
+            'title' => 'Form dinamis',
+            'description_before' => 'Editor baris reusable untuk dokumen multi-item (PO, penerimaan, RKO). Kontrol native agar aman di dalam',
+            'description_after' => '.',
+        ],
+        'preline_dynamic' => [
+            'title' => 'Preline di DOM dinamis',
+            'description_before' => 'Preline hanya menginisialisasi sekali saat',
+            'description_after' => '. Directive',
+            'description_tail' => 'membuat instance untuk baris',
+            'description_tail2' => 'dan memanggil',
+            'description_tail3' => 'saat baris dihapus.',
+        ],
+        'domain' => [
+            'title' => 'Batch 3 — komponen domain',
+            'description' => 'FEFO, LPLPO, penerimaan SBBK, opname, dan kartu prediksi ANN.',
+        ],
+    ],
+
+    'buttons' => [
+        'skip' => 'Lewati',
+        'view_detail' => 'Lihat detail',
+        'warn' => 'Peringatkan',
+        'small' => 'Kecil',
+        'large' => 'Besar',
+        'add_item' => 'Tambah item',
+        'view_history' => 'Lihat riwayat',
+        'approve' => 'Setujui',
+        'reset' => 'Reset nilai',
+        'add_row' => 'Tambah baris',
+    ],
+
+    'inputs' => [
+        'full_name' => 'Nama lengkap',
+        'full_name_placeholder' => 'Nama sesuai KTP',
+        'normal_hint' => 'Contoh state normal dengan hint.',
+        'email_hint' => 'Email dinas aktif.',
+        'password_hint' => 'Minimal 8 karakter.',
+        'with_error' => 'Dengan error',
+        'invalid_value' => 'Nilai tidak valid',
+        'already_used' => 'Nilai ini sudah dipakai.',
+        'po_status' => 'Status PO',
+        'no_search_hint' => 'Pilihan < 10 tanpa pencarian.',
+        'facility_search' => 'Fasilitas (dengan pencarian)',
+        'facility_placeholder' => 'Pilih fasilitas…',
+        'search_hint' => 'Pilihan ≥ 10 memakai pencarian.',
+        'document_date' => 'Tanggal dokumen',
+        'date_hint' => 'Format YYYY-MM-DD.',
+        'date_error' => 'Tanggal (error)',
+        'date_error_message' => 'Tanggal tidak boleh melebihi hari ini.',
+        'notes' => 'Catatan',
+        'notes_placeholder' => 'Catatan tambahan…',
+        'notes_hint' => 'Maksimal 500 karakter.',
+        'agree' => 'Saya menyetujui dokumen ini',
+        'inactive_option' => 'Opsi nonaktif',
+    ],
+
+    'advanced_inputs' => [
+        'default_file' => 'Default file upload',
+        'local_preview_hint' => 'Mode preview lokal — tidak mengunggah ke server.',
+        'file_picker' => 'Input-style file picker',
+        'file_picker_hint' => 'Satu file, nama file tampil di dalam input.',
+        'avatar' => 'Single-image upload (avatar)',
+        'avatar_hint' => 'Preview bulat, unggah/hapus satu foto.',
+        'default_controls' => 'Default controls',
+        'default_controls_hint' => 'Input melebar dengan tombol terpisah di kanan.',
+        'horizontal_buttons' => 'Horizontal buttons',
+        'horizontal_hint' => 'Tombol menempel dan dipisah garis.',
+        'compact_size' => 'Compact size',
+        'compact_hint' => 'Tombol di kiri dan kanan nilai.',
+        'rupiah' => 'Input rupiah',
+        'rupiah_hint' => 'Pemisah ribuan otomatis; nilai tersimpan sebagai integer.',
+        'combobox' => 'Combo box pencarian obat',
+        'combobox_placeholder' => 'Ketik nama obat…',
+        'combobox_hint' => 'Label masuk ke input teks, ID masuk ke hidden input.',
+        'pin' => 'PIN input (6 digit)',
+        'pin_hint' => 'Fokus pindah otomatis; nilai gabungan dikirim lewat hidden input.',
+    ],
+
+    'choices' => [
+        'document_status' => 'Status dokumen',
+        'document_status_hint' => 'Pilih satu status.',
+        'notify' => 'Notifikasi near-ED',
+        'notify_description' => 'Kirim peringatan saat batch mendekati kedaluwarsa.',
+        'inactive_switch' => 'Switch nonaktif',
+        'inactive_description' => 'Contoh state disabled.',
+        'new_password' => 'Kata sandi baru',
+        'new_password_hint' => 'Minimal 8 karakter dengan huruf besar, kecil, angka, dan simbol.',
+    ],
+
+    'badges' => [
+        'stock_caption' => 'Status stok (minimum 10)',
+        'stock_label' => 'Stok',
+    ],
+
+    'doc' => [
+        'destination' => 'Tujuan: Puskesmas Induk Contoh · 14 item · FEFO.',
+        'sbbk' => 'Surat Bukti Barang Keluar',
+    ],
+
+    'feedback' => [
+        'info_title' => 'Informasi',
+        'info_message' => 'Stok opname periode ini belum disubmit.',
+        'success_title' => 'Berhasil',
+        'success_message' => 'PO berhasil diajukan untuk persetujuan.',
+        'warning_title' => 'Perhatian',
+        'warning_message' => 'Terdapat 3 batch yang mendekati kedaluwarsa.',
+        'error_title' => 'Gagal',
+        'error_message' => 'Stok tidak mencukupi untuk memenuhi permintaan.',
+        'saved' => 'Perubahan tersimpan.',
+        'empty_title' => 'Belum ada permintaan',
+        'empty_message' => 'Permintaan dari Puskesmas akan muncul di sini setelah dikirim.',
+    ],
+
+    'tables' => [
+        'facility_server' => 'Fasilitas (mode server)',
+        'facility_description' => 'Endpoint /api/v1/facilities — 8 baris, pagination 5.',
+        'action_toast_before' => 'Aksi',
+        'action_toast_after' => 'untuk',
+        'search' => 'Cari kode atau nama…',
+        'fund_source_simple' => 'Sumber dana (mode simple)',
+        'fund_source_description' => 'Endpoint /api/v1/fund-sources — fetch-all sekali, sort/filter lokal.',
+        'fund_source_empty' => 'Belum ada sumber dana',
+        'fund_source_empty_message' => 'Tambahkan sumber dana terlebih dahulu.',
+    ],
+
+    'form_async' => [
+        'title' => 'Tambah fasilitas contoh',
+        'description' => 'Endpoint demo lokal — tidak menulis ke database.',
+        'trigger' => 'Tambah contoh',
+        'success' => 'Data contoh berhasil disimpan.',
+        'facility_name' => 'Nama fasilitas',
+        'facility_placeholder' => 'Puskesmas Contoh',
+        'name_hint' => 'Minimal 3 karakter.',
+        'drug' => 'Obat contoh',
+        'drug_placeholder' => 'Ketik nama obat…',
+        'agree' => 'Saya yakin data ini benar',
+    ],
+
+    'dynamic_form' => [
+        'title' => 'Editor baris dinamis',
+        'description' => 'Kolom text, number, dan computed (qty × harga) dengan total otomatis.',
+        'add_row' => 'Tambah baris',
+        'hint_before' => 'Tambah/hapus baris untuk memverifikasi init dan cleanup. Nilai di bawah berasal dari',
+        'hint_after' => '.',
+        'reset' => 'Reset nilai',
+        'rows' => 'Baris:',
+        'drug_values' => 'Nilai obat:',
+        'drug' => 'Obat',
+        'notes' => 'Catatan',
+        'optional' => 'Opsional',
+        'remove' => 'Hapus',
+        'select_title' => 'Baris dengan select & async select Preline',
+        'select_description' => 'Opsi obat dari master data; opsi kemasan dimuat per obat lewat API. Preline menjadi pemilik opsi (addOption/removeOption).',
+    ],
+
+];

@@ -46,19 +46,18 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
 
         // Gelombang 2: pengadaan & penerimaan
         Route::apiResource('purchase-orders', PurchaseOrderController::class)
-            ->parameters(['purchase-orders' => 'purchase_order'])
-            ->except(['destroy']);
+            ->parameters(['purchase-orders' => 'purchase_order']);
         Route::post('purchase-orders/{purchase_order}/submit', [PurchaseOrderController::class, 'submit']);
         Route::post('purchase-orders/{purchase_order}/approve', [PurchaseOrderController::class, 'approve']);
         Route::post('purchase-orders/{purchase_order}/cancel', [PurchaseOrderController::class, 'cancel']);
 
-        Route::apiResource('receipts', ReceiptController::class)->only(['index', 'store', 'show']);
+        Route::apiResource('receipts', ReceiptController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::post('receipts/{receipt}/verify', [ReceiptController::class, 'verify']);
 
         // Gelombang 3: permintaan, distribusi/SBBK, BAST
         Route::apiResource('stock-requests', StockRequestController::class)
             ->parameters(['stock-requests' => 'stock_request'])
-            ->only(['index', 'store', 'show']);
+            ->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::post('stock-requests/{stock_request}/submit', [StockRequestController::class, 'submit']);
         Route::post('stock-requests/{stock_request}/approve', [StockRequestController::class, 'approve']);
         Route::post('stock-requests/{stock_request}/reject', [StockRequestController::class, 'reject']);

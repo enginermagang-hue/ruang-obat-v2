@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs';
 
+import { trans } from './i18n';
+
 const number = (value) => {
     const parsed = Number(value);
 
@@ -65,19 +67,19 @@ Alpine.data('opnameForm', (config = {}) => ({
         const negative = this.lines.find((line) => number(line.physical) < 0);
 
         if (negative) {
-            this.message = `Jumlah fisik ${negative.drug} tidak boleh negatif.`;
+            this.message = trans('js.opname.negative', { drug: negative.drug });
 
             return;
         }
 
         if (this.reasonRequired && this.lines.some((line) => line.reason.trim() === '')) {
-            this.message = 'Alasan wajib diisi untuk setiap baris opname.';
+            this.message = trans('js.opname.reason_required');
 
             return;
         }
 
         if (this.action === null || this.action === '') {
-            this.$dispatch('toast', { type: 'info', message: 'Mode demo — opname tidak dikirim.' });
+            this.$dispatch('toast', { type: 'info', message: trans('js.opname.demo') });
 
             return;
         }
@@ -97,7 +99,7 @@ Alpine.data('opnameForm', (config = {}) => ({
 
         window.axios({ method, url: this.action, data })
             .then(({ data: payload }) => {
-                this.$dispatch('toast', { type: 'success', message: 'Opname berhasil disimpan.' });
+                this.$dispatch('toast', { type: 'success', message: trans('js.opname.saved') });
                 this.$dispatch('opname-success', { data: payload?.data ?? payload });
 
                 if (this.redirect) {
@@ -108,10 +110,10 @@ Alpine.data('opnameForm', (config = {}) => ({
                 const status = error.response?.status;
                 this.message =
                     status === 422
-                        ? error.response.data.message ?? 'Periksa kembali baris opname.'
+                        ? error.response.data.message ?? trans('js.opname.invalid')
                         : status === 401
-                          ? 'Sesi berakhir. Muat ulang halaman lalu masuk kembali.'
-                          : error.response?.data?.message ?? 'Opname gagal disimpan. Periksa koneksi lalu coba lagi.';
+                          ? trans('js.opname.session_expired')
+                          : error.response?.data?.message ?? trans('js.opname.failed');
 
                 this.$dispatch('toast', { type: 'error', message: this.message });
             })

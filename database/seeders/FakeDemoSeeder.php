@@ -247,10 +247,14 @@ class FakeDemoSeeder extends Seeder
      */
     private function handleReceipt(array $event): void
     {
-        $order = $this->poByKey[(string) $event['po_key']] ?? null;
+        $order = null;
 
-        if ($order === null) {
-            throw new RuntimeException('PO referensi penerimaan tidak ditemukan: '.$event['po_key']);
+        if (! empty($event['po_key'])) {
+            $order = $this->poByKey[(string) $event['po_key']] ?? null;
+
+            if ($order === null) {
+                throw new RuntimeException('PO referensi penerimaan tidak ditemukan: '.$event['po_key']);
+            }
         }
 
         $facility = $this->facility((string) $event['facility']);
@@ -262,7 +266,13 @@ class FakeDemoSeeder extends Seeder
             : $this->user('kepala.rs@ruang-obat.test');
         $at = $this->date((string) $event['date']);
 
-        $poItems = $order->items()->get()->keyBy('drug_id');
+        $poItems = $order === null ? collect() : $order->items()->get()->keyBy('drug_id');
+        $fundSourceId = $order === null
+            ? $this->fund((string) ($event['fund'] ?? 'DAK'))->getKey()
+            : $order->fund_source_id;
+        $supplierId = $order === null
+            ? $this->supplier((string) $event['supplier'])?->getKey()
+            : $order->supplier_id;
         $rows = [];
         $total = 0.0;
 
@@ -280,19 +290,19 @@ class FakeDemoSeeder extends Seeder
                 'expired_date' => (string) $item['expired_date'],
                 'qty_pack' => $qty,
                 'qty_base' => $qty,
-                'fund_source_id' => $order->fund_source_id,
+                'fund_source_id' => $fundSourceId,
                 'unit_price' => $price,
                 'subtotal' => $subtotal,
-                'condition' => 'good',
+                'condition' => (string) ($item['condition'] ?? 'good'),
             ];
         }
 
-        $receipt = DB::transaction(function () use ($event, $facility, $order, $creator, $at, $rows, $total): Receipt {
+        $receipt = DB::transaction(function () use ($event, $facility, $order, $creator, $at, $rows, $total, $supplierId): Receipt {
             $receipt = Receipt::query()->create([
                 'facility_id' => $facility->getKey(),
-                'purchase_order_id' => $order->getKey(),
+                'purchase_order_id' => $order?->getKey(),
                 'receipt_number' => DocumentNumberGenerator::next((int) $facility->getKey(), 'RECEIPT'),
-                'supplier_id' => $order->supplier_id,
+                'supplier_id' => $supplierId,
                 'invoice_no' => $event['invoice_no'] ?? null,
                 'received_at' => $at->toDateString(),
                 'status' => 'draft',

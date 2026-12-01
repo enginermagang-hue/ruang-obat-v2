@@ -31,11 +31,11 @@
                 <x-icon name="pill" class="size-5" />
             </span>
             <div>
-                <p class="text-sm font-semibold text-slate-900">{{ $drugName ?? 'Pilih batch obat' }}</p>
+                <p class="text-sm font-semibold text-slate-900">{{ $drugName ?? __('components.stock_picker.title') }}</p>
                 <p class="text-xs text-slate-500">
-                    {{ count($sorted) }} batch tersedia · total {{ format_qty($totalQty).$unitLabel }}
+                    {{ __('components.stock_picker.available', ['count' => count($sorted), 'qty' => format_qty($totalQty).$unitLabel]) }}
                     @if ($maxQty !== null)
-                        · dibutuhkan {{ format_qty($maxQty).$unitLabel }}
+                        {{ __('components.stock_picker.needed', ['qty' => format_qty($maxQty).$unitLabel]) }}
                     @endif
                 </p>
             </div>
@@ -48,11 +48,11 @@
 
     @if ($sorted === [])
         <div class="p-5">
-            <x-feedback variant="empty" title="Tidak ada batch tersedia" message="Stok pada fasilitas ini tidak mencukupi atau seluruh lot sedang dikarantina." />
+            <x-feedback variant="empty" title="{{ __('components.stock_picker.empty_title') }}" message="{{ __('components.stock_picker.empty_message') }}" />
         </div>
     @else
         <fieldset class="p-4 sm:p-5" @disabled($disabled)>
-            <legend class="sr-only">Pilih batch obat</legend>
+            <legend class="sr-only">{{ __('components.stock_picker.legend') }}</legend>
 
             <div class="space-y-2">
                 @foreach ($sorted as $index => $lot)
@@ -86,19 +86,19 @@
                                 <x-badge-ed :ed-date="$expired" />
                             </span>
                             <span class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
-                                <span>Stok {{ format_qty($qty).$unitLabel }}</span>
+                                <span>{{ __('components.stock_picker.stock', ['qty' => format_qty($qty).$unitLabel]) }}</span>
                                 @if ($fundSource !== null)
-                                    <span>Sumber {{ $fundSource }}</span>
+                                    <span>{{ __('components.stock_picker.source', ['name' => $fundSource]) }}</span>
                                 @endif
                                 @if (($lot['unit_cost'] ?? null) !== null)
-                                    <span>{{ format_rupiah($lot['unit_cost']) }}/unit</span>
+                                    <span>{{ __('components.stock_picker.per_unit', ['price' => format_rupiah($lot['unit_cost'])]) }}</span>
                                 @endif
                             </span>
                         </span>
 
                         <span class="text-right">
                             <span class="block text-sm font-semibold text-slate-800">{{ format_qty($qty) }}</span>
-                            <span class="block text-[10px] text-slate-400">{{ $unit ?? 'base unit' }}</span>
+                            <span class="block text-[10px] text-slate-400">{{ $unit ?? __('components.stock_picker.base_unit') }}</span>
                         </span>
                     </label>
                 @endforeach
@@ -108,16 +108,15 @@
                 <p class="flex items-start gap-2 text-xs text-amber-800">
                     <x-icon name="alert" class="mt-0.5 size-4 shrink-0 text-amber-500" />
                     <span>
-                        Batch di luar urutan FEFO dipilih. Override wajib menyertakan alasan, disetujui Kepala Gudang,
-                        dan tercatat pada audit log (BR-02).
+                        {{ __('components.stock_picker.override_note') }}
                     </span>
                 </p>
 
                 <x-inputs.textarea
                     name="{{ $reasonName }}"
-                    label="Alasan override batch"
-                    placeholder="Contoh: batch FEFO rusak pada saat pemeriksaan fisik."
-                    hint="Wajib diisi bila memilih batch selain rekomendasi FEFO."
+                    label="{{ __('components.stock_picker.reason_label') }}"
+                    placeholder="{{ __('components.stock_picker.reason_placeholder') }}"
+                    hint="{{ __('components.stock_picker.reason_hint') }}"
                     rows="2"
                     wrapper-class="mt-3"
                     x-bind:disabled="! isOverride"
@@ -127,7 +126,7 @@
 
             <p x-show="! isOverride" class="mt-3 flex items-start gap-2 text-[11px] text-slate-500">
                 <x-icon name="info" class="mt-0.5 size-3.5 shrink-0 text-slate-400" />
-                Batch terdekat kedaluwarsa dipilih otomatis. Tidak perlu alasan selama tidak override.
+                {{ __('components.stock_picker.auto_hint') }}
             </p>
         </fieldset>
     @endif

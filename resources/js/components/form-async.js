@@ -1,7 +1,13 @@
 import Alpine from 'alpinejs';
 
+import { trans } from './i18n';
+import { resetFormFieldValue, setFormFieldValue } from './preline-value';
+
 Alpine.data('formAsync', (config = {}) => ({
     id: config.id,
+    baseTitle: config.title ?? '',
+    title: config.title ?? '',
+    editTitle: config.editTitle ?? config.title ?? '',
     endpoint: config.endpoint ?? '',
     baseEndpoint: config.endpoint ?? '',
     endpointTemplate: config.endpointTemplate ?? null,
@@ -14,6 +20,7 @@ Alpine.data('formAsync', (config = {}) => ({
     message: '',
 
     open(reset = true) {
+        this.title = this.baseTitle;
         this.endpoint = this.baseEndpoint;
         this.method = this.baseMethod;
         this.errors = {};
@@ -30,6 +37,7 @@ Alpine.data('formAsync', (config = {}) => ({
 
     openFor(row) {
         this.open(false);
+        this.title = this.editTitle;
 
         if (this.endpointTemplate) {
             this.endpoint = this.endpointTemplate.replace(':id', String(row[this.rowKey] ?? ''));
@@ -51,35 +59,13 @@ Alpine.data('formAsync', (config = {}) => ({
         }
 
         Object.entries(row).forEach(([key, value]) => {
-            const field = form.elements.namedItem(key);
-
-            if (!field) {
-                return;
+            // Satu komponen yang gagal (mis. opsi tidak tersedia) tidak boleh
+            // menghentikan pengisian field lainnya.
+            try {
+                setFormFieldValue(form, key, value);
+            } catch (error) {
+                console.warn(`[formAsync] Field "${key}" gagal diisi.`, error);
             }
-
-            // Switch/checkbox bisa punya hidden + checkbox bernama sama (0/1).
-            const checkboxes = Array.from(form.elements).filter(
-                (element) => element.name === key && element.type === 'checkbox',
-            );
-
-            if (checkboxes.length > 0) {
-                const values = Array.isArray(value) ? value.map(String) : [String(value ?? '')];
-                const truthy = value === true || value === 1 || value === '1';
-
-                checkboxes.forEach((checkbox) => {
-                    checkbox.checked = values.includes(checkbox.value) || truthy;
-                });
-
-                return;
-            }
-
-            if (field.tagName === 'SELECT' && field.hasAttribute('data-hs-select')) {
-                window.HSSelect?.getInstance(field, true)?.setValue(Array.isArray(value) ? value : String(value ?? ''));
-
-                return;
-            }
-
-            field.value = value ?? '';
         });
     },
 
@@ -114,7 +100,7 @@ Alpine.data('formAsync', (config = {}) => ({
                 this.$dispatch('form-success', { data: saved, endpoint: this.endpoint });
                 this.$dispatch('toast', {
                     type: 'success',
-                    message: config.successMessage ?? 'Data tersimpan.',
+                    message: config.successMessage ?? trans('js.form.success'),
                 });
 
                 form.reset();
@@ -127,13 +113,13 @@ Alpine.data('formAsync', (config = {}) => ({
 
                 if (status === 422) {
                     this.errors = payload.errors ?? {};
-                    this.message = 'Periksa kembali isian formulir.';
+                    this.message = trans('js.form.invalid');
                     this.applyFieldErrors();
                 } else if (status === 419) {
-                    this.message = 'Sesi kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+                    this.message = trans('js.form.session_expired');
                     this.$dispatch('toast', { type: 'error', message: this.message });
                 } else {
-                    this.message = payload.message ?? 'Data gagal disimpan. Periksa koneksi lalu coba lagi.';
+                    this.message = payload.message ?? trans('js.form.failed');
                     this.$dispatch('toast', { type: 'error', message: this.message });
                 }
             })
@@ -150,8 +136,8 @@ Alpine.data('formAsync', (config = {}) => ({
         }
 
         this.$nextTick(() => {
-            form.querySelectorAll('select[data-hs-select]').forEach((select) => {
-                window.HSSelect?.getInstance(select, true)?.setValue('');
+            Array.from(form.elements).forEach((element) => {
+                resetFormFieldValue(element);
             });
         });
     },

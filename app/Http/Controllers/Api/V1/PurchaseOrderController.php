@@ -113,6 +113,10 @@ class PurchaseOrderController extends ApiController
             return response()->json(['message' => 'PO non-draft tidak dihapus; gunakan cancel.'], 422);
         }
 
+        if ($purchaseOrder->receipts()->exists()) {
+            return response()->json(['message' => 'PO yang sudah memiliki penerimaan tidak bisa dihapus.'], 422);
+        }
+
         $before = $purchaseOrder->toArray();
         $purchaseOrder->delete();
 

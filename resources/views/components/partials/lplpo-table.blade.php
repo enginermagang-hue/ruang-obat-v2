@@ -7,14 +7,14 @@
     <table class="min-w-full divide-y divide-slate-100 text-sm {{ $isCompact ? 'text-xs' : '' }}">
         <thead class="{{ $isCompact ? 'bg-slate-50/60' : 'bg-slate-50/80' }}">
             <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                <th scope="col" class="sticky left-0 z-10 min-w-56 bg-slate-50 px-3 py-2.5">Obat</th>
-                <th scope="col" class="px-3 py-2.5 text-right">Stok Awal</th>
-                <th scope="col" class="px-3 py-2.5 text-right">Penerimaan</th>
-                <th scope="col" class="px-3 py-2.5 text-right">Persediaan</th>
-                <th scope="col" class="px-3 py-2.5 text-right">Pemakaian</th>
-                <th scope="col" class="px-3 py-2.5 text-right">Sisa</th>
-                <th scope="col" class="px-3 py-2.5 text-right">SO</th>
-                <th scope="col" class="px-3 py-2.5 text-right">Permintaan</th>
+                <th scope="col" class="sticky left-0 z-10 min-w-56 bg-slate-50 px-3 py-2.5">{{ __('components.lplpo_table.columns.drug') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.start') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.received') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.provision') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.usage') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.remaining') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.so') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.request') }}</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -47,14 +47,14 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="px-3 py-10 text-center text-sm text-slate-400">Tidak ada baris LPLPO untuk periode ini.</td>
+                    <td colspan="8" class="px-3 py-10 text-center text-sm text-slate-400">{{ __('components.lplpo_table.empty') }}</td>
                 </tr>
             @endforelse
         </tbody>
         @if (($totals ?? null) !== null && $lines !== [])
             <tfoot class="border-t-2 border-slate-200 bg-slate-50/80 font-semibold text-slate-800">
                 <tr>
-                    <td class="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-xs uppercase tracking-wider text-slate-500">Total</td>
+                    <td class="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-xs uppercase tracking-wider text-slate-500">{{ __('components.lplpo_table.total') }}</td>
                     <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['stock_start_base']) }}</td>
                     <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['received_base']) }}</td>
                     <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['provision_base']) }}</td>

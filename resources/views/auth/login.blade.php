@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Masuk — Ruang Obat')
+@section('title', __('auth.login.title'))
 
 @section('content')
     <div class="grid min-h-screen lg:grid-cols-[1.05fr_minmax(0,1fr)]" x-data="loginForm">
@@ -19,25 +19,20 @@
                 </span>
                 <div>
                     <p class="text-lg font-semibold tracking-tight text-white">Ruang Obat</p>
-                    <p class="text-xs text-emerald-200/80">Logistik &amp; stok obat berjenjang</p>
+                    <p class="text-xs text-emerald-200/80">{{ __('auth.login.brand_tagline') }}</p>
                 </div>
             </div>
 
             <div class="relative max-w-lg">
                 <h2 class="text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">
-                    Logistik obat tertib, dari gudang hingga Pustu.
+                    {{ __('auth.login.headline') }}
                 </h2>
                 <p class="mt-4 text-sm leading-relaxed text-emerald-100/85">
-                    Satu alur kerja untuk pengadaan, penerimaan, distribusi, pemakaian,
-                    LPLPO, dan perencanaan kebutuhan obat di seluruh fasilitas kesehatan.
+                    {{ __('auth.login.intro') }}
                 </p>
 
                 <ul class="mt-8 space-y-3 text-sm text-emerald-50/90">
-                    @foreach ([
-                        'Ledger stok append-only dan pemotongan FEFO ber-lock.',
-                        'Pemisahan tugas pembuat dan penyetuju dokumen.',
-                        'Perencanaan kebutuhan berbasis ANN 12 bulan pemakaian.',
-                    ] as $feature)
+                    @foreach (__('auth.login.features') as $feature)
                         <li class="flex items-start gap-3">
                             <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-200">
                                 <svg class="size-3.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -51,8 +46,8 @@
             </div>
 
             <div class="relative text-xs text-emerald-200/70">
-                <p>Dinas Kesehatan &middot; IFK &middot; IFRS &middot; Puskesmas &middot; Pustu</p>
-                <p class="mt-1">Sistem internal — akses terbatas untuk pengguna terdaftar.</p>
+                <p>{{ __('auth.login.footer_units') }}</p>
+                <p class="mt-1">{{ __('auth.login.internal_note') }}</p>
             </div>
         </aside>
 
@@ -68,18 +63,18 @@
                     </span>
                     <div>
                         <p class="text-base font-semibold tracking-tight">Ruang Obat</p>
-                        <p class="text-xs text-slate-500">Logistik &amp; stok obat berjenjang</p>
+                        <p class="text-xs text-slate-500">{{ __('auth.login.brand_tagline') }}</p>
                     </div>
                 </div>
 
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8">
                     <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
-                        Portal internal
+                        {{ __('auth.login.badge') }}
                     </span>
 
-                    <h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">Masuk ke akun Anda</h1>
+                    <h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{{ __('auth.login.heading') }}</h1>
                     <p class="mt-1.5 text-sm leading-relaxed text-slate-500">
-                        Gunakan email dan kata sandi yang diberikan Admin Dinas.
+                        {{ __('auth.login.subheading') }}
                     </p>
 
                     <div
@@ -101,7 +96,7 @@
                     <form class="mt-6 space-y-5" method="POST" action="{{ route('login') }}" x-on:submit.prevent="submit" novalidate>
                         @csrf
                         <div>
-                            <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+                            <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">{{ __('auth.login.email') }}</label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-slate-400">
                                     <svg class="size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -129,7 +124,7 @@
                         </div>
 
                         <div>
-                            <label for="login-password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata sandi</label>
+                            <label for="login-password" class="mb-1.5 block text-sm font-medium text-slate-700">{{ __('auth.login.password') }}</label>
                             <div class="relative">
                                 <span class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-slate-400">
                                     <svg class="size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -155,7 +150,7 @@
                                     type="button"
                                     data-hs-toggle-password='{"target": "#login-password"}'
                                     class="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
-                                    aria-label="Tampilkan atau sembunyikan kata sandi"
+                                    aria-label="{{ __('components.input.show_password') }}"
                                 >
                                     <svg class="size-5 hs-active:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -177,9 +172,9 @@
                                     x-model="form.remember"
                                     class="size-4 rounded border-slate-300 text-emerald-600 shadow-sm focus:border-emerald-600 focus:ring-emerald-600/30"
                                 >
-                                <span>Ingat saya</span>
+                                <span>{{ __('auth.login.remember') }}</span>
                             </label>
-                            <span class="text-right text-xs leading-snug text-slate-400">Lupa kata sandi?<br class="sm:hidden"> Hubungi Admin Dinas.</span>
+                            <span class="text-right text-xs leading-snug text-slate-400">{{ __('auth.login.forgot') }}<br class="sm:hidden"> {{ __('auth.login.forgot_help') }}</span>
                         </div>
 
                         <button
@@ -191,9 +186,9 @@
                                 <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
                                 <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                             </svg>
-                            <span x-show="!loading && countdown === 0">Masuk</span>
-                            <span x-show="loading" x-cloak>Memeriksa…</span>
-                            <span x-show="!loading && countdown > 0" x-cloak>Tunggu <span x-text="countdown"></span> detik</span>
+                            <span x-show="!loading && countdown === 0">{{ __('auth.login.submit') }}</span>
+                            <span x-show="loading" x-cloak>{{ __('auth.login.checking') }}</span>
+                            <span x-show="!loading && countdown > 0" x-cloak>{{ __('auth.login.wait_prefix') }} <span x-text="countdown"></span> {{ __('auth.login.wait_suffix') }}</span>
                         </button>
                     </form>
 
@@ -202,14 +197,14 @@
                             <div class="w-full border-t border-slate-200"></div>
                         </div>
                         <div class="relative flex justify-center">
-                            <span class="bg-white px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400">atau</span>
+                            <span class="bg-white px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400">{{ __('auth.login.or') }}</span>
                         </div>
                     </div>
 
                     <button
                         type="button"
                         disabled
-                        title="Masuk dengan Google akan tersedia pada tahap berikutnya."
+                        title="{{ __('auth.login.google_soon_title') }}"
                         class="inline-flex w-full cursor-not-allowed items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-400 shadow-sm"
                     >
                         <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -218,13 +213,13 @@
                             <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1Z"/>
                             <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9Z"/>
                         </svg>
-                        <span>Masuk dengan Google</span>
-                        <span class="ml-auto rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Segera</span>
+                        <span>{{ __('auth.login.google') }}</span>
+                        <span class="ml-auto rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{{ __('auth.login.soon') }}</span>
                     </button>
                 </div>
 
                 <p class="mt-6 text-center text-xs text-slate-400">
-                    &copy; {{ date('Y') }} Dinas Kesehatan. Sistem internal — akses terbatas.
+                    {{ __('auth.login.copyright', ['year' => date('Y')]) }}
                 </p>
             </div>
         </main>

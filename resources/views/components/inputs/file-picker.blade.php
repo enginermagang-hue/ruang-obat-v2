@@ -38,9 +38,9 @@
         </template>
 
         <div class="relative flex w-full overflow-hidden rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/25">
-            <span class="flex items-center whitespace-nowrap bg-slate-50 px-4 py-2.5 font-medium text-slate-700">Pilih File</span>
+            <span class="flex items-center whitespace-nowrap bg-slate-50 px-4 py-2.5 font-medium text-slate-700">{{ __('components.input.file_pick') }}</span>
             <span id="{{ $fieldId }}" class="group flex h-full grow items-center overflow-hidden px-4 py-2.5 text-slate-500" data-hs-file-upload-previews>
-                <span class="group-has-[div]:hidden">Belum ada file</span>
+                <span class="group-has-[div]:hidden">{{ __('components.input.no_file') }}</span>
             </span>
             <span id="{{ $fieldId }}-trigger" class="absolute inset-0 size-full cursor-pointer" data-hs-file-upload-trigger></span>
         </div>

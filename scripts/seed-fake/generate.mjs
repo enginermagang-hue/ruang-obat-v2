@@ -345,6 +345,26 @@ push(addDays(months[23], 2), {
   ],
 });
 
+// Penerimaan tanpa PO dengan satu item rusak: saat posting masuk karantina (BR-08).
+push(addDays(months[23], 3), {
+  type: 'receipt',
+  key: 'RC-DAMAGED-01',
+  facility: IFK,
+  supplier: SUPPLIER,
+  fund: FUND,
+  invoice_no: `INV-DEMO-DAMAGED-${ym(months[23])}`,
+  items: [
+    {
+      drug: 'omeprazol|20|KAPSUL',
+      qty: 120,
+      unit_price: 400,
+      batch_no: 'FAKE-DAMAGED-0001',
+      expired_date: iso(lastDayOfMonth(addMonths(months[23], 20))),
+      condition: 'damaged',
+    },
+  ],
+});
+
 const lastPeriod = `${months[WINDOW_MONTHS - 1].getFullYear()}-${pad(months[WINDOW_MONTHS - 1].getMonth() + 1)}`;
 const reportDate = addDays(months[WINDOW_MONTHS - 1], 27);
 

@@ -5,6 +5,7 @@ use App\Models\Drug;
 use App\Models\Facility;
 use App\Models\FundSource;
 use App\Models\PurchaseOrder;
+use App\Models\Receipt;
 use App\Models\StockLot;
 use App\Models\StockRequest;
 use App\Models\Supplier;
@@ -118,6 +119,43 @@ it('restricts audit trail to readers', function () {
         ->and($pustu->can('viewAny', AuditLog::class))->toBeFalse();
 });
 
+it('grants receipt permissions per the PRD matrix', function () {
+    $rsFacility = (int) Facility::query()->where('code', 'RS-01')->value('id');
+    $pkmFacility = (int) Facility::query()->where('code', 'PKM-01')->value('id');
+
+    $rsInput = userByEmail('petugas.penerimaan.rs@ruang-obat.test');
+    $rsVerifier = userByEmail('kepala.rs@ruang-obat.test');
+    $apoteker = userByEmail('apoteker.pkm@ruang-obat.test');
+    $operatorPkm = userByEmail('operator.pkm@ruang-obat.test');
+
+    $makeReceipt = function (int $facilityId, User $creator, string $number): Receipt {
+        return Receipt::query()->create([
+            'facility_id' => $facilityId,
+            'supplier_id' => (int) Supplier::query()->value('id'),
+            'receipt_number' => $number,
+            'received_at' => now()->toDateString(),
+            'status' => 'draft',
+            'total_amount' => 1000,
+            'created_by' => $creator->id,
+        ]);
+    };
+
+    $rsReceipt = $makeReceipt($rsFacility, $rsInput, 'RC-RBAC-RS-001');
+    $pkmReceipt = $makeReceipt($pkmFacility, $operatorPkm, 'RC-RBAC-PKM-001');
+    $ownReceipt = $makeReceipt($pkmFacility, $apoteker, 'RC-RBAC-PKM-002');
+
+    // RS: petugas penerimaan menginput, kepala RS memverifikasi (BR-05).
+    expect($rsInput->can('create', Receipt::class))->toBeTrue()
+        ->and($rsInput->can('verify', $rsReceipt))->toBeFalse()
+        ->and($rsVerifier->can('verify', $rsReceipt))->toBeTrue();
+
+    // PKM: apoteker PJ menginput dan memverifikasi penerimaan user lain (SoD tetap).
+    expect($apoteker->can('create', Receipt::class))->toBeTrue()
+        ->and($apoteker->can('verify', $pkmReceipt))->toBeTrue()
+        ->and($apoteker->can('verify', $ownReceipt))->toBeFalse()
+        ->and($operatorPkm->can('create', Receipt::class))->toBeFalse();
+});
+
 it('filters listing queries with FacilityQuery', function () {
     $drugId = Drug::query()->value('id');
     $sourceId = FundSource::query()->where('code', 'DAK')->value('id');
@@ -148,4 +186,52 @@ it('filters listing queries with FacilityQuery', function () {
         ->and($apotekerRows)->toBe(['BATCH-0', 'BATCH-1'])
         ->and($gudangRows)->toBe(['BATCH-2'])
         ->and($adminRows)->toHaveCount(3);
+});
+
+it('separates draft deletion from verification by maker', function () {
+    $pembuat = userByEmail('pembuat.po@ruang-obat.test');
+    $penyetuju = userByEmail('penyetuju.po@ruang-obat.test');
+    $petugas = userByEmail('petugas.gudang@ruang-obat.test');
+    $kepala = userByEmail('kepala.gudang@ruang-obat.test');
+    $pustu = userByEmail('operator.pustu@ruang-obat.test');
+    $apoteker = userByEmail('apoteker.pkm@ruang-obat.test');
+
+    $order = PurchaseOrder::query()->create([
+        'facility_id' => Facility::query()->where('code', 'DINKES-01')->value('id'),
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'supplier_id' => Supplier::query()->value('id'),
+        'po_number' => 'PO-RBAC-DEL-001',
+        'source_channel' => 'VIA_IFK',
+        'status' => 'draft',
+        'total_amount' => 1000,
+        'created_by' => $pembuat->id,
+    ]);
+
+    $receipt = Receipt::query()->create([
+        'facility_id' => Facility::query()->where('code', 'DINKES-01')->value('id'),
+        'supplier_id' => Supplier::query()->value('id'),
+        'receipt_number' => 'RC-RBAC-DEL-001',
+        'received_at' => now()->toDateString(),
+        'status' => 'draft',
+        'total_amount' => 1000,
+        'created_by' => $petugas->id,
+    ]);
+
+    $request = StockRequest::query()->create([
+        'facility_id' => Facility::query()->where('code', 'PUSTU-01')->value('id'),
+        'parent_facility_id' => Facility::query()->where('code', 'PKM-01')->value('id'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'request_number' => 'REQ-RBAC-DEL-001',
+        'period' => now()->startOfMonth()->toDateString(),
+        'status' => 'draft',
+        'created_by' => $pustu->id,
+    ]);
+
+    expect($pembuat->can('delete', $order))->toBeTrue()
+        ->and($penyetuju->can('delete', $order))->toBeFalse()
+        ->and($petugas->can('delete', $receipt))->toBeTrue()
+        ->and($kepala->can('delete', $receipt))->toBeFalse()
+        ->and($pustu->can('delete', $request))->toBeTrue()
+        ->and($apoteker->can('delete', $request))->toBeFalse();
 });

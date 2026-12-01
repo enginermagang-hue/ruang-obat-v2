@@ -6,7 +6,7 @@
 ])
 
 @php
-    $drug = data_get($model, 'drug.name') ?? data_get($model, 'drug_name') ?? 'Obat';
+    $drug = data_get($model, 'drug.name') ?? data_get($model, 'drug_name') ?? __('components.forecast.drug_fallback');
     $facility = data_get($model, 'facility.name') ?? data_get($model, 'facility_name') ?? null;
     $architecture = data_get($model, 'architecture') ?? '12-x-1';
     $activation = data_get($model, 'activation') ?? 'sigmoid';
@@ -109,7 +109,7 @@
             <div>
                 <p class="text-sm font-semibold text-slate-900">{{ $drug }}</p>
                 <p class="text-xs text-slate-500">
-                    {{ $facility ?? 'Fasilitas' }} · ANN {{ $architecture }} · {{ $activation }}
+                    {{ $facility ?? __('components.forecast.facility_fallback') }} · ANN {{ $architecture }} · {{ $activation }}
                     @if ($modelVersion !== null) · v{{ $modelVersion }} @endif
                 </p>
             </div>
@@ -149,10 +149,10 @@
             @if ($sparkline !== '')
                 <div class="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Histori pemakaian</p>
-                        <p class="text-[10px] text-slate-400">{{ count($series) }} bulan</p>
+                        <p class="text-[10px] font-medium uppercase tracking-wider text-slate-400">{{ __('components.forecast.history') }}</p>
+                        <p class="text-[10px] text-slate-400">{{ __('components.forecast.months', ['count' => count($series)]) }}</p>
                     </div>
-                    <svg viewBox="0 0 240 48" preserveAspectRatio="none" class="mt-1 h-12 w-full text-emerald-600" role="img" aria-label="Grafik histori pemakaian">
+                    <svg viewBox="0 0 240 48" preserveAspectRatio="none" class="mt-1 h-12 w-full text-emerald-600" role="img" aria-label="{{ __('components.forecast.history_aria') }}">
                         <path d="{{ $sparkline }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                     <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
@@ -167,10 +167,10 @@
                     <table class="min-w-full divide-y divide-slate-100 text-xs">
                         <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500">
                             <tr>
-                                <th class="px-3 py-2 text-left">Periode</th>
-                                <th class="px-3 py-2 text-right">Prediksi</th>
-                                <th class="px-3 py-2 text-right">Aktual</th>
-                                <th class="px-3 py-2 text-right">Error</th>
+                                <th class="px-3 py-2 text-left">{{ __('components.forecast.runs.period') }}</th>
+                                <th class="px-3 py-2 text-right">{{ __('components.forecast.runs.prediction') }}</th>
+                                <th class="px-3 py-2 text-right">{{ __('components.forecast.runs.actual') }}</th>
+                                <th class="px-3 py-2 text-right">{{ __('components.forecast.runs.error') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -191,14 +191,14 @@
         </div>
 
         <div class="min-w-48 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 text-center">
-            <p class="text-[10px] font-medium uppercase tracking-wider text-emerald-700">Prediksi bulan berikut</p>
+            <p class="text-[10px] font-medium uppercase tracking-wider text-emerald-700">{{ __('components.forecast.prediction_title') }}</p>
             @if ($hasEnoughHistory && $prediction !== null)
                 <p class="mt-2 text-2xl font-semibold tabular-nums text-emerald-800">{{ format_qty($prediction) }}</p>
-                <p class="text-[11px] text-emerald-700/80">{{ $formatDate($predictionPeriod) ?? 'periode berikutnya' }}</p>
-                <p class="mt-2 text-[10px] leading-relaxed text-emerald-700/70">Masuk sebagai <strong>B</strong> pada rumus RKO A=(B+C+D)−E.</p>
+                <p class="text-[11px] text-emerald-700/80">{{ $formatDate($predictionPeriod) ?? __('components.forecast.prediction_period_fallback') }}</p>
+                <p class="mt-2 text-[10px] leading-relaxed text-emerald-700/70">{{ __('components.forecast.prediction_formula_prefix') }} <strong>B</strong> {{ __('components.forecast.prediction_formula_suffix') }}</p>
             @else
-                <p class="mt-2 text-sm font-medium text-slate-600">Histori belum cukup</p>
-                <p class="mt-1 text-[11px] text-slate-500">ANN membutuhkan minimal {{ $minHistory }} bulan pemakaian berurutan.</p>
+                <p class="mt-2 text-sm font-medium text-slate-600">{{ __('components.forecast.history_insufficient') }}</p>
+                <p class="mt-1 text-[11px] text-slate-500">{{ __('components.forecast.history_minimum', ['count' => $minHistory]) }}</p>
             @endif
 
             @if ($dataHash !== null)
@@ -211,8 +211,8 @@
         <div class="border-t border-slate-200 p-4">
             <x-feedback
                 :type="$status === 'failed' ? 'error' : 'warning'"
-                :title="$status === 'failed' ? 'Pelatihan gagal' : ($status === 'training' ? 'Model sedang dilatih' : 'Histori < 12 bulan')"
-                :message="$status === 'failed' ? (data_get($model, 'failure_reason') ?? 'Periksa dataset lalu latih ulang.') : ($status === 'training' ? 'Hasil prediksi tersedia setelah proses queue selesai.' : 'Gunakan rata-rata 3 bulan atau proksi morbiditas sampai histori mencukupi.')"
+                :title="$status === 'failed' ? __('components.forecast.failed_title') : ($status === 'training' ? __('components.forecast.training_title') : __('components.forecast.history_title'))"
+                :message="$status === 'failed' ? (data_get($model, 'failure_reason') ?? __('components.forecast.failed_message')) : ($status === 'training' ? __('components.forecast.training_message') : __('components.forecast.history_message'))"
             />
         </div>
     @endif

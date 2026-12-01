@@ -6,6 +6,7 @@ import Alpine from 'alpinejs';
  */
 Alpine.data('pinInput', (config = {}) => ({
     pin: String(config.value ?? ''),
+    initial: String(config.value ?? ''),
     completedHandler: null,
 
     init() {
@@ -29,6 +30,10 @@ Alpine.data('pinInput', (config = {}) => ({
         this.pin = Array.from(group.querySelectorAll('[data-hs-pin-input-item]'))
             .map((input) => input.value ?? '')
             .join('');
+    },
+
+    reset() {
+        this.pin = this.initial;
     },
 
     onCompleted(event) {

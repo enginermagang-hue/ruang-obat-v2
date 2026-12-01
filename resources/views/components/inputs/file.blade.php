@@ -29,7 +29,7 @@
     @if ($label)
         <p class="mb-1.5 block text-sm font-medium text-slate-700">
             {{ $label }}
-            @if (! $multiple) <span class="text-[11px] font-normal text-slate-400">(satu file)</span> @endif
+            @if (! $multiple) <span class="text-[11px] font-normal text-slate-400">{{ __('components.input.single_file') }}</span> @endif
         </p>
     @endif
 
@@ -50,7 +50,7 @@
                         </div>
                     </div>
 
-                    <button type="button" class="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600" data-hs-file-upload-remove aria-label="Hapus file">
+                    <button type="button" class="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600" data-hs-file-upload-remove aria-label="{{ __('components.input.remove_file') }}">
                         <x-icon name="close" class="size-4" />
                     </button>
                 </div>
@@ -77,10 +77,10 @@
                 <x-icon name="inbox" class="size-6" />
             </span>
             <p class="mt-3 text-sm text-slate-600">
-                Tarik file ke sini atau <span class="font-semibold text-emerald-700">pilih file</span>
+                {{ __('components.input.drop_or_choose') }} <span class="font-semibold text-emerald-700">{{ __('components.input.choose_file') }}</span>
             </p>
             <p class="mt-1 text-xs text-slate-400">
-                Maks. {{ $maxSizeMb }} MB{{ $accept !== null ? ' · '.$accept : '' }}{{ $multiple ? ' · bisa lebih dari satu' : '' }}
+                {{ __('components.input.max_size', ['size' => $maxSizeMb]) }}{{ $accept !== null ? ' · '.$accept : '' }}{{ $multiple ? ' · '.__('components.input.multiple') : '' }}
             </p>
         </div>
 

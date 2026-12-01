@@ -21,6 +21,7 @@ Bila kode bertentangan dengan dokumen, **dokumen menang** — atau perbarui doku
 Perintah Laravel (Laravel 13, PHP 8.4):
 
 - `php artisan test` atau `npm test` — Pest 5 (semua test).
+- `php artisan test --filter=LocalizationTest` — guard anti-hardcode copy UI; jalankan setiap menyentuh view/JS.
 - `php artisan migrate` — migrasi DB. Development & test: SQLite; production: MySQL 8. Migrasi wajib portabel (tanpa `ENUM`, generated column, atau `SIGNAL` tanpa guard driver).
 - `php artisan migrate:fresh --seed` — reset DB dev + seeder master data (khusus local/testing; produksi hanya role/permission).
 - `php artisan db:seed` — seeder idempoten, aman dijalankan ulang. Password user contoh dari `SEED_USER_PASSWORD` (default lokal: `password`).
@@ -36,7 +37,7 @@ Perintah Laravel (Laravel 13, PHP 8.4):
 - `scripts/seed-fake/` (Node) hanya menghasilkan `docs/fake-data/transactions.json`; tidak menyentuh DB dan tanpa dependency baru.
 - `FakeDemoSeeder` memutar ulang event lewat service domain (PO, penerimaan, distribusi, BAST, pemakaian, opname, LPLPO, RKO) sehingga ledger, audit, dan SoD tetap konsisten. Batch demo berprefix `FAKE-`.
 - Alur: `php artisan migrate:fresh --seed` → `npm run seed:fake` → `php artisan forecast:train --all --sync`.
-- Window 24 bulan berakhir di bulan lalu (bulan berjalan belum utuh). Edge case: 1 lot kedaluwarsa (karantina + musnah), 1 near-ED, 1 BAST kurang kirim, 1 retur, 1 penerimaan draft, 1 opname.
+- Window 24 bulan berakhir di bulan lalu (bulan berjalan belum utuh). Edge case: 1 lot kedaluwarsa (karantina + musnah), 1 near-ED, 1 BAST kurang kirim, 1 retur, 1 penerimaan draft, 1 penerimaan item rusak (masuk karantina), 1 opname.
 - Hanya untuk local/testing; `FakeDemoSeeder` menolak berjalan di produksi dan menolak database yang sudah berisi transaksi.
 
 ## Kontrak API (v1)
@@ -47,8 +48,8 @@ Perintah Laravel (Laravel 13, PHP 8.4):
 - Query daftar: `?page&per_page&sort&direction&q`; `per_page` maks 100, `sort` dibatasi whitelist per endpoint.
 - Otorisasi lewat Policy + `FacilityQuery::apply()` untuk isolasi fasilitas; semua mutasi ditulis ke `audit_logs` (`MASTER`), auth ke `AUTH`.
 - Gelombang 1 (selesai): `auth/login|logout|me`, `facilities`, `fund-sources`, `suppliers`, `drugs`, `drugs/{drug}/packagings`, `drug-prices`, `budgets`.
-- Gelombang 2 (selesai): `purchase-orders` (+`/submit`, `/approve`, `/cancel`), `receipts` (+`/verify`). PO: validasi `VIA_IFK` vs `SELF_MANAGED` (BR-04), komitmen pagu saat approve, SoD pembuat≠penyetuju. Penerimaan: input draft (gudang) → posting oleh verifikator berbeda; posting menulis `stock_lots` + `stock_ledger` dalam satu transaksi ber-lock.
-- Gelombang 3 (selesai): `stock-requests` (+`/submit`, `/approve`, `/reject`), `distributions`, `bast`. Permintaan hanya `VIA_IFK`; SBBK wajib tujuan anak langsung, FEFO default (override batch wajib alasan), stok keluar + `stock_in_transit` + ledger satu transaksi. BAST menulis `DISTRIBUTION_IN` sebesar qty SBBK lalu `SHORTAGE` sebesar selisih sehingga saldo akhir = qty diterima; selisih masuk `bast_discrepancies`.
+- Gelombang 2 (selesai): `purchase-orders` (+`/submit`, `/approve`, `/cancel`, `DELETE` draft), `receipts` (+`/verify`, `DELETE` draft). PO: validasi `VIA_IFK` vs `SELF_MANAGED` (BR-04), komitmen pagu saat approve, SoD pembuat≠penyetuju. Penerimaan: input draft (gudang) → posting oleh verifikator berbeda; posting menulis `stock_lots` + `stock_ledger` dalam satu transaksi ber-lock.
+- Gelombang 3 (selesai): `stock-requests` (+`/submit`, `/approve`, `/reject`, `PUT`/`PATCH` draft, `DELETE` draft), `distributions`, `bast`. Permintaan hanya `VIA_IFK`; SBBK wajib tujuan anak langsung, FEFO default (override batch wajib alasan), stok keluar + `stock_in_transit` + ledger satu transaksi. BAST menulis `DISTRIBUTION_IN` sebesar qty SBBK lalu `SHORTAGE` sebesar selisih sehingga saldo akhir = qty diterima; selisih masuk `bast_discrepancies`.
 - Gelombang 4 (selesai): `usages` (potong lot + ledger `USAGE`), `stock-opnames` (+`/submit`, `/approve`, `/reject`). Opname berjenjang: Pustu pending → disetujui PKM; `diff = fisik − sistem` diterapkan saat approve via ledger `OPNAME_ADJ`; pembuat ≠ penyetuju.
 
 - Gelombang 5 (selesai): `lplpo-reports` (+`/submit`, `/approve`). Dibuat dari agregasi `stock_ledger` (stok awal, penerimaan, keluar) + `usages`; `SO = SK+SWK+SWT+SP`, `Permintaan = max(0, SO − Sisa)`; LPLPO PKM mengonsolidasi Pustu dan menyimpan `snapshot_json` per sub-unit; In-Transit belum BAST otomatis tidak terhitung.
@@ -59,14 +60,21 @@ Perintah Laravel (Laravel 13, PHP 8.4):
 - Gelombang 10a (selesai): `dashboard/summary` adaptif per peran (stok, pagu, antrean approval, transit; cache 5 menit) + `stock-lots` (filter state/ED/cari, default hanya lot bersaldo) dan detail lot berisi 50 mutasi ledger. Halaman Blade `/stok`, `/stok/{lot}`, dan dashboard; ChartJS lazy hanya dimuat di non-Pustu.
 - Gelombang 10b (selesai): halaman master data `/obat`, `/supplier`, `/sumber-dana` (+pagu), `/fasilitas`; `form-async` mendukung ubah via `openFor` (method PUT, trigger opsional), endpoint `facilities` memuat relasi induk.
 - Gelombang 10c (selesai): halaman Purchase Order — daftar, form buat/ubah multi-item (`po-form`: kemasan per obat, total & sisa pagu real-time, validasi kanal VIA_IFK/SELF_MANAGED), detail dengan ajukan/setujui/batalkan (`po-detail`, SoD pembuat≠penyetuju), palette Ctrl/Cmd+K.
-- Refactor 10c: header PO memakai `x-inputs.select/text/textarea`; baris item memakai komponen reusable `line-items` (kontrol native, opsi async, kolom computed + total) yang juga dipakai di galeri komponen.
-- Belum: halaman penerimaan, permintaan/distribusi/BAST, pemakaian/opname, LPLPO, RKO, forecast, pengguna/audit trail, ekspor PDF/XLSX, uji konkurensi/NFR.
+- Refactor 10c: header PO memakai `x-inputs.select/text/textarea`; baris item memakai komponen reusable `line-items` (select & input number Preline, input rupiah, opsi async, kolom computed + total) yang juga dipakai di galeri komponen.
+- Gelombang 10d (selesai): halaman penerimaan `/penerimaan`, `/penerimaan/buat`, `/penerimaan/{receipt}` — daftar `data-table` server, form prefill dari PO (`receipt-form`), detail dengan verifikasi/posting ber-konfirmasi (`receipt-detail`, SoD pembuat≠verifikator). Backend: penerimaan melebihi sisa PO ditolak 422 (validasi request + guard row lock di `ReceiptPoster`), `po_item_id` wajib milik PO yang sama, item `condition=damaged` diposting ke lot `QUARANTINE` + label `QRN` (BR-08). `line-items` menambah tipe kolom `month` (ED `YYYY-MM`) dan properti `sync` (faktor kemasan `qty_in_base` → qty base computed).
+- Belum: halaman permintaan/distribusi/BAST, pemakaian/opname, LPLPO, RKO, forecast, pengguna/audit trail, ekspor PDF/XLSX, uji konkurensi/NFR.
 
 ## Konvensi Bahasa
 
 - Dokumen & UI: Bahasa Indonesia.
 - Nama tabel, nama kolom, dan nilai enum di database: Bahasa Inggris.
-- Label Indonesia hanya lewat `lang/id/enums.php` + helper `enum_label()`. Jangan hardcode string Indonesia di Blade.
+- Semua copy UI wajib lewat `__('...')` dari `lang/id/`: teks, placeholder, `aria-label`, judul halaman (`@section('title')`), toast, empty state, dan pesan validasi. Dilarang hardcode teks Indonesia di Blade, komponen, maupun JS.
+- Label enum hanya lewat `lang/id/enums.php` + helper `enum_label()`; nilai enum di database tetap Bahasa Inggris.
+- String untuk komponen JS lewat `lang/id/js.php` + `resources/js/components/i18n.js` (`trans()`), disuntik dari blok `#js-labels` di layout. Jangan menyimpan copy di file `.js`.
+- Tidak diterjemahkan: nama produk "Ruang Obat", akronim domain (LPLPO, RKO, BAST, SBBK, FEFO, PO, KFA, ED), dan data dari database.
+- Key per modul: `common`, `nav`, `components`, `master`, `stock`, `procurement`, `auth`, `dashboard`, `js`, `validation`, `enums`, `dev`. Nilai teks dipertahankan persis saat refactor agar test UI tidak berubah.
+- Guard wajib hijau: `php artisan test --filter=LocalizationTest`. Test menolak key yang tidak ada dan teks Indonesia di text node/atribut umum Blade.
+- Pesan error API/service di `app/` belum tercakup guard; bila menyentuhnya, pindahkan ke lang dan perluas guard pada pass terpisah.
 
 ## Stack (mengikat — jangan diganti tanpa persetujuan)
 
@@ -82,6 +90,7 @@ Perintah Laravel (Laravel 13, PHP 8.4):
 ## Aturan Data (tidak boleh dilanggar)
 
 - `stock_ledger` append-only: tidak ada `UPDATE`/`DELETE`; koreksi hanya via void dokumen, opname, BA selisih, retur, atau pemusnahan.
+- `DELETE` hanya untuk draft milik pembuat (`created_by`) pada PO, penerimaan, dan permintaan; dokumen non-draft memakai cancel/void + BA. PO yang sudah punya penerimaan tidak bisa dihapus.
 - Kunci stok: `(facility_id, drug_id, batch_no, expired_date, fund_source_id, state)`.
 - Kuantitas dalam base unit `DECIMAL(18,4)`; uang `DECIMAL(18,2)`; tidak boleh float.
 - Segregation of Duties: pembuat PO/opname/LPLPO ≠ penyetuju; Admin tidak menginput penerimaan fisik.
@@ -115,4 +124,5 @@ Jangan menambahkan tanpa persetujuan eksplisit:
 2. Selesaikan satu modul sampai test hijau sebelum pindah ke modul lain.
 3. Perbarui `ROADMAP.md` (centang) hanya setelah pekerjaan benar-benar terverifikasi.
 4. Perubahan skema DB wajib memperbarui `Database-Schema.md`; perubahan stack wajib memperbarui `Tech-Stack.md`; perubahan kebutuhan wajib memperbarui `PRD.md`.
-5. Jalankan `npm run markdown:check` sebelum menyatakan pekerjaan selesai.
+5. Perubahan copy UI: tambahkan key di `lang/id/<modul>.php`, panggil `__()`, lalu jalankan `php artisan test --filter=LocalizationTest`.
+6. Jalankan `npm run markdown:check` sebelum menyatakan pekerjaan selesai.

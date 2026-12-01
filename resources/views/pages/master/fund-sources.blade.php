@@ -1,43 +1,43 @@
 @extends('layouts.app')
 
-@section('title', 'Sumber Dana & Pagu — Ruang Obat')
+@section('title', __('master.fund_sources.title'))
 
 @section('content')
     @php
         $fundSourceActions = $canManage
-            ? [['action' => 'edit-fund-source', 'label' => 'Ubah', 'variant' => 'primary']]
+            ? [['action' => 'edit-fund-source', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
             : [];
 
         $fundSourceColumns = [
-            ['key' => 'code', 'label' => 'Kode', 'format' => 'mono', 'sortable' => true],
-            ['key' => 'name', 'label' => 'Sumber dana', 'sortable' => true],
-            ['key' => 'owner_type', 'label' => 'Pemilik', 'format' => 'enum', 'enum' => 'fund_source_owner'],
-            ['key' => 'tipe_penyaluran', 'label' => 'Penyaluran', 'format' => 'enum', 'enum' => 'fund_source_channel'],
-            ['key' => 'is_active', 'label' => 'Status', 'format' => 'boolean', 'align' => 'center'],
+            ['key' => 'code', 'label' => __('common.fields.code'), 'format' => 'mono', 'sortable' => true],
+            ['key' => 'name', 'label' => __('master.fund_sources.columns.fund_source'), 'sortable' => true],
+            ['key' => 'owner_type', 'label' => __('master.fund_sources.columns.owner'), 'format' => 'enum', 'enum' => 'fund_source_owner'],
+            ['key' => 'tipe_penyaluran', 'label' => __('master.fund_sources.columns.channel'), 'format' => 'enum', 'enum' => 'fund_source_channel'],
+            ['key' => 'is_active', 'label' => __('common.fields.status'), 'format' => 'boolean', 'align' => 'center'],
         ];
 
         if ($fundSourceActions !== []) {
-            $fundSourceColumns[] = ['key' => 'actions', 'label' => 'Aksi', 'format' => 'actions', 'align' => 'right', 'actions' => $fundSourceActions];
+            $fundSourceColumns[] = ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => $fundSourceActions];
         }
 
         $budgetActions = $canManageBudget
-            ? [['action' => 'edit-budget', 'label' => 'Ubah', 'variant' => 'primary']]
+            ? [['action' => 'edit-budget', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
             : [];
 
         $budgetColumns = [
-            ['key' => 'year', 'label' => 'Tahun', 'sortable' => true],
-            ['key' => 'facility.name', 'label' => 'Fasilitas'],
-            ['key' => 'fund_source.name', 'label' => 'Sumber dana'],
-            ['key' => 'pagu', 'label' => 'Pagu', 'format' => 'currency', 'align' => 'right', 'sortable' => true],
-            ['key' => 'committed', 'label' => 'Komitmen', 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
-            ['key' => 'actual', 'label' => 'Realisasi', 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
+            ['key' => 'year', 'label' => __('master.fund_sources.columns.year'), 'sortable' => true],
+            ['key' => 'facility.name', 'label' => __('common.fields.facility')],
+            ['key' => 'fund_source.name', 'label' => __('master.fund_sources.columns.fund_source')],
+            ['key' => 'pagu', 'label' => __('master.fund_sources.columns.pagu'), 'format' => 'currency', 'align' => 'right', 'sortable' => true],
+            ['key' => 'committed', 'label' => __('master.fund_sources.columns.committed'), 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
+            ['key' => 'actual', 'label' => __('master.fund_sources.columns.actual'), 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
         ];
 
         if ($budgetActions !== []) {
-            $budgetColumns[] = ['key' => 'actions', 'label' => 'Aksi', 'format' => 'actions', 'align' => 'right', 'actions' => $budgetActions];
+            $budgetColumns[] = ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => $budgetActions];
         }
 
-        $ownerOptions = ['' => 'Pilih pemilik'] + __('enums.fund_source_owner');
+        $ownerOptions = ['' => __('master.fund_sources.owner_placeholder')] + __('enums.fund_source_owner');
         $channelOptions = __('enums.fund_source_channel');
         $facilityOptions = $facilities->mapWithKeys(fn ($facility): array => [$facility->id => $facility->code.' — '.$facility->name])->all();
         $fundSourceOptions = $fundSources->mapWithKeys(fn ($fundSource): array => [$fundSource->id => $fundSource->code.' — '.$fundSource->name])->all();
@@ -53,27 +53,28 @@
     >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Master data</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Sumber Dana & Pagu</h1>
-                <p class="mt-1 text-sm text-slate-500">Pagu tahun berjalan per fasilitas dan sumber dana; komitmen terbentuk saat PO disetujui.</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('master.eyebrow') }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ __('master.fund_sources.heading') }}</h1>
+                <p class="mt-1 text-sm text-slate-500">{{ __('master.fund_sources.description') }}</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 @if ($canManage)
                     <x-form-async
                         id="fund-source-form"
-                        title="Tambah sumber dana"
+                        title="{{ __('master.fund_sources.form.title') }}"
+                        edit-title="{{ __('master.fund_sources.form.edit_title') }}"
                         endpoint="/api/v1/fund-sources"
                         endpoint-template="/api/v1/fund-sources/:id"
-                        trigger="Tambah sumber dana"
-                        success-message="Sumber dana berhasil disimpan."
+                        trigger="{{ __('master.fund_sources.form.trigger') }}"
+                        success-message="{{ __('master.fund_sources.form.success') }}"
                     >
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <x-inputs.text name="code" label="Kode" placeholder="DAK" required />
-                            <x-inputs.text name="name" label="Nama" placeholder="DAK Fisik" required />
-                            <x-inputs.select name="owner_type" label="Pemilik" :options="$ownerOptions" :search="false" required />
-                            <x-inputs.select name="tipe_penyaluran" label="Penyaluran" :options="$channelOptions" :search="false" required />
-                            <x-inputs.switch name="is_active" label="Aktif" :checked="true" />
+                            <x-inputs.text name="code" label="{{ __('master.fund_sources.form.code') }}" placeholder="DAK" required />
+                            <x-inputs.text name="name" label="{{ __('master.fund_sources.form.name') }}" placeholder="DAK Fisik" required />
+                            <x-inputs.select name="owner_type" label="{{ __('master.fund_sources.form.owner') }}" :options="$ownerOptions" :search="false" required />
+                            <x-inputs.select name="tipe_penyaluran" label="{{ __('master.fund_sources.form.channel') }}" :options="$channelOptions" :search="false" required />
+                            <x-inputs.switch name="is_active" label="{{ __('master.fund_sources.form.active') }}" :checked="true" />
                         </div>
                     </x-form-async>
                 @endif
@@ -81,22 +82,23 @@
                 @if ($canManageBudget)
                     <x-form-async
                         id="budget-form"
-                        title="Tambah pagu"
-                        description="Satu kombinasi tahun + sumber dana + fasilitas harus unik."
+                        title="{{ __('master.fund_sources.budget_form.title') }}"
+                        edit-title="{{ __('master.fund_sources.budget_form.edit_title') }}"
+                        description="{{ __('master.fund_sources.budget_form.description') }}"
                         endpoint="/api/v1/budgets"
                         endpoint-template="/api/v1/budgets/:id"
-                        trigger="Tambah pagu"
+                        trigger="{{ __('master.fund_sources.budget_form.trigger') }}"
                         trigger-variant="secondary"
-                        success-message="Pagu berhasil disimpan."
+                        success-message="{{ __('master.fund_sources.budget_form.success') }}"
                     >
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <x-inputs.number name="year" label="Tahun anggaran" :min="2000" :max="2100" :value="now()->year" required />
-                            <x-inputs.number name="pagu" label="Pagu (Rp)" :min="0" :step="1" required />
+                            <x-inputs.number name="year" label="{{ __('master.fund_sources.budget_form.year') }}" :min="2000" :max="2100" :value="now()->year" required />
+                            <x-inputs.rupiah name="pagu" label="{{ __('master.fund_sources.budget_form.pagu') }}" required />
                             <div class="sm:col-span-2">
-                                <x-inputs.select name="fund_source_id" label="Sumber dana" :options="$fundSourceOptions" required />
+                                <x-inputs.select name="fund_source_id" label="{{ __('master.fund_sources.budget_form.fund_source') }}" :options="$fundSourceOptions" required />
                             </div>
                             <div class="sm:col-span-2">
-                                <x-inputs.select name="facility_id" label="Fasilitas" :options="$facilityOptions" required />
+                                <x-inputs.select name="facility_id" label="{{ __('master.fund_sources.budget_form.facility') }}" :options="$facilityOptions" required />
                             </div>
                         </div>
                     </x-form-async>
@@ -119,24 +121,24 @@
         @endif
 
         <x-data-table
-            title="Sumber dana"
-            description="Sumber dana menentukan jalur pengadaan: via IFK atau mandiri."
+            title="{{ __('master.fund_sources.tables.fund_source_title') }}"
+            description="{{ __('master.fund_sources.tables.fund_source_description') }}"
             endpoint="/api/v1/fund-sources"
             :columns="$fundSourceColumns"
             :per-page="20"
-            search-placeholder="Cari kode atau nama sumber dana…"
-            empty-title="Belum ada sumber dana"
+            search-placeholder="{{ __('master.fund_sources.tables.fund_source_search') }}"
+            empty-title="{{ __('master.fund_sources.tables.fund_source_empty') }}"
         />
 
         <x-data-table
-            title="Pagu anggaran"
-            description="Hanya pagu pada fasilitas yang dapat Anda akses."
+            title="{{ __('master.fund_sources.tables.budget_title') }}"
+            description="{{ __('master.fund_sources.tables.budget_description') }}"
             endpoint="/api/v1/budgets"
             :columns="$budgetColumns"
             :per-page="20"
-            search-placeholder="Cari nama sumber dana…"
-            empty-title="Belum ada pagu"
-            empty-message="Tambahkan pagu tahun berjalan untuk fasilitas Anda."
+            search-placeholder="{{ __('master.fund_sources.tables.budget_search') }}"
+            empty-title="{{ __('master.fund_sources.tables.budget_empty_title') }}"
+            empty-message="{{ __('master.fund_sources.tables.budget_empty_message') }}"
         />
     </div>
 @endsection

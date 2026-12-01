@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard — Ruang Obat')
+@section('title', __('dashboard.title'))
 
 @section('content')
     @php
@@ -16,37 +16,37 @@
             [
                 'label' => __('dashboard.stats.stock_drugs'),
                 'value' => number_format($stock['total_drugs'], 0, ',', '.'),
-                'hint' => number_format($stock['total_lots'], 0, ',', '.').' lot aktif',
+                'hint' => __('dashboard.hints.active_lots', ['count' => number_format($stock['total_lots'], 0, ',', '.')]),
                 'tone' => 'text-slate-900',
             ],
             [
                 'label' => __('dashboard.stats.stock_value'),
                 'value' => format_rupiah($stock['stock_value']),
-                'hint' => 'Harga perolehan lot bersaldo',
+                'hint' => __('dashboard.hints.acquisition_cost'),
                 'tone' => 'text-slate-900',
             ],
             [
                 'label' => __('dashboard.stats.near_ed'),
                 'value' => number_format($stock['near_ed'], 0, ',', '.'),
-                'hint' => 'Perlu FEFO / distribusi segera',
+                'hint' => __('dashboard.hints.fefo_soon'),
                 'tone' => $stock['near_ed'] > 0 ? 'text-amber-700' : 'text-slate-900',
             ],
             [
                 'label' => __('dashboard.stats.expired'),
                 'value' => number_format($stock['expired'], 0, ',', '.'),
-                'hint' => number_format($stock['quarantine_lots'], 0, ',', '.').' lot karantina',
+                'hint' => __('dashboard.hints.quarantine_lots', ['count' => number_format($stock['quarantine_lots'], 0, ',', '.')]),
                 'tone' => $stock['expired'] > 0 ? 'text-red-700' : 'text-slate-900',
             ],
             [
                 'label' => __('dashboard.stats.below_minimum'),
                 'value' => number_format($stock['below_minimum'], 0, ',', '.'),
-                'hint' => 'Total obat di bawah stok minimum',
+                'hint' => __('dashboard.hints.below_minimum_total'),
                 'tone' => $stock['below_minimum'] > 0 ? 'text-amber-700' : 'text-slate-900',
             ],
             [
                 'label' => __('dashboard.stats.dead_stock'),
                 'value' => number_format($stock['dead_stock'], 0, ',', '.'),
-                'hint' => 'Tidak bergerak lebih dari 90 hari',
+                'hint' => __('dashboard.hints.dead_stock'),
                 'tone' => 'text-slate-900',
             ],
         ];
@@ -54,13 +54,13 @@
 
     <div class="space-y-6">
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Selamat datang</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('dashboard.welcome') }}</p>
             <h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ $user->name }}</h1>
             <p class="mt-1 text-sm text-slate-500">
-                Anda masuk sebagai
-                <span class="font-medium text-slate-700">{{ $user->getRoleNames()->join(', ') ?: 'pengguna tanpa peran' }}</span>
+                {{ __('dashboard.logged_in_as') }}
+                <span class="font-medium text-slate-700">{{ $user->getRoleNames()->join(', ') ?: __('dashboard.no_role') }}</span>
                 @if ($facility !== null)
-                    di <span class="font-medium text-slate-700">{{ $facility['name'] }}</span>
+                    {{ __('dashboard.at_facility') }} <span class="font-medium text-slate-700">{{ $facility['name'] }}</span>
                     <span class="text-slate-400">({{ $facility['type_label'] }})</span>
                 @endif
                 .
@@ -68,8 +68,8 @@
         </div>
 
         @if ($stock === null)
-            <x-feedback type="info" title="Ringkasan stok belum tersedia">
-                Peran Anda belum memiliki izin membaca stok. Hubungi Admin Dinas bila akses ini dibutuhkan.
+            <x-feedback type="info" title="{{ __('dashboard.no_stock_title') }}">
+                {{ __('dashboard.no_stock_message') }}
             </x-feedback>
         @else
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -88,16 +88,16 @@
                         <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                             <div class="flex flex-wrap items-start justify-between gap-2">
                                 <div>
-                                    <h2 class="text-sm font-semibold text-slate-900">Sebaran kedaluwarsa lot</h2>
-                                    <p class="mt-0.5 text-xs text-slate-500">Berdasarkan tanggal ED dan saldo lot saat ini.</p>
+                                    <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.expiry_chart.title') }}</h2>
+                                    <p class="mt-0.5 text-xs text-slate-500">{{ __('dashboard.expiry_chart.description') }}</p>
                                 </div>
                                 <a href="{{ route('stock.index') }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
-                                    Lihat stok
+                                    {{ __('dashboard.expiry_chart.view_stock') }}
                                     <x-icon name="chevron-down" class="size-3.5 -rotate-90" />
                                 </a>
                             </div>
                             <div x-data="expiryChart(@js($chartBuckets))" class="mt-4 h-56">
-                                <canvas x-ref="canvas" aria-label="Grafik sebaran kedaluwarsa lot" role="img"></canvas>
+                                <canvas x-ref="canvas" aria-label="{{ __('dashboard.expiry_chart.aria') }}" role="img"></canvas>
                             </div>
                         </div>
                     @endif
@@ -105,25 +105,25 @@
                     <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
                             <div>
-                                <h2 class="text-sm font-semibold text-slate-900">Prioritas near-ED</h2>
-                                <p class="mt-0.5 text-xs text-slate-500">Lima lot dengan ED terdekat dalam 12 bulan.</p>
+                                <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.near_ed.title') }}</h2>
+                                <p class="mt-0.5 text-xs text-slate-500">{{ __('dashboard.near_ed.description') }}</p>
                             </div>
-                            <a href="{{ route('stock.index') }}" class="text-xs font-medium text-emerald-700 hover:text-emerald-800">Semua batch</a>
+                            <a href="{{ route('stock.index') }}" class="text-xs font-medium text-emerald-700 hover:text-emerald-800">{{ __('dashboard.near_ed.all_batches') }}</a>
                         </div>
 
                         @if ($stock['top_near_ed'] === [])
                             <div class="p-5">
-                                <x-feedback variant="empty" title="Tidak ada lot near-ED" message="Semua lot bersaldo memiliki ED lebih dari 12 bulan." />
+                                <x-feedback variant="empty" title="{{ __('dashboard.near_ed.empty_title') }}" message="{{ __('dashboard.near_ed.empty_message') }}" />
                             </div>
                         @else
                             <div class="overflow-x-auto">
                                 <table class="min-w-full divide-y divide-slate-100">
                                     <thead class="bg-slate-50/70">
                                         <tr>
-                                            <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Obat</th>
-                                            <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Batch</th>
-                                            <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">ED</th>
-                                            <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Sisa</th>
+                                            <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.columns.drug') }}</th>
+                                            <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.columns.batch') }}</th>
+                                            <th scope="col" class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.columns.ed') }}</th>
+                                            <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.columns.remaining') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
@@ -154,8 +154,8 @@
 
                 <div class="space-y-4">
                     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <h2 class="text-sm font-semibold text-slate-900">Menunggu tindakan Anda</h2>
-                        <p class="mt-0.5 text-xs text-slate-500">Dokumen yang dapat Anda setujui atau verifikasi.</p>
+                        <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.actions.title') }}</h2>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ __('dashboard.actions.description') }}</p>
 
                         @if ($approvals === [])
                             <p class="mt-4 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-xs text-slate-500">
@@ -177,7 +177,7 @@
 
                     @if ($transit !== null)
                         <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                            <h2 class="text-sm font-semibold text-slate-900">Distribusi dalam perjalanan</h2>
+                            <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.transit_title') }}</h2>
                             <dl class="mt-4 grid grid-cols-2 gap-3">
                                 <div>
                                     <dt class="text-xs text-slate-500">{{ __('dashboard.stats.transit_open') }}</dt>
@@ -196,8 +196,8 @@
             @if ($budgets !== [])
                 <section class="space-y-3">
                     <div>
-                        <h2 class="text-sm font-semibold text-slate-900">Pagu anggaran {{ now()->year }}</h2>
-                        <p class="mt-0.5 text-xs text-slate-500">Komitmen dihitung saat PO disetujui; realisasi dari penerimaan.</p>
+                        <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.budget.title', ['year' => now()->year]) }}</h2>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ __('dashboard.budget.description') }}</p>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($budgets as $budget)

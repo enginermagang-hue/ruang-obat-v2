@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs';
 
+import { trans } from './i18n';
+
 const enumLabels = (() => {
     try {
         const node = document.getElementById('enum-labels');
@@ -66,10 +68,10 @@ Alpine.data('stockLotDetail', (id) => ({
 
             this.error =
                 status === 403
-                    ? 'Anda tidak memiliki akses ke lot fasilitas ini.'
+                    ? trans('js.stock_lot.no_access')
                     : status === 404
-                      ? 'Lot tidak ditemukan.'
-                      : (error.response?.data?.message ?? 'Data lot gagal dimuat. Coba lagi.');
+                      ? trans('js.stock_lot.not_found')
+                      : (error.response?.data?.message ?? trans('js.stock_lot.load_failed'));
         } finally {
             this.loading = false;
         }
@@ -101,16 +103,16 @@ Alpine.data('stockLotDetail', (id) => ({
 
     edLabel(value) {
         if (!value) {
-            return 'ED —';
+            return trans('js.table.ed_unknown');
         }
 
         const days = daysUntil(value);
 
         if (days < 0) {
-            return 'Kedaluwarsa';
+            return trans('js.table.expired');
         }
 
-        return `${Math.floor(days / 30)} bln`;
+        return trans('js.table.months', { count: Math.floor(days / 30) });
     },
 
     edTone(value) {

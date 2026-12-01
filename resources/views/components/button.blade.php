@@ -6,7 +6,7 @@
     'loading' => false,
     'loadingBind' => null,
     'disabled' => false,
-    'loadingText' => 'Memproses…',
+    'loadingText' => __('components.button.loading'),
     'icon' => null,
 ])
 

@@ -1,5 +1,5 @@
 @props([
-    'title' => 'Dokumen',
+    'title' => __('components.doc.title'),
     'number' => null,
     'date' => null,
     'status' => null,
@@ -54,7 +54,7 @@
             </span>
             <div>
                 <p class="text-sm font-semibold tracking-tight text-slate-900">{{ config('app.name', 'Ruang Obat') }}</p>
-                <p class="text-xs text-slate-500">{{ $facility ?? 'Sistem Logistik Obat Berjenjang' }}</p>
+                <p class="text-xs text-slate-500">{{ $facility ?? __('components.doc.tagline') }}</p>
             </div>
         </div>
 
@@ -94,13 +94,13 @@
         @if ($qr !== false)
             <div class="flex flex-col items-center gap-1.5 text-[10px] text-slate-400">
                 @if ($qrImage !== null)
-                    <img src="{{ $qrImage }}" alt="Kode QR dokumen" class="size-24 rounded-lg border border-slate-200 bg-white p-1">
+                    <img src="{{ $qrImage }}" alt="{{ __('components.doc.qr_alt') }}" class="size-24 rounded-lg border border-slate-200 bg-white p-1">
                 @else
                     <span class="flex size-24 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400">
                         <x-icon name="qr" class="size-8" />
                     </span>
                 @endif
-                <span>Verifikasi dokumen</span>
+                <span>{{ __('components.doc.verify') }}</span>
             </div>
         @endif
     </div>

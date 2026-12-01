@@ -3,7 +3,7 @@
 Papan status pekerjaan Ruang Obat. Proyek `dinkes` lama diarsipkan di
 `C:\Users\Admin\.opencode\plan\plan-dinkes-arsip.md`.
 
-- Terakhir diperbarui: 2026-11-30
+- Terakhir diperbarui: 2026-12-01
 - Workspace: `D:\project-II\ruang-obat`
 - Dokumen acuan: `PRD.md` (v1.4), `Tech-Stack.md` (v1.4), `Database-Schema.md` (v1.2)
 - Fase saat ini: **spesifikasi selesai, scaffold Laravel 13 terpasang, implementasi modul dimulai**
@@ -95,6 +95,8 @@ Keterangan:
 - [x] Halaman Dashboard adaptif per peran (`dashboard/summary`) + Stok/Batch (`/stok`, `/stok/{lot}`), ChartJS lazy hanya non-Pustu
 - [x] Halaman master data: `/obat`, `/supplier`, `/sumber-dana` (+pagu), `/fasilitas`; `form-async` mendukung mode ubah (`openFor` + method PUT, trigger opsional)
 - [x] Halaman Purchase Order: daftar, form buat/ubah multi-item (pagu real-time, kemasan), detail dengan ajukan/setujui/batalkan + SoD, palette Ctrl/Cmd+K
+- [x] Halaman Penerimaan: daftar, form prefill PO (`month` ED + faktor kemasan), detail + verifikasi/posting ber-konfirmasi; guard sisa PO & item rusak → karantina
+- [x] Hapus draft (pembuat saja): PO, penerimaan, permintaan — API + policy + tombol konfirmasi di detail PO/penerimaan
 - [x] Komponen `line-items` (editor baris dinamis reusable) + header PO memakai `x-inputs.*`; tercatat di katalog Tech-Stack
 - [ ] Ekspor PDF/XLSX (PO, SBBK, BAST, LPLPO, RKO, BA)
 - [ ] Test: konkurensi stok, SoD, immutable ledger, akurasi ANN (MAPE/SMAPE)
@@ -136,7 +138,7 @@ sengaja ringkas agar mudah dipindai.
   MySQL via migrasi terpisah; `password` tetap NOT NULL.
 - **2026-11-30** — Seeder master data: 8 fasilitas (Dinkes→RS/2 PKM→4 Pustu),
   7 sumber dana, 42 obat Fornas FPKTP + 74 kemasan, 2 PBF, 9 pagu, 72 counter
-  dokumen, 8 role / 82 permission, 10 user contoh; idempoten + 3 test regresi.
+  dokumen, 8 role / 83 permission, 11 user contoh; idempoten + 3 test regresi.
 - **2026-11-30** — 39 model Eloquent (relasi + cast desimal/tanggal/JSON,
   `$guarded=['id']`) + `User` dengan `HasRoles`, `SoftDeletes`, cast
   `encrypted` 2FA, helper `requiresTwoFactor()`; test pemetaan tabel & relasi.
@@ -146,6 +148,28 @@ sengaja ringkas agar mudah dipindai.
   `withoutOverlapping`/`onOneServer`; 4 test.
 
 ### API v1 & RBAC
+
+- **2026-12-01** — Lengkapi permintaan: `PUT/PATCH /api/v1/stock-requests/{id}`
+  (draft milik pembuat, item diganti seluruhnya, validasi induk langsung +
+  `VIA_IFK`, audit `stock_request.updated`); policy `update` diperketat ke
+  `created_by`. Tambah user demo `apoteker.rs` (role `apoteker_pj`, RS-01)
+  sehingga jalur program RS → IFK bisa diuji; test RS: buat/ubah/hapus draft
+  berhasil, approve tetap 403 (milik Dinas). Seeder kini 11 user contoh.
+
+- **2026-12-01** — Legenda `D` PRD diperjelas menjadi _hapus draft milik
+  pembuat_; `DELETE` diaktifkan untuk `purchase-orders`, `receipts`, dan
+  `stock-requests` (hanya status `draft`, policy `created_by` = user, audit
+  `*.deleted`), PO yang sudah punya penerimaan ditolak 422. Permission
+  `receipt.delete` ditambahkan; role `pembuat_po`, `petugas_gudang`,
+  `kepala_gudang`, `apoteker_pj`, `operator_pkm`, `operator_pustu` mendapat
+  `delete` sesuai lingkupnya. Tombol hapus draft tersedia di detail PO dan
+  penerimaan; 7 test API/policy + 4 assertion halaman baru.
+
+- **2026-12-01** — Selaraskan izin penerimaan dengan matriks PRD §4.B:
+  `penyetuju_po` mendapat `receipt:verify` (verifikator penerimaan RS
+  mandiri), `apoteker_pj` mendapat `receipt:create`/`receipt:update` (input
+  penerimaan PKM). SoD pembuat ≠ verifikator tetap berlaku; test RBAC
+  penerimaan lintas fasilitas (RS/PKM) ditambahkan.
 
 - **2026-11-30** — Perbaikan 401 data-table: `SANCTUM_STATEFUL_DOMAINS`
   dev menambahkan wildcard port (`localhost:*`, `127.0.0.1:*`) sehingga
@@ -193,6 +217,43 @@ sengaja ringkas agar mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-01** - Gelombang 10d: halaman Penerimaan (`/penerimaan`,
+  `/penerimaan/buat`, detail) memakai `data-table` server, `doc-header`,
+  `confirm-approve`, `button` loading-bind; `receipt-form` mem-prefill baris
+  dari PO (sisa qty, kemasan, harga) dan `receipt-detail` memposting lewat
+  konfirmasi inline dengan catatan SoD. Backend: `ReceiptRequest` +
+  `ReceiptPoster` menolak penerimaan melebihi sisa PO (validasi per field +
+  guard row lock) dan `po_item_id` lintas PO; item `condition=damaged` masuk
+  lot `QUARANTINE` + label `QRN` sesuai BR-08. `line-items` menambah tipe
+  kolom `month` dan properti `sync`/`syncDefaults` (faktor kemasan) serta
+  `setRows()` untuk prefill; data demo menambah 1 penerimaan rusak; 10 test
+  baru (4 guard API + 6 halaman) + 1 test komponen.
+- **2026-12-01** - `x-inputs.number` mendukung prop `variant`
+  (`default` = input lebar + tombol kecil terpisah, `horizontal` = tombol
+  menempel di kanan seperti sebelumnya, `compact` = tombol di kiri/kanan);
+  default `horizontal` agar pemakaian lama tidak berubah; galeri menampilkan
+  tiga varian; test urutan tombol per varian ditambahkan.
+- **2026-12-01** - `line-items` mendukung input angka dan rupiah: kolom
+  `number` memakai komponen `x-inputs.number` (Preline Input Number,
+  integer; init dinamis lewat `x-preline:input-number` dan sinkronisasi
+  `change.hs.inputNumber`, `variant="horizontal"` default, `size="md"` +
+  `full-width` agar sejajar kontrol lain), kolom `currency` memakai komponen
+  baru
+  `x-inputs.rupiah` + `rupiahInput` (integer, pemisah ribuan, hidden value
+  numerik, `x-modelable`); PO memakai `currency` untuk harga satuan dan qty
+  integer; galeri menambah contoh rupiah; test komponen rupiah ditambahkan.
+- **2026-12-01** - `line-items` memakai Preline Advanced Select untuk kolom
+  `select`/`async-select` lewat mode ekspresi `x-preline:select`
+  (`addOption`/`removeOption` + `setValue`, config diteruskan ke konstruktor);
+  opsi async dan nilai edit tetap sinkron; error server dipetakan ke
+  `formErrors` (bug `$root.errors` diperbaiki) + `aria-describedby`;
+  `preline_select_config()` dipakai bersama `x-inputs.select`; demo galeri
+  select + async select; test helper config ditambahkan.
+- **2026-12-01** - Directive `x-preline` (`resources/js/components/preline-bind.js`):
+  plugin Preline untuk node hasil `x-for`/`x-if`/`x-html` — instance per
+  elemen, `destroy()` saat Alpine melepas node, dropdown
+  `dropdownScope:"window"` dibersihkan manual; galeri "Preline di DOM
+  dinamis" (tambah/hapus baris, reset nilai via `setValue`); 3 assertion.
 - **2026-12-01** - `x-button` mendukung `loading-bind` (ekspresi Alpine):
   spinner + `loading-text` otomatis, `aria-busy` terikat, slot normal
   disembunyikan saat memproses. Footer form PO, tombol aksi detail PO

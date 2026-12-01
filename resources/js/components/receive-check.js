@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs';
 
+import { trans } from './i18n';
+
 const number = (value) => {
     const parsed = Number(value);
 
@@ -66,19 +68,19 @@ Alpine.data('receiveCheck', (config = {}) => ({
         });
 
         if (invalid) {
-            this.message = `Jumlah diterima untuk ${invalid.drug} tidak boleh melebihi SBBK atau kurang dari 0.`;
+            this.message = trans('js.receive.invalid_qty', { drug: invalid.drug });
 
             return;
         }
 
         if (this.items.some((item) => this.shortage(item) > 0 && (item.reason ?? '') === '')) {
-            this.message = 'Alasan selisih wajib dipilih untuk setiap baris yang kurang kirim.';
+            this.message = trans('js.receive.reason_required');
 
             return;
         }
 
         if (this.action === null || this.action === '') {
-            this.$dispatch('toast', { type: 'info', message: 'Mode demo — BAST tidak dikirim.' });
+            this.$dispatch('toast', { type: 'info', message: trans('js.receive.demo') });
 
             return;
         }
@@ -98,7 +100,7 @@ Alpine.data('receiveCheck', (config = {}) => ({
 
         window.axios({ method, url: this.action, data })
             .then(({ data: payload }) => {
-                this.$dispatch('toast', { type: 'success', message: 'BAST penerimaan tersimpan.' });
+                this.$dispatch('toast', { type: 'success', message: trans('js.receive.saved') });
                 this.$dispatch('receive-success', { data: payload?.data ?? payload });
 
                 if (this.redirect) {
@@ -109,10 +111,10 @@ Alpine.data('receiveCheck', (config = {}) => ({
                 const status = error.response?.status;
                 this.message =
                     status === 422
-                        ? error.response.data.message ?? 'Periksa kembali jumlah penerimaan.'
+                        ? error.response.data.message ?? trans('js.receive.invalid')
                         : status === 401
-                          ? 'Sesi berakhir. Muat ulang halaman lalu masuk kembali.'
-                          : error.response?.data?.message ?? 'BAST gagal disimpan. Periksa koneksi lalu coba lagi.';
+                          ? trans('js.receive.session_expired')
+                          : error.response?.data?.message ?? trans('js.receive.failed');
 
                 this.$dispatch('toast', { type: 'error', message: this.message });
             })

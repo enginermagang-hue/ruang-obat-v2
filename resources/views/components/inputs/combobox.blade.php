@@ -4,7 +4,7 @@
     'label' => null,
     'options' => [],
     'selected' => null,
-    'placeholder' => 'Cari…',
+    'placeholder' => __('components.input.search_placeholder'),
     'error' => null,
     'hint' => null,
     'required' => false,

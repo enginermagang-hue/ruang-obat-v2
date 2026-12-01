@@ -3,7 +3,9 @@
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\MasterDataPageController;
 use App\Http\Controllers\Web\PurchaseOrderPageController;
+use App\Http\Controllers\Web\ReceiptPageController;
 use App\Http\Controllers\Web\StockPageController;
+use App\Models\Drug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -24,11 +26,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/purchase-order/buat', [PurchaseOrderPageController::class, 'create'])->name('procurement.purchase-orders.create');
     Route::get('/purchase-order/{purchase_order}', [PurchaseOrderPageController::class, 'show'])->name('procurement.purchase-orders.show');
     Route::get('/purchase-order/{purchase_order}/ubah', [PurchaseOrderPageController::class, 'edit'])->name('procurement.purchase-orders.edit');
+
+    Route::get('/penerimaan', [ReceiptPageController::class, 'index'])->name('procurement.receipts.index');
+    Route::get('/penerimaan/buat', [ReceiptPageController::class, 'create'])->name('procurement.receipts.create');
+    Route::get('/penerimaan/{receipt}', [ReceiptPageController::class, 'show'])->name('procurement.receipts.show');
 });
 
 if (app()->environment(['local', 'testing'])) {
     Route::middleware('auth')->group(function (): void {
-        Route::get('/dev/components', fn () => view('dev.components'))->name('dev.components');
+        Route::get('/dev/components', fn () => view('dev.components', [
+            'demoDrugs' => Drug::query()
+                ->where('is_active', true)
+                ->orderBy('generic_name')
+                ->limit(5)
+                ->get(['id', 'generic_name', 'strength', 'dosage_form']),
+        ]))->name('dev.components');
 
         Route::post('/dev/components/demo-form', function (Request $request) {
             $data = $request->validate([

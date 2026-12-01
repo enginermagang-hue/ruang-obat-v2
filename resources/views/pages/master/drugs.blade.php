@@ -1,41 +1,46 @@
 @extends('layouts.app')
 
-@section('title', 'Obat & KFA — Ruang Obat')
+@section('title', __('master.drugs.title'))
 
 @section('content')
     @php
         $actions = $canManage
-            ? [['action' => 'edit', 'label' => 'Ubah', 'variant' => 'primary']]
+            ? [['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
             : [];
 
         $columns = [
-            ['key' => 'generic_name', 'label' => 'Nama generik', 'sortable' => true],
-            ['key' => 'kfa_poak_code', 'label' => 'Kode POAK', 'format' => 'mono', 'hideOnMobile' => true],
-            ['key' => 'strength', 'label' => 'Kekuatan', 'hideOnMobile' => true],
-            ['key' => 'dosage_form', 'label' => 'Bentuk sediaan'],
-            ['key' => 'category', 'label' => 'Kategori', 'hideOnMobile' => true],
-            ['key' => 'min_stock_base', 'label' => 'Min. stok', 'format' => 'qty', 'align' => 'right'],
-            ['key' => 'is_active', 'label' => 'Status', 'format' => 'boolean', 'align' => 'center'],
+            ['key' => 'generic_name', 'label' => __('master.drugs.columns.generic_name'), 'sortable' => true],
+            ['key' => 'kfa_poak_code', 'label' => __('master.drugs.columns.kfa_poak'), 'format' => 'mono', 'hideOnMobile' => true],
+            ['key' => 'strength', 'label' => __('master.drugs.columns.strength'), 'hideOnMobile' => true],
+            ['key' => 'dosage_form', 'label' => __('master.drugs.columns.dosage_form')],
+            ['key' => 'category', 'label' => __('master.drugs.columns.category'), 'hideOnMobile' => true],
+            ['key' => 'min_stock_base', 'label' => __('master.drugs.columns.min_stock'), 'format' => 'qty', 'align' => 'right'],
+            ['key' => 'is_active', 'label' => __('common.fields.status'), 'format' => 'boolean', 'align' => 'center'],
         ];
 
         if ($actions !== []) {
-            $columns[] = ['key' => 'actions', 'label' => 'Aksi', 'format' => 'actions', 'align' => 'right', 'actions' => $actions];
+            $columns[] = ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => $actions];
         }
 
         $filters = [
             [
                 'key' => 'is_active',
-                'label' => 'Status',
+                'label' => __('common.fields.status'),
                 'options' => [
-                    ['value' => '', 'label' => 'Semua status'],
-                    ['value' => '1', 'label' => 'Aktif'],
-                    ['value' => '0', 'label' => 'Nonaktif'],
+                    ['value' => '', 'label' => __('common.filters.all_status')],
+                    ['value' => '1', 'label' => __('common.state.active')],
+                    ['value' => '0', 'label' => __('common.state.inactive')],
                 ],
             ],
         ];
 
         $abcOptions = ['' => '—', 'A' => 'A', 'B' => 'B', 'C' => 'C'];
-        $venOptions = ['' => '—', 'V' => 'V (Vital)', 'E' => 'E (Esensial)', 'N' => 'N (Non-esensial)'];
+        $venOptions = [
+            '' => '—',
+            'V' => __('master.drugs.form.ven.vital'),
+            'E' => __('master.drugs.form.ven.essential'),
+            'N' => __('master.drugs.form.ven.non_essential'),
+        ];
     @endphp
 
     <div
@@ -46,59 +51,60 @@
     >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Master data</p>
-                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Obat & KFA</h1>
-                <p class="mt-1 text-sm text-slate-500">Katalog obat Fornas dengan kode KFA, kelas ABC/VEN, dan stok minimum.</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('master.eyebrow') }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ __('master.drugs.heading') }}</h1>
+                <p class="mt-1 text-sm text-slate-500">{{ __('master.drugs.description') }}</p>
             </div>
 
             @if ($canManage)
                 <x-form-async
                     id="drug-form"
-                    title="Tambah obat"
-                    description="Kode KFA opsional, masing-masing 8 karakter."
+                    title="{{ __('master.drugs.form.title') }}"
+                    edit-title="{{ __('master.drugs.form.edit_title') }}"
+                    description="{{ __('master.drugs.form.description') }}"
                     endpoint="/api/v1/drugs"
                     endpoint-template="/api/v1/drugs/:id"
                     edit-method="put"
                     max-width="max-w-2xl"
-                    success-message="Data obat berhasil disimpan."
+                    success-message="{{ __('master.drugs.form.success') }}"
                 >
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <x-inputs.text name="generic_name" label="Nama generik" placeholder="Parasetamol" required />
+                            <x-inputs.text name="generic_name" label="{{ __('master.drugs.form.generic_name') }}" placeholder="Parasetamol" required />
                         </div>
-                        <x-inputs.text name="brand_name" label="Nama dagang" placeholder="Sanmol" />
-                        <x-inputs.text name="strength" label="Kekuatan" placeholder="500 mg" />
-                        <x-inputs.text name="dosage_form" label="Bentuk sediaan" placeholder="TABLET" required />
-                        <x-inputs.text name="category" label="Kategori" placeholder="Analgesik" required />
-                        <x-inputs.text name="ucum_unit" label="Satuan base" placeholder="TAB" />
-                        <x-inputs.number name="min_stock_base" label="Stok minimum (base)" :min="0" :step="0.0001" value="0" />
+                        <x-inputs.text name="brand_name" label="{{ __('master.drugs.form.brand_name') }}" placeholder="Sanmol" />
+                        <x-inputs.text name="strength" label="{{ __('master.drugs.form.strength') }}" placeholder="500 mg" />
+                        <x-inputs.text name="dosage_form" label="{{ __('master.drugs.form.dosage_form') }}" placeholder="TABLET" required />
+                        <x-inputs.text name="category" label="{{ __('master.drugs.form.category') }}" placeholder="Analgesik" required />
+                        <x-inputs.text name="ucum_unit" label="{{ __('master.drugs.form.base_unit') }}" placeholder="TAB" />
+                        <x-inputs.number name="min_stock_base" label="{{ __('master.drugs.form.min_stock') }}" :min="0" :step="1" value="0" />
                         <x-inputs.text name="kfa_poak_code" label="KFA POAK" placeholder="93000001" />
                         <x-inputs.text name="kfa_bza_code" label="KFA BZA" placeholder="91000001" />
                         <x-inputs.text name="kfa_pov_code" label="KFA POV" placeholder="92000001" />
                         <x-inputs.text name="kfa_poa_code" label="KFA POA" placeholder="93000000" />
-                        <x-inputs.select name="abc_class" label="Kelas ABC" :options="$abcOptions" :search="false" />
-                        <x-inputs.select name="ven_class" label="Kelas VEN" :options="$venOptions" :search="false" />
-                        <x-inputs.number name="near_ed_months" label="Ambang near-ED (bulan)" :min="1" :max="24" value="6" />
-                        <x-inputs.switch name="is_active" label="Aktif" :checked="true" />
-                        <x-inputs.switch name="is_lasa" label="LASA" />
-                        <x-inputs.switch name="is_high_alert" label="High alert" />
-                        <x-inputs.switch name="is_narcotic" label="Narkotika" />
-                        <x-inputs.switch name="is_vaccine" label="Vaksin" />
+                        <x-inputs.select name="abc_class" label="{{ __('master.drugs.form.abc_class') }}" :options="$abcOptions" :search="false" />
+                        <x-inputs.select name="ven_class" label="{{ __('master.drugs.form.ven_class') }}" :options="$venOptions" :search="false" />
+                        <x-inputs.number name="near_ed_months" label="{{ __('master.drugs.form.near_ed_months') }}" :min="1" :max="24" value="6" />
+                        <x-inputs.switch name="is_active" label="{{ __('master.drugs.form.active') }}" :checked="true" />
+                        <x-inputs.switch name="is_lasa" label="{{ __('master.drugs.form.lasa') }}" />
+                        <x-inputs.switch name="is_high_alert" label="{{ __('master.drugs.form.high_alert') }}" />
+                        <x-inputs.switch name="is_narcotic" label="{{ __('master.drugs.form.narcotic') }}" />
+                        <x-inputs.switch name="is_vaccine" label="{{ __('master.drugs.form.vaccine') }}" />
                     </div>
                 </x-form-async>
             @endif
         </div>
 
         <x-data-table
-            title="Katalog obat"
-            description="Klik Ubah untuk menyunting data obat."
+            title="{{ __('master.drugs.table.title') }}"
+            description="{{ __('master.drugs.table.description') }}"
             endpoint="/api/v1/drugs"
             :columns="$columns"
             :filters="$filters"
             :per-page="20"
-            search-placeholder="Cari nama generik, dagang, atau kode KFA…"
-            empty-title="Belum ada obat"
-            empty-message="Tambahkan obat pertama atau jalankan seeder KFA."
+            search-placeholder="{{ __('master.drugs.table.search') }}"
+            empty-title="{{ __('master.drugs.table.empty_title') }}"
+            empty-message="{{ __('master.drugs.table.empty_message') }}"
         />
     </div>
 @endsection

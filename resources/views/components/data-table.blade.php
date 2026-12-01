@@ -8,8 +8,8 @@
     'perPage' => 20,
     'perPageOptions' => [10, 20, 50, 100],
     'searchable' => true,
-    'searchPlaceholder' => 'Cari…',
-    'emptyTitle' => 'Belum ada data',
+    'searchPlaceholder' => __('components.table.search_placeholder'),
+    'emptyTitle' => __('components.table.empty_title'),
     'emptyMessage' => null,
     'title' => null,
     'description' => null,
@@ -44,7 +44,7 @@
     $perPageConfig = json_encode([
         'placeholder' => (string) $perPage,
         'hasSearch' => false,
-        'toggleTag' => '<button type="button" aria-label="Baris per halaman" class="flex h-8 w-20 items-center justify-between gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-left text-xs font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-600/25"><span data-title class="truncate"></span><svg class="size-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>',
+        'toggleTag' => '<button type="button" aria-label="'.e(__('components.table.rows_per_page')).'" class="flex h-8 w-20 items-center justify-between gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-left text-xs font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:border-emerald-600 focus:ring-emerald-600/25"><span data-title class="truncate"></span><svg class="size-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>',
         'dropdownScope' => 'window',
         'dropdownAutoPlacement' => true,
         'dropdownClasses' => 'z-[110] w-24 rounded-lg border border-slate-200 bg-white p-1 shadow-lg',
@@ -67,8 +67,8 @@
                 <p class="mt-0.5 text-xs text-slate-500">{{ $description }}</p>
             @endif
             <p @class(['text-xs text-slate-500', 'mt-1' => $title || $description])>
-                <span x-text="total"></span> data
-                <span x-show="activeFilterCount > 0" x-cloak>· <span x-text="activeFilterCount"></span> filter aktif</span>
+                <span x-text="total"></span> {{ __('components.table.entries') }}
+                <span x-show="activeFilterCount > 0" x-cloak>· <span x-text="activeFilterCount"></span> {{ __('components.table.filters_active') }}</span>
             </p>
         </div>
 
@@ -128,7 +128,7 @@
                 x-on:click="refresh()"
                 :disabled="loading"
                 class="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-slate-300 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label="Muat ulang data"
+                aria-label="{{ __('components.table.reload') }}"
             >
                 <x-icon name="refresh" class="size-4" x-bind:class="loading ? 'animate-spin' : ''" />
             </button>
@@ -140,10 +140,10 @@
     </div>
 
     <div x-show="error" x-cloak class="p-4">
-        <x-feedback type="error" title="Gagal memuat data">
+        <x-feedback type="error" title="{{ __('components.table.load_failed') }}">
             <span x-text="error"></span>
             <button type="button" x-on:click="refresh()" class="mt-2 inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50">
-                <x-icon name="refresh" class="size-3.5" /> Coba lagi
+                <x-icon name="refresh" class="size-3.5" /> {{ __('components.table.retry') }}
             </button>
         </x-feedback>
     </div>
@@ -202,20 +202,20 @@
     <div x-show="!loading && !error && visibleRows.length === 0" x-cloak class="p-4">
         <x-feedback variant="empty" :title="$emptyTitle" :message="$emptyMessage">
             <button type="button" x-on:click="refresh()" class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                <x-icon name="refresh" class="size-3.5" /> Muat ulang
+                <x-icon name="refresh" class="size-3.5" /> {{ __('components.table.reload') }}
             </button>
         </x-feedback>
     </div>
 
     <div class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" x-show="!loading && !error && total > 0" x-cloak>
         <p class="text-xs text-slate-500">
-            Menampilkan <span class="font-medium text-slate-700" x-text="from"></span>–<span class="font-medium text-slate-700" x-text="to"></span>
-            dari <span class="font-medium text-slate-700" x-text="total"></span> data
+            {{ __('components.table.showing') }} <span class="font-medium text-slate-700" x-text="from"></span>–<span class="font-medium text-slate-700" x-text="to"></span>
+            {{ __('components.table.of') }} <span class="font-medium text-slate-700" x-text="total"></span> {{ __('components.table.entries') }}
         </p>
 
         <div class="flex flex-wrap items-center gap-3" x-show="mode === 'server' && total > 0">
             <div class="flex items-center gap-2">
-                <label for="{{ $tableId }}-per-page" class="text-xs text-slate-500">Baris per halaman</label>
+                <label for="{{ $tableId }}-per-page" class="text-xs text-slate-500">{{ __('components.table.rows_per_page') }}</label>
                 <select
                     id="{{ $tableId }}-per-page"
                     data-hs-select='{{ $perPageConfig }}'
@@ -234,7 +234,7 @@
                     x-on:click="setPage(page - 1)"
                     :disabled="page <= 1 || loading"
                     class="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label="Halaman sebelumnya"
+                    aria-label="{{ __('components.table.previous_page') }}"
                 >
                     <x-icon name="chevron-down" class="size-4 rotate-90" />
                 </button>
@@ -254,7 +254,7 @@
                     x-on:click="setPage(page + 1)"
                     :disabled="page >= meta.last_page || loading"
                     class="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label="Halaman berikutnya"
+                    aria-label="{{ __('components.table.next_page') }}"
                 >
                     <x-icon name="chevron-down" class="size-4 -rotate-90" />
                 </button>

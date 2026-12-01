@@ -235,6 +235,8 @@ Cek `qty_base >= 0 AND received_base <= qty_base`.
 
 `id, facility_id FK, purchase_order_id FK nullable, receipt_number unique, supplier_id FK, invoice_no, received_at date, status varchar(16) (`draft`,`posted`), total_amount, created_by, verified_by nullable, verified_at nullable, timestamps`.
 
+Draft hanya boleh dihapus oleh `created_by` (policy + permission `receipt.delete`); status `posted` permanen karena sudah menulis `stock_ledger`.
+
 ### 4.4 `receipt_items`
 
 | Kolom                  | Tipe          | Keterangan                  |
@@ -251,6 +253,8 @@ Cek `qty_base >= 0 AND received_base <= qty_base`.
 | condition              | varchar(16)   | `good`,`damaged`            |
 
 Index: `(drug_id, batch_no, expired_date)`.
+
+Aturan posting penerimaan (ditegakkan `ReceiptRequest` + `ReceiptPoster`): jumlah `qty_base` per `po_item_id` tidak boleh melebihi `purchase_order_items.qty_base − received_base` (validasi per field + guard `lockForUpdate` saat posting), dan `po_item_id` wajib milik `purchase_order_id` header. Item dengan `condition = damaged` diposting ke `stock_lots.state = QUARANTINE` (bukan `AVAILABLE`) sekaligus membuat baris `quarantine_lots` (`reason = damaged`, label `QRN`), sesuai BR-08; `received_base` dan pagu `actual` tetap bertambah karena barang fisik telah diterima.
 
 ## 5. Stok & Ledger
 

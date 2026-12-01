@@ -42,6 +42,7 @@ class UserSeeder extends Seeder
             ['name' => 'Penyetuju PO Dinas', 'email' => 'penyetuju.po@ruang-obat.test', 'facility' => 'DINKES-01', 'role' => 'penyetuju_po', 'risk_role' => 'SENSITIVE'],
             ['name' => 'Petugas Gudang IFK', 'email' => 'petugas.gudang@ruang-obat.test', 'facility' => 'DINKES-01', 'role' => 'petugas_gudang', 'risk_role' => 'OPERATOR'],
             ['name' => 'Penyetuju PO Rumah Sakit', 'email' => 'kepala.rs@ruang-obat.test', 'facility' => 'RS-01', 'role' => 'penyetuju_po', 'risk_role' => 'SENSITIVE'],
+            ['name' => 'Apoteker RS', 'email' => 'apoteker.rs@ruang-obat.test', 'facility' => 'RS-01', 'role' => 'apoteker_pj', 'risk_role' => 'SENSITIVE'],
             ['name' => 'Petugas Penerimaan RS', 'email' => 'petugas.penerimaan.rs@ruang-obat.test', 'facility' => 'RS-01', 'role' => 'petugas_gudang', 'risk_role' => 'OPERATOR'],
             ['name' => 'Operator Puskesmas', 'email' => 'operator.pkm@ruang-obat.test', 'facility' => 'PKM-01', 'role' => 'operator_pkm', 'risk_role' => 'OPERATOR'],
             ['name' => 'Operator Pustu', 'email' => 'operator.pustu@ruang-obat.test', 'facility' => 'PUSTU-01', 'role' => 'operator_pustu', 'risk_role' => 'OPERATOR'],

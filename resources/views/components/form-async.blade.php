@@ -1,16 +1,17 @@
 @props([
     'id' => null,
-    'title' => 'Tambah data',
+    'title' => __('components.form.title'),
+    'editTitle' => null,
     'description' => null,
     'endpoint',
     'method' => 'post',
     'editMethod' => 'put',
-    'trigger' => 'Tambah',
+    'trigger' => __('components.form.trigger'),
     'triggerVariant' => 'primary',
     'showTrigger' => true,
-    'submitLabel' => 'Simpan',
-    'cancelLabel' => 'Batal',
-    'successMessage' => 'Data berhasil disimpan.',
+    'submitLabel' => __('components.form.submit'),
+    'cancelLabel' => __('components.form.cancel'),
+    'successMessage' => __('components.form.success'),
     'endpointTemplate' => null,
     'rowKey' => 'id',
     'maxWidth' => 'max-w-lg',
@@ -20,6 +21,8 @@
     $formId = $id ?? 'form-async-'.Str::random(8);
     $config = [
         'id' => $formId,
+        'title' => $title,
+        'editTitle' => $editTitle ?? __('components.form.edit_title'),
         'endpoint' => $endpoint,
         'endpointTemplate' => $endpointTemplate,
         'rowKey' => $rowKey,
@@ -48,7 +51,7 @@
             <div class="pointer-events-auto w-full {{ $maxWidth }} rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
                     <div>
-                        <h2 id="{{ $formId }}-label" class="text-base font-semibold text-slate-900">{{ $title }}</h2>
+                        <h2 id="{{ $formId }}-label" class="text-base font-semibold text-slate-900" x-text="title">{{ $title }}</h2>
                         @if ($description)
                             <p class="mt-0.5 text-xs text-slate-500">{{ $description }}</p>
                         @endif
@@ -57,7 +60,7 @@
                         type="button"
                         x-on:click="close()"
                         class="-m-1 inline-flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                        aria-label="Tutup formulir"
+                        aria-label="{{ __('components.form.close') }}"
                     >
                         <x-icon name="close" class="size-5" />
                     </button>
@@ -91,7 +94,7 @@
                                 <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
                                 <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                             </svg>
-                            <span x-text="loading ? 'Menyimpan…' : {{ Js::from($submitLabel) }}"></span>
+                            <span x-text="loading ? {{ Js::from(__('components.form.saving')) }} : {{ Js::from($submitLabel) }}"></span>
                         </button>
                     </div>
                 </form>

@@ -44,7 +44,7 @@
         <span class="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
             <x-icon name="inbox" class="size-6" />
         </span>
-        <p class="mt-4 text-sm font-semibold text-slate-800">{{ $title ?? 'Belum ada data' }}</p>
+        <p class="mt-4 text-sm font-semibold text-slate-800">{{ $title ?? __('components.feedback.empty_title') }}</p>
         @if ($message)
             <p class="mt-1 max-w-sm text-sm text-slate-500">{{ $message }}</p>
         @endif
@@ -74,7 +74,7 @@
         </div>
 
         @if ($dismissible)
-            <button type="button" x-on:click="visible = false" class="-m-1 rounded-md p-1 opacity-70 transition hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-current" aria-label="Tutup pemberitahuan">
+            <button type="button" x-on:click="visible = false" class="-m-1 rounded-md p-1 opacity-70 transition hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-current" aria-label="{{ __('components.feedback.dismiss') }}">
                 <x-icon name="close" class="size-4" />
             </button>
         @endif

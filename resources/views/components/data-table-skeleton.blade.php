@@ -18,7 +18,7 @@
     {{ $attributes->merge(['class' => $wrapperClasses]) }}
     aria-busy="true"
     aria-live="polite"
-    aria-label="Memuat data"
+    aria-label="{{ __('components.table.loading') }}"
 >
     <div class="pointer-events-none min-w-full overflow-x-auto">
         <table class="min-w-full">

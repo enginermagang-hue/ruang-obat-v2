@@ -1,6 +1,6 @@
 @props(['groups' => []])
 
-<nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Navigasi utama">
+<nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="{{ __('nav.aria') }}">
     @foreach ($groups as $group)
         @if (($group['items'] ?? []) !== [])
             <div>
@@ -26,11 +26,11 @@
                             @else
                                 <span
                                     class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400"
-                                    title="Modul segera hadir"
+                                    title="{{ __('nav.coming_soon_title') }}"
                                 >
                                     <x-icon :name="$item['icon']" class="size-5 shrink-0 text-slate-300" />
                                     <span class="truncate">{{ $item['label'] }}</span>
-                                    <span class="ml-auto rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">Segera</span>
+                                    <span class="ml-auto rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">{{ __('nav.coming_soon') }}</span>
                                 </span>
                             @endif
                         </li>

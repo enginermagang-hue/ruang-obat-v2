@@ -25,19 +25,19 @@
 
     if ($quantity <= 0) {
         $tone = 'red';
-        $status = 'Habis';
+        $status = __('components.badge_stock.empty');
     } elseif ($isDead) {
         $tone = 'slate';
-        $status = 'Mati';
+        $status = __('components.badge_stock.dead');
     } elseif ($min > 0 && $quantity < $min) {
         $tone = 'amber';
-        $status = 'Menipis';
+        $status = __('components.badge_stock.low');
     } elseif ($min > 0 && $quantity > $min * 3) {
         $tone = 'sky';
-        $status = 'Overstock';
+        $status = __('components.badge_stock.overstock');
     } else {
         $tone = 'emerald';
-        $status = 'Aman';
+        $status = __('components.badge_stock.safe');
     }
 
     $tones = [
@@ -61,7 +61,7 @@
 @endphp
 
 <span
-    title="Stok {{ $qtyLabel }}{{ $min > 0 ? ' · minimum '.format_qty($min).($unit ? ' '.$unit : '') : '' }}"
+    title="{{ __('components.badge_stock.title', ['qty' => $qtyLabel]) }}{{ $min > 0 ? ' · '.__('components.badge_stock.minimum', ['qty' => format_qty($min).($unit ? ' '.$unit : '')]) : '' }}"
     {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset '.$tones[$tone]]) }}
 >
     <span class="size-1.5 rounded-full {{ $dots[$tone] }}" aria-hidden="true"></span>

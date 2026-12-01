@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PurchaseOrderItem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ReceiptRequest extends FormRequest
 {
@@ -61,5 +63,68 @@ class ReceiptRequest extends FormRequest
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
             'items.*.condition' => ['nullable', Rule::in(['good', 'damaged'])],
         ];
+    }
+
+    /**
+     * Menolak penerimaan yang melebihi sisa PO dan item PO milik dokumen lain.
+     * Guard otoritatif tetap di `ReceiptPoster` (row lock saat posting).
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $orderId = $this->input('purchase_order_id');
+
+            if ($orderId === null || $orderId === '') {
+                return;
+            }
+
+            $orderItems = PurchaseOrderItem::query()
+                ->where('purchase_order_id', (int) $orderId)
+                ->get(['id', 'qty_base', 'received_base'])
+                ->keyBy('id');
+
+            /** @var array<int, float> $requested */
+            $requested = [];
+            /** @var array<int, array<int, int|string>> $indexes */
+            $indexes = [];
+
+            foreach ((array) $this->input('items', []) as $index => $item) {
+                if (! is_array($item) || empty($item['po_item_id'])) {
+                    continue;
+                }
+
+                $poItemId = (int) $item['po_item_id'];
+
+                if (! $orderItems->has($poItemId)) {
+                    $validator->errors()->add(
+                        "items.{$index}.po_item_id",
+                        __('procurement.receipts.errors.po_item_mismatch'),
+                    );
+
+                    continue;
+                }
+
+                $requested[$poItemId] = ($requested[$poItemId] ?? 0) + (float) ($item['qty_base'] ?? 0);
+                $indexes[$poItemId][] = $index;
+            }
+
+            foreach ($requested as $poItemId => $quantity) {
+                $orderItem = $orderItems->get($poItemId);
+                $remaining = (float) $orderItem->qty_base - (float) $orderItem->received_base;
+
+                if ($quantity <= $remaining + 0.0001) {
+                    continue;
+                }
+
+                foreach ($indexes[$poItemId] as $index) {
+                    $validator->errors()->add(
+                        "items.{$index}.qty_base",
+                        __('procurement.receipts.errors.over_remaining', [
+                            'remaining' => format_qty(max(0, $remaining)),
+                        ]),
+                    );
+                }
+            }
+        });
     }
 }

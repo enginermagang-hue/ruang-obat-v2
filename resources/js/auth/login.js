@@ -3,6 +3,8 @@
  */
 import Alpine from 'alpinejs';
 
+import { trans } from '../components/i18n';
+
 Alpine.data('loginForm', () => ({
     form: {
         email: '',
@@ -50,18 +52,18 @@ Alpine.data('loginForm', () => ({
 
                     const unmapped = Object.keys(this.errors).some((field) => !['email', 'password'].includes(field));
                     this.message = unmapped
-                        ? payload.message ?? 'Data yang dikirim belum lengkap.'
+                        ? payload.message ?? trans('js.login.incomplete')
                         : '';
 
                     this.$nextTick(() => (this.errors.email ? this.$refs.email : this.$refs.password)?.focus());
                 } else if (status === 429) {
                     const retryAfter = Number(error.response.headers?.['retry-after'] ?? 60);
                     this.startCountdown(retryAfter > 0 ? retryAfter : 60);
-                    this.message = `Terlalu banyak percobaan masuk. Coba lagi dalam ${this.countdown} detik.`;
+                    this.message = trans('js.login.throttle', { seconds: this.countdown });
                 } else if (status === 419) {
-                    this.message = 'Sesi kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+                    this.message = trans('js.login.session_expired');
                 } else {
-                    this.message = payload.message ?? 'Tidak dapat masuk. Periksa koneksi lalu coba lagi.';
+                    this.message = payload.message ?? trans('js.login.connection');
                 }
             })
             .finally(() => {

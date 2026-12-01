@@ -29,18 +29,18 @@ menolak database yang sudah berisi transaksi.
 Window **24 bulan** berakhir di bulan lalu (bulan berjalan belum utuh), sehingga
 ANN punya 24 titik data dan LPLPO periode terakhir punya saldo awal.
 
-| Kelompok   | Volume | Keterangan                                                          |
-| :--------- | -----: | :------------------------------------------------------------------ |
-| PO         |      8 | IFK Dinas, kuartalan, obat dari Fornas                              |
-| Penerimaan |      9 | 8 diposting + 1 draft                                               |
-| Permintaan |     32 | PKM/Pustu ke induk langsung                                         |
-| SBBK       |     32 | IFK→PKM dan PKM→Pustu, FEFO                                         |
-| BAST       |     32 | 1 BAST sengaja kurang kirim → mutasi `SHORTAGE`                     |
-| Pemakaian  |    768 | 4 fasilitas × 8 obat × 24 bulan                                     |
-| Opname     |      1 | PKM-01, selisih negatif kecil                                       |
-| LPLPO      |      2 | PKM-01 disetujui, PKM-02 draft                                      |
-| RKO        |      2 | PKM-01 terkirim, PKM-02 draft                                       |
-| Edge case  |      4 | 1 lot kedaluwarsa (karantina + musnah), 1 near-ED, 1 retur, 1 draft |
+| Kelompok   | Volume | Keterangan                                                                          |
+| :--------- | -----: | :---------------------------------------------------------------------------------- |
+| PO         |      8 | IFK Dinas, kuartalan, obat dari Fornas                                              |
+| Penerimaan |     10 | 9 diposting + 1 draft; 1 item rusak masuk karantina                                 |
+| Permintaan |     32 | PKM/Pustu ke induk langsung                                                         |
+| SBBK       |     32 | IFK→PKM dan PKM→Pustu, FEFO                                                         |
+| BAST       |     32 | 1 BAST sengaja kurang kirim → mutasi `SHORTAGE`                                     |
+| Pemakaian  |    768 | 4 fasilitas × 8 obat × 24 bulan                                                     |
+| Opname     |      1 | PKM-01, selisih negatif kecil                                                       |
+| LPLPO      |      2 | PKM-01 disetujui, PKM-02 draft                                                      |
+| RKO        |      2 | PKM-01 terkirim, PKM-02 draft                                                       |
+| Edge case  |      5 | 1 lot kedaluwarsa (karantina + musnah), 1 near-ED, 1 retur, 1 draft, 1 terima rusak |
 
 ## Struktur
 

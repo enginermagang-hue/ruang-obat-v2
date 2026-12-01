@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $order === null ? 'Buat PO — Ruang Obat' : 'Ubah PO — Ruang Obat')
+@section('title', $order === null ? __('procurement.form.title_create') : __('procurement.form.title_edit'))
 
 @section('content')
     @php
@@ -25,11 +25,11 @@
         ])->values()->all();
 
         $itemColumns = [
-            ['key' => 'drug_id', 'label' => 'Obat', 'type' => 'select', 'options' => $drugOptions, 'placeholder' => 'Pilih obat…', 'col' => 'lg:col-span-4'],
-            ['key' => 'packaging_id', 'label' => 'Kemasan', 'type' => 'async-select', 'dependsOn' => 'drug_id', 'endpoint' => '/api/v1/drugs/:value/packagings', 'optionLabel' => 'unit_name', 'optionSuffix' => 'qty_in_base', 'placeholder' => 'Base unit (×1)', 'col' => 'lg:col-span-3'],
-            ['key' => 'qty_pack', 'label' => 'Qty', 'type' => 'number', 'min' => '0.0001', 'step' => '0.0001', 'default' => 1, 'col' => 'lg:col-span-2'],
-            ['key' => 'unit_price', 'label' => 'Harga satuan', 'type' => 'number', 'min' => '0', 'step' => '1', 'default' => 0, 'col' => 'lg:col-span-2'],
-            ['key' => 'subtotal', 'label' => 'Subtotal', 'type' => 'computed', 'product' => ['qty_pack', 'unit_price'], 'format' => 'money', 'total' => true, 'align' => 'right', 'col' => 'lg:col-span-1'],
+            ['key' => 'drug_id', 'label' => __('procurement.form.columns.drug'), 'type' => 'select', 'options' => $drugOptions, 'placeholder' => __('procurement.form.drug_placeholder'), 'col' => 'lg:col-span-4'],
+            ['key' => 'packaging_id', 'label' => __('procurement.form.columns.packaging'), 'type' => 'async-select', 'dependsOn' => 'drug_id', 'endpoint' => '/api/v1/drugs/:value/packagings', 'optionLabel' => 'unit_name', 'optionSuffix' => 'qty_in_base', 'placeholder' => __('procurement.form.packaging_placeholder'), 'col' => 'lg:col-span-3'],
+            ['key' => 'qty_pack', 'label' => __('procurement.form.columns.qty'), 'type' => 'number', 'min' => 1, 'step' => 1, 'default' => 1, 'col' => 'lg:col-span-2'],
+            ['key' => 'unit_price', 'label' => __('procurement.form.columns.unit_price'), 'type' => 'currency', 'min' => 0, 'col' => 'lg:col-span-2'],
+            ['key' => 'subtotal', 'label' => __('procurement.form.columns.subtotal'), 'type' => 'computed', 'product' => ['qty_pack', 'unit_price'], 'format' => 'money', 'total' => true, 'align' => 'right', 'col' => 'lg:col-span-1'],
         ];
 
         $itemRows = $order === null
@@ -79,29 +79,29 @@
     <div x-data="poForm(@js($config))" class="space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Pengadaan</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">{{ __('procurement.eyebrow') }}</p>
                 <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-                    {{ $order === null ? 'Buat purchase order' : 'Ubah '.$order->po_number }}
+                    {{ $order === null ? __('procurement.form.heading_create') : __('procurement.form.heading_edit', ['number' => $order->po_number]) }}
                 </h1>
-                <p class="mt-1 text-sm text-slate-500">Isi sumber dana, supplier, dan item. Komitmen pagu terbentuk saat PO disetujui.</p>
+                <p class="mt-1 text-sm text-slate-500">{{ __('procurement.form.description') }}</p>
             </div>
             <x-button size="sm" variant="secondary" :href="route('procurement.purchase-orders.index')">
                 <x-slot:icon><x-icon name="chevron-down" class="size-4 rotate-90" /></x-slot:icon>
-                Kembali
+                {{ __('procurement.form.back') }}
             </x-button>
         </div>
 
         <form x-on:submit.prevent="submit" class="space-y-6" novalidate>
             <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 px-5 py-4">
-                    <h2 class="text-sm font-semibold text-slate-900">Dokumen</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Nomor PO dibuat otomatis per fasilitas saat disimpan.</p>
+                    <h2 class="text-sm font-semibold text-slate-900">{{ __('procurement.form.document_title') }}</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ __('procurement.form.document_description') }}</p>
                 </div>
 
                 <div class="grid gap-4 p-5 sm:grid-cols-2">
                     <x-inputs.select
                         name="facility_id"
-                        label="Fasilitas"
+                        label="{{ __('procurement.fields.facility') }}"
                         x-ref="facilitySelect"
                         x-model="facilityId"
                         x-on:change="syncBudget()"
@@ -112,7 +112,7 @@
 
                     <x-inputs.select
                         name="fund_source_id"
-                        label="Sumber dana"
+                        label="{{ __('procurement.fields.fund_source') }}"
                         x-ref="fundSourceSelect"
                         x-model="fundSourceId"
                         x-on:change="syncBudget()"
@@ -123,7 +123,7 @@
 
                     <x-inputs.select
                         name="supplier_id"
-                        label="Supplier (PBF)"
+                        label="{{ __('procurement.form.supplier') }}"
                         x-ref="supplierSelect"
                         x-model="supplierId"
                         :selected="$order?->supplier_id"
@@ -134,14 +134,14 @@
                     <div class="grid gap-4 sm:grid-cols-2">
                         <x-inputs.text
                             name="external_sp_no"
-                            label="No. SP"
+                            label="{{ __('procurement.form.sp_no') }}"
                             placeholder="SP/2026/001"
                             x-model="externalSpNo"
                             :value="$order?->external_sp_no"
                         />
                         <x-inputs.text
                             name="dpa_ref"
-                            label="Ref. DPA"
+                            label="{{ __('procurement.form.dpa_ref') }}"
                             placeholder="DPA-SKPD/2026"
                             x-model="dpaRef"
                             :value="$order?->dpa_ref"
@@ -151,8 +151,8 @@
                     <div class="sm:col-span-2">
                         <x-inputs.textarea
                             name="notes"
-                            label="Catatan"
-                            placeholder="Catatan internal pengadaan…"
+                            label="{{ __('procurement.form.notes') }}"
+                            placeholder="{{ __('procurement.form.notes_placeholder') }}"
                             :rows="2"
                             x-model="notes"
                             :value="$order?->notes"
@@ -169,9 +169,9 @@
             </div>
 
             <x-line-items
-                title="Item PO"
-                description="Kemasan opsional; tanpa kemasan qty dihitung dalam base unit."
-                add-label="Tambah item"
+                title="{{ __('procurement.form.items_title') }}"
+                description="{{ __('procurement.form.items_description') }}"
+                add-label="{{ __('procurement.form.items_add') }}"
                 :columns="$itemColumns"
                 :initial="$itemRows"
                 error-prefix="items"
@@ -180,43 +180,43 @@
 
             <div class="grid gap-4 lg:grid-cols-2">
                 <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 class="text-sm font-semibold text-slate-900">Pagu {{ $year }}</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Pilih fasilitas dan sumber dana untuk melihat sisa pagu.</p>
+                    <h2 class="text-sm font-semibold text-slate-900">{{ __('procurement.form.budget_title', ['year' => $year]) }}</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ __('procurement.form.budget_description') }}</p>
 
                     <div x-show="budgetLoading" class="mt-4 h-16 animate-pulse rounded-lg bg-slate-100" aria-hidden="true"></div>
 
                     <p x-show="!budgetLoading && budget === null" x-cloak class="mt-4 rounded-lg border border-dashed border-slate-200 px-3 py-3 text-xs text-slate-500">
-                        Pagu belum tersedia untuk kombinasi ini. PO tetap bisa disimpan sebagai draft, tetapi approval akan ditolak.
+                        {{ __('procurement.form.budget_unavailable') }}
                     </p>
 
                     <dl x-show="!budgetLoading && budget !== null" x-cloak class="mt-4 space-y-2 text-sm">
                         <div class="flex items-center justify-between">
-                            <dt class="text-slate-500">Pagu</dt>
+                            <dt class="text-slate-500">{{ __('procurement.form.budget_pagu') }}</dt>
                             <dd class="font-medium text-slate-800" x-text="formatMoney(budget?.pagu)"></dd>
                         </div>
                         <div class="flex items-center justify-between">
-                            <dt class="text-slate-500">Komitmen</dt>
+                            <dt class="text-slate-500">{{ __('procurement.form.budget_committed') }}</dt>
                             <dd class="font-medium text-slate-800" x-text="formatMoney(budget?.committed)"></dd>
                         </div>
                         <div class="flex items-center justify-between border-t border-slate-100 pt-2">
-                            <dt class="text-slate-500">Sisa pagu</dt>
+                            <dt class="text-slate-500">{{ __('procurement.form.budget_remaining') }}</dt>
                             <dd class="font-semibold" :class="overBudget ? 'text-red-600' : 'text-emerald-700'" x-text="formatMoney(budgetRemaining)"></dd>
                         </div>
                     </dl>
                 </div>
 
                 <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 class="text-sm font-semibold text-slate-900">Ringkasan</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Total nilai PO sebelum komitmen pagu.</p>
+                    <h2 class="text-sm font-semibold text-slate-900">{{ __('procurement.form.summary_title') }}</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ __('procurement.form.summary_description') }}</p>
 
                     <div class="mt-4 flex items-end justify-between">
-                        <span class="text-xs text-slate-500">Total PO</span>
+                        <span class="text-xs text-slate-500">{{ __('procurement.form.summary_total') }}</span>
                         <span class="text-2xl font-semibold tracking-tight" :class="overBudget ? 'text-red-600' : 'text-slate-900'" x-text="formatMoney(total)"></span>
                     </div>
 
                     <p x-show="overBudget" x-cloak class="mt-3 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
                         <x-icon name="alert" class="mt-0.5 size-4 shrink-0 text-red-500" />
-                        Total melebihi sisa pagu. Approval akan ditolak hingga pagu cukup.
+                        {{ __('procurement.form.over_budget') }}
                     </p>
                 </div>
             </div>
@@ -228,16 +228,16 @@
 
             <div class="flex flex-wrap items-center justify-end gap-2">
                 <x-button variant="secondary" :href="route('procurement.purchase-orders.index')">
-                    Batal
+                    {{ __('common.actions.cancel') }}
                 </x-button>
 
                 <x-button
                     type="submit"
                     loading-bind="loading"
-                    loading-text="Menyimpan…"
+                    loading-text="{{ __('procurement.form.saving') }}"
                     x-bind:disabled="!canSubmit"
                 >
-                    {{ $order === null ? 'Simpan PO' : 'Simpan perubahan' }}
+                    {{ $order === null ? __('procurement.form.save_create') : __('procurement.form.save_edit') }}
                 </x-button>
             </div>
         </form>
