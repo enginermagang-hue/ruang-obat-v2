@@ -235,3 +235,23 @@ it('separates draft deletion from verification by maker', function () {
         ->and($pustu->can('delete', $request))->toBeTrue()
         ->and($apoteker->can('delete', $request))->toBeFalse();
 });
+
+it('grants incoming request approval to the warehouse chief and puskesmas pharmacist', function () {
+    expect(userByEmail('kepala.gudang@ruang-obat.test')->hasPermissionTo('stock_request.approve'))->toBeTrue()
+        ->and(userByEmail('apoteker.pkm@ruang-obat.test')->hasPermissionTo('stock_request.approve'))->toBeTrue()
+        ->and(userByEmail('petugas.gudang@ruang-obat.test')->hasPermissionTo('stock_request.approve'))->toBeFalse()
+        ->and(userByEmail('operator.pustu@ruang-obat.test')->hasPermissionTo('stock_request.approve'))->toBeFalse();
+});
+
+it('grants void to supervisors and draft deletion to opname makers', function () {
+    expect(userByEmail('kepala.gudang@ruang-obat.test')->hasPermissionTo('usage.void'))->toBeTrue()
+        ->and(userByEmail('apoteker.pkm@ruang-obat.test')->hasPermissionTo('usage.void'))->toBeTrue()
+        ->and(userByEmail('operator.pustu@ruang-obat.test')->hasPermissionTo('usage.void'))->toBeFalse()
+        ->and(userByEmail('operator.pustu@ruang-obat.test')->hasPermissionTo('opname.delete'))->toBeTrue()
+        ->and(userByEmail('admin@ruang-obat.test')->hasPermissionTo('opname.delete'))->toBeFalse();
+});
+
+it('grants forecast read to the pustu according to the matrix', function () {
+    expect(userByEmail('operator.pustu@ruang-obat.test')->hasPermissionTo('forecast.read'))->toBeTrue()
+        ->and(userByEmail('operator.pustu@ruang-obat.test')->hasPermissionTo('forecast.train'))->toBeFalse();
+});

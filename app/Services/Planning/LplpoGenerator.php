@@ -28,8 +28,10 @@ final class LplpoGenerator
     {
         $facility = Facility::query()->findOrFail($data['facility_id']);
         $period = Carbon::parse($data['period_month'].'-01')->startOfMonth();
-        $end = $period->copy()->addMonth();
         $type = $data['period_type'] ?? 'MONTHLY';
+        $end = $type === 'QUARTERLY'
+            ? $period->copy()->addMonths(3)
+            : $period->copy()->addMonth();
 
         $exists = LplpoReport::query()
             ->where('facility_id', $facility->getKey())
@@ -129,6 +131,7 @@ final class LplpoGenerator
         $usage = DB::table('usages')
             ->selectRaw('drug_id, SUM(qty_base) as total')
             ->where('facility_id', $facilityId)
+            ->whereNull('voided_at')
             ->whereDate('used_at', '>=', $start->toDateString())
             ->whereDate('used_at', '<', $end->toDateString())
             ->groupBy('drug_id')

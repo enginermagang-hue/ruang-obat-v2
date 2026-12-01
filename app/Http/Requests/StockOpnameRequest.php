@@ -23,8 +23,8 @@ class StockOpnameRequest extends FormRequest
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.stock_lot_id' => ['required', 'integer', Rule::exists('stock_lots', 'id')],
             'lines.*.physical_qty_base' => ['required', 'numeric', 'min:0'],
-            'lines.*.reason' => ['required', 'string', 'max:500'],
-            'lines.*.photo_path' => ['nullable', 'string', 'max:255'],
+            'lines.*.reason' => ['nullable', 'string', 'max:500'],
+            'lines.*.photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ];
     }
 }

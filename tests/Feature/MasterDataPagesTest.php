@@ -29,14 +29,33 @@ it('hides management forms from read-only roles', function () {
         ->get('/obat')
         ->assertOk()
         ->assertSee('Katalog obat')
-        ->assertDontSee('Tambah obat');
+        ->assertDontSee('Tambah obat')
+        ->assertDontSee('\u0022action\u0022:\u0022delete\u0022', false);
 
     $this->actingAs(masterPageUser('kepala.gudang@ruang-obat.test'))
         ->get('/sumber-dana')
         ->assertOk()
         ->assertSee('Pagu anggaran')
         ->assertDontSee('Tambah sumber dana')
-        ->assertDontSee('Tambah pagu');
+        ->assertDontSee('Tambah pagu')
+        ->assertDontSee('\u0022action\u0022:\u0022delete\u0022', false);
+});
+
+it('offers delete actions and the reusable confirm dialog to the dinas admin', function () {
+    $this->actingAs(masterPageUser('admin@ruang-obat.test'));
+
+    foreach (['/obat', '/supplier', '/sumber-dana', '/fasilitas'] as $page) {
+        $this->get($page)
+            ->assertOk()
+            ->assertSee('\u0022action\u0022:\u0022delete\u0022', false)
+            ->assertSee('\u0022label\u0022:\u0022Hapus\u0022', false);
+    }
+
+    $this->get('/obat')
+        ->assertOk()
+        ->assertSee('id="confirm-dialog"', false)
+        ->assertSee('role="dialog"', false)
+        ->assertSee('Konfirmasi tindakan');
 });
 
 it('blocks pages for roles without the module permission', function () {

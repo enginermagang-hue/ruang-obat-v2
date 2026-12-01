@@ -56,10 +56,10 @@
 
                 <div class="grid grid-cols-2 gap-3 pr-8 lg:grid-cols-12">
                     <template x-for="column in columns" :key="column.key">
-                        <div :class="column.col ?? 'lg:col-span-3'">
+                        <div :class="column.col ?? 'lg:col-span-3'" x-show="isVisible(column, row)">
                             <label class="{{ $labelClass }}" x-bind:for="fieldId(column, row)" x-text="column.label"></label>
 
-                            <template x-if="column.type === 'select' || column.type === 'async-select'">
+                            <template x-if="column.type === 'select' || column.type === 'async-select' || column.type === 'lot'">
                                 <select
                                     x-bind:id="fieldId(column, row)"
                                     x-model="row[column.key]"
@@ -172,6 +172,17 @@
                                     :class="column.align === 'right' ? 'justify-end' : ''"
                                     x-text="display(column, row)"
                                 ></p>
+                            </template>
+
+                            <template x-if="column.type === 'photo'">
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png"
+                                    x-bind:id="fieldId(column, row)"
+                                    x-on:change="setFile(row, column, $event)"
+                                    :class="hasError(column, index) ? 'border-red-400' : 'border-slate-300'"
+                                    class="block w-full cursor-pointer rounded-lg border bg-white text-xs text-slate-500 file:mr-2 file:border-0 file:bg-slate-100 file:px-2 file:py-1.5 file:text-[11px] file:font-medium file:text-slate-700 hover:file:bg-slate-200"
+                                >
                             </template>
 
                             <p

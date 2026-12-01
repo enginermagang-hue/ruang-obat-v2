@@ -116,6 +116,7 @@ class StockLotController extends ApiController
             'expired_date' => Carbon::parse($lot->expired_date)->toDateString(),
             'state' => $lot->state,
             'qty_on_hand_base' => $qty,
+            'fund_source_id' => (int) $lot->fund_source_id,
             'unit_cost' => $unitCost,
             'stock_value' => $unitCost === null ? null : round($qty * $unitCost, 2),
             'last_movement_at' => $lot->last_movement_at === null

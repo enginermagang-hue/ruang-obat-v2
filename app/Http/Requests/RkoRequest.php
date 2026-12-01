@@ -24,7 +24,7 @@ class RkoRequest extends FormRequest
             'lead_time_months' => ['nullable', 'numeric', 'min:0', 'max:12'],
             'distribution_interval_months' => ['nullable', 'numeric', 'min:1', 'max:3'],
             'lines' => ['nullable', 'array'],
-            'lines.*.drug_id' => ['required_with:lines', 'integer', Rule::exists('drugs', 'id')],
+            'lines.*.drug_id' => ['required_with:lines', 'integer', 'distinct', Rule::exists('drugs', 'id')],
             'lines.*.avg_usage_12m' => ['nullable', 'numeric', 'min:0'],
             'lines.*.stock_end_base' => ['nullable', 'numeric', 'min:0'],
             'lines.*.need_base' => ['nullable', 'numeric', 'min:0'],

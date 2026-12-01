@@ -26,8 +26,8 @@
                     'items' => [
                         ['label' => __('nav.items.dashboard'), 'icon' => 'home', 'route' => 'dashboard', 'roles' => null],
                         ['label' => __('nav.items.stock'), 'icon' => 'archive', 'route' => 'stock.index', 'roles' => null],
-                        ['label' => __('nav.items.usage'), 'icon' => 'pill', 'route' => null, 'roles' => ['operator_pustu', 'operator_pkm', 'apoteker_pj']],
-                        ['label' => __('nav.items.opname'), 'icon' => 'clipboard', 'route' => null, 'roles' => ['operator_pustu', 'operator_pkm', 'apoteker_pj']],
+                        ['label' => __('nav.items.usage'), 'icon' => 'pill', 'route' => 'inventory.usages.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
+                        ['label' => __('nav.items.opname'), 'icon' => 'clipboard', 'route' => 'inventory.opnames.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
                     ],
                 ],
                 [
@@ -42,18 +42,18 @@
                 [
                     'label' => __('nav.groups.distribution'),
                     'items' => [
-                        ['label' => __('nav.items.requests'), 'icon' => 'document', 'route' => null, 'roles' => null],
-                        ['label' => __('nav.items.sbbk'), 'icon' => 'truck', 'route' => null, 'roles' => null],
-                        ['label' => __('nav.items.bast'), 'icon' => 'clipboard', 'route' => null, 'roles' => null],
-                        ['label' => __('nav.items.in_transit'), 'icon' => 'clock', 'route' => null, 'roles' => null],
+                        ['label' => __('nav.items.requests'), 'icon' => 'document', 'route' => 'distribution.requests.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
+                        ['label' => __('nav.items.sbbk'), 'icon' => 'truck', 'route' => 'distribution.sbbk.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj']],
+                        ['label' => __('nav.items.bast'), 'icon' => 'clipboard', 'route' => 'distribution.bast.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj', 'operator_pustu']],
+                        ['label' => __('nav.items.in_transit'), 'icon' => 'clock', 'route' => 'distribution.sbbk.in-transit', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj']],
                     ],
                 ],
                 [
                     'label' => __('nav.groups.planning'),
                     'items' => [
-                        ['label' => __('nav.items.lplpo'), 'icon' => 'chart', 'route' => null, 'roles' => null],
-                        ['label' => __('nav.items.rko'), 'icon' => 'chart', 'route' => null, 'roles' => null],
-                        ['label' => __('nav.items.forecast'), 'icon' => 'beaker', 'route' => null, 'roles' => ['admin_dinas', 'apoteker_pj']],
+                        ['label' => __('nav.items.lplpo'), 'icon' => 'chart', 'route' => 'planning.lplpo.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
+                        ['label' => __('nav.items.rko'), 'icon' => 'chart', 'route' => 'planning.rko.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj', 'operator_pkm']],
+                        ['label' => __('nav.items.forecast'), 'icon' => 'beaker', 'route' => 'planning.forecast.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
                     ],
                 ],
                 [
@@ -66,8 +66,8 @@
                 [
                     'label' => __('nav.groups.administration'),
                     'items' => [
-                        ['label' => __('nav.items.users'), 'icon' => 'users', 'route' => null, 'roles' => ['admin_dinas']],
-                        ['label' => __('nav.items.audit'), 'icon' => 'shield', 'route' => null, 'roles' => ['admin_dinas', 'kepala_gudang']],
+                        ['label' => __('nav.items.users'), 'icon' => 'users', 'route' => 'administration.users.index', 'roles' => ['admin_dinas']],
+                        ['label' => __('nav.items.audit'), 'icon' => 'shield', 'route' => 'administration.audit.index', 'roles' => ['admin_dinas', 'kepala_gudang']],
                     ],
                 ],
             ];
@@ -76,7 +76,10 @@
                 ->map(function (array $group) use ($user): array {
                     $group['items'] = collect($group['items'])
                         ->filter(fn (array $item): bool => $item['roles'] === null || ($user !== null && $user->hasAnyRole($item['roles'])))
-                        ->map(fn (array $item): array => $item + ['active' => $item['route'] !== null && request()->routeIs($item['route'])])
+                        ->map(fn (array $item): array => $item + ['active' => $item['route'] !== null && (
+                            request()->routeIs($item['route'])
+                            || request()->routeIs(preg_replace('/\.index$/', '.*', $item['route']))
+                        )])
                         ->values()
                         ->all();
 
@@ -289,6 +292,9 @@
 
         <script type="application/json" id="enum-labels">@json(__('enums'))</script>
         <script type="application/json" id="js-labels">@json(['js' => __('js')])</script>
+
+        {{-- Dialog konfirmasi reusable (dipakai data-table dan aksi destruktif lain). --}}
+        <x-confirm-dialog />
 
         {{-- Toast host global (dipicu event `toast` dari form-async / halaman). --}}
         <div

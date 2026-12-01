@@ -49,6 +49,8 @@ Catatan per lapisan:
 - API: versioned `/api/v1`, pagination `?page&per_page&sort&q`, error envelope `{message, errors}`,
   rate-limit + audit `who/when/IP/doc-ref/before-after` (retensi 5 thn).
 - Ekspor: PDF kop + QR + tanda tangan (dompdf/snappy) + XLSX mentah (maatwebsite/excel) untuk BPK.
+  Implementasi: `DocumentExportData` menyusun kolom/format per dokumen, PDF memakai template
+  `pdf.document` (landscape, QR dari `bacon/bacon-qr-code`), XLSX memakai `ArraySheetExport`.
 
 ### 2.1 Prediksi ANN Backprop — Laravel Murni (FR-08, acuan `journals/`)
 
@@ -85,7 +87,23 @@ Keputusan: **Laravel murni, tanpa package ML tambahan untuk v1.** Alasan: model 
 - Larangan v1: tidak ada package `php-ai/php-ml` (archived), tidak ada microservice Python, tidak
   ada dashboard tren penyakit.
 
-## 3. Frontend — Tanpa HTMX, Tanpa DataTable
+### 2.2 Penyimpanan Lampiran Dokumen
+
+- **Disk privat:** `AttachmentStore` (`app/Services/Storage/AttachmentStore.php`) menyimpan berkas
+  di disk `local` (`storage/app/private`), bukan disk publik. Path relatif disimpan di kolom dokumen
+  (mis. `bast.signed_file_path`) dan hanya bisa diunduh lewat endpoint API yang melewati Policy.
+- **Unggah:** validasi `file|mimes:pdf,jpg,jpeg,png|max:5120` (5 MB). Berkas yatim dihapus bila
+  pembuatan dokumen gagal di tengah transaksi.
+- **Unduh:** `GET /api/v1/bast/{bast}/signed-file` — Policy `view` BAST berlaku (pengirim &
+  penerima), nama berkas disanitasi (`/` dan `\` → `-`).
+- **Dipakai:** BAST bertanda tangan (FR-16) dan foto bukti opname (FR-22). Foto opname diunggah per
+  baris (`lines.*.photo`) saat draft dibuat/diubah dan diunduh lewat
+  `GET /api/v1/stock-opnames/{stock_opname}/lines/{line}/photo`. Foto lama dipertahankan bila baris
+  lot yang sama tidak diunggah ulang; foto tak terpakai dihapus saat draft diubah/dihapus.
+- Modul lain (SBBK/BA retur/BA pemusnahan) memakai helper yang sama saat ekspor/lampiran
+  ditambahkan.
+
+## 3. Frontend - Tanpa HTMX, Tanpa DataTable
 
 ### 3.1 Tailwind v4 + PrelineUI v5 (terkonfirmasi kompatibel)
 
@@ -116,13 +134,15 @@ Keputusan: **Laravel murni, tanpa package ML tambahan untuk v1.** Alasan: model 
       `GET /api/v1/stocks?fasilitas=X&sumber=DAK&q=paracetamol&sort=ed_asc&page=1&per_page=20`.
     - `mode=simple` (<50 baris, master kecil: sumber dana, satuan, kategori): fetch-all sekali via
       Axios, tetap tanpa reload. Tambah/edit via modal `form-async` → sukses → `unshift/patch` array
-      Alpine + toast + tutup modal. Hapus via `confirm-approve` → `splice`.
+      Alpine + toast + tutup modal. Hapus via `confirm-dialog` → `splice`.
 - Aturan tanpa reload (mengikat): **tidak ada reload halaman untuk CRUD tabel apapun** — server
   maupun simple semua via Axios + update state Alpine.
 - Skeleton (mengikat): `loading=true` → server 5–8 baris (default 8 desktop, 5 mobile), simple 3
   baris mini/opsional. `animate-pulse` ikut lebar `columns` agar tidak layout-shift. Non-interaktif
   (`aria-busy=true`, `pointer-events-none`), bedakan dari `empty` dan `error+retry`. Tanpa
-  dependency baru.
+  dependency baru. Prop `default-direction` (default `asc`) dipakai daftar audit yang terbaru di
+  atas. Renderer format: `text`, `mono`, `date`, `datetime`, `qty`, `percent`, `currency`,
+  `boolean`, `enum`, `badge_ed`, `badge_stock`, `actions`.
 - Larangan: tidak ada search/sort client-side untuk dataset > 100 baris; tidak ada jQuery; tidak ada
   spinner fullscreen untuk tabel (pakai skeleton inline).
 
@@ -149,9 +169,14 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
 **#2 `data-table`**
 
 - **File:** `components/data-table.blade.php`
-- **Props:** `endpoint, columns, filters, per-page, mode`
+- **Props:** `endpoint, columns, filters, per-page, mode, row-label, confirm-id`
 - **Dipakai:** Semua tabel §3.3
-- **Aturan:** `server` vs `simple`; tanpa reload
+- **Aturan:** `server` vs `simple`; tanpa reload; aksi `delete` membuka `confirm-dialog` (#19) lalu
+  `DELETE {endpoint}/{id}`, reload (server) atau `splice` (simple)
+- **Filter:** setiap filter memakai `x-inputs.select` (Preline Advanced Select, `hasSearch` otomatis
+  bila opsi ≥10). Bila filter ≥3, semuanya dipindah ke panel "Filter" berbadge + reset; panel
+  ditutup oleh klik di luar (mengabaikan menu select yang di-portal) atau Escape. Filter fasilitas
+  memakai remote search (`apiUrl` + `apiFieldsMap`) agar jumlah fasilitas besar tetap ringan.
 
 **#3 `data-table-skeleton`**
 
@@ -210,9 +235,11 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
 **#10 `lplpo-sheet`**
 
 - **File:** `components/lplpo-sheet.blade.php`
-- **Props:** `gudang, sub-units[]`
+- **Props:** `gudang, sub-units[], lines, showGranted, grantedEditable`
 - **Dipakai:** FR-18/19
-- **Aturan:** Gudang + sum(eksternal); excl. In-Transit
+- **Aturan:** Gudang + sum(eksternal); excl. In-Transit. Saat approver, kolom **Pemberian** menjadi
+  input (`data-granted`, `data-line-id`); setelah approve ditampilkan read-only. Total pemberian
+  ikut footer.
 
 **#11 `receive-check`**
 
@@ -260,15 +287,21 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
 
 - **File:** `components/line-items.blade.php` + `line-items.js`
 - **Props:** `title, columns, initial, error-prefix, min-rows`
-- **Dipakai:** PO/Penerimaan/RKO
-- **Aturan:** Baris dinamis; `select`/`async-select` memakai Preline lewat `x-preline` (opsi berubah
-  per baris: `dependsOn` + endpoint `:value`), `number` memakai `x-inputs.number` (Preline Input
+- **Dipakai:** PO/Penerimaan/RKO/permintaan/SBBK
+- **Aturan:** Baris dinamis; `select`/`async-select`/`lot` memakai Preline lewat `x-preline` (opsi
+  berubah per baris: `dependsOn` + endpoint `:value`), `lot` mengambil batch dari
+  `/api/v1/stock-lots` memakai konteks `setContext({facility_id, fund_source_id})`, opsi kosong =
+  FEFO otomatis, `sync` menyalin `expired_date`/`unit_cost`, dan `showWhen` menampilkan kolom alasan
+  override hanya saat batch eksplisit dipilih; `number` memakai `x-inputs.number` (Preline Input
   Number, integer, `variant="horizontal"` default + `size="md"` + `full-width` agar sejajar kontrol
   lain), `currency` memakai `x-inputs.rupiah` (integer, pemisah ribuan),
-  `text`/`date`/`month`/`computed` tetap native; `month` untuk ED `YYYY-MM`; `sync` + `syncDefaults`
-  menyalin atribut opsi terpilih ke kolom baris lain (mis. `qty_in_base` kemasan untuk qty base
-  computed); `setRows()` mengganti seluruh baris untuk prefill dokumen; error server dipetakan lewat
-  `formErrors` (`x-effect` dari scope induk) + `errorId` untuk `aria-describedby`; total otomatis
+  `text`/`date`/`month`/`computed` tetap native; `month` untuk ED `YYYY-MM`; `computed` mendukung
+  `product` (perkalian) dan `difference` (selisih dua kolom) dengan format
+  `qty`/`signed_qty`/`money`; kolom `photo` menerima berkas per baris lewat `setFile()` (dipakai
+  foto bukti opname); `sync` + `syncDefaults` menyalin atribut opsi terpilih ke kolom baris lain
+  (mis. `qty_in_base` kemasan untuk qty base computed, `system_qty_base` untuk opname); `setRows()`
+  mengganti seluruh baris untuk prefill dokumen; error server dipetakan lewat `formErrors`
+  (`x-effect` dari scope induk) + `errorId` untuk `aria-describedby`; total otomatis
 
 **#18 `preline-bind` (`x-preline`)**
 
@@ -290,6 +323,16 @@ sehingga opsi tidak dirender lewat `x-for` di dalam `<select>`; config bersama d
 `preline_select_config()`. Input angka dinamis memakai `x-inputs.number` dengan mode
 `{ config, value, set }` (integer); input rupiah memakai `x-inputs.rupiah` / `x-modelable`.
 
+**#19 `confirm-dialog`**
+
+- **File:** `components/confirm-dialog.blade.php` + `resources/js/components/confirm-dialog.js`
+- **Props:** `id, title, confirm-label, cancel-label`
+- **Dipakai:** Aksi destruktif tabel master (`data-table`), siap dipakai hapus draft PO/penerimaan
+- **Aturan:** Preline overlay global di `layouts/app`; pemanggil mengirim
+  `ask({ title, message, confirmLabel, task })` lewat `window.Alpine.$data(el)`; dialog mengelola
+  fokus, spinner, dan error (422/403 tampil inline + toast); tidak melakukan HTTP sendiri; teks
+  tombol dari `components.confirm_dialog` + `js.confirm`
+
 ## 4. Struktur Repo yang Disarankan
 
 ```
@@ -302,7 +345,7 @@ resources/views/
   layouts/{app,guest}.blade.php
   components/{data-table,data-table-skeleton,form-async,feedback}.blade.php
   components/{badge-ed,badge-stock,doc-header,stock-picker-fefo,lplpo-sheet}.blade.php
-  components/{receive-check,opname-form,pagu-meter,forecast-card,confirm-approve}.blade.php
+  components/{receive-check,opname-form,pagu-meter,forecast-card,confirm-approve,confirm-dialog}.blade.php
   components/inputs/*.blade.php
   pages/{dinas,rs,puskesmas,pustu}/...
   pages/dashboard/forecast.blade.php  # grafik konvergensi + regresi + prediksi vs aktual (rujuk GUI jurnal)

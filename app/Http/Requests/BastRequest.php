@@ -20,7 +20,7 @@ class BastRequest extends FormRequest
         return [
             'distribution_id' => ['required', 'integer', Rule::exists('distributions', 'id')],
             'received_at' => ['nullable', 'date'],
-            'signed_file_path' => ['nullable', 'string', 'max:255'],
+            'signed_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.distribution_item_id' => ['required', 'integer', Rule::exists('distribution_items', 'id')],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\FacilityScope;
 use App\Http\Requests\StockRequestRequest;
 use App\Models\Facility;
 use App\Models\FundSource;
@@ -10,7 +11,6 @@ use App\Models\StockRequestItem;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
 use App\Support\FacilityAccess;
-use App\Support\FacilityQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,8 +25,22 @@ class StockRequestController extends ApiController
     {
         $this->authorize('viewAny', StockRequest::class);
 
-        $query = FacilityQuery::apply(StockRequest::query()->with(['facility', 'parentFacility', 'fundSource']), $request->user())
+        $access = new FacilityAccess($request->user());
+        $visible = $access->visibleFacilityIds();
+
+        $query = StockRequest::query()
+            ->with(['facility', 'parentFacility', 'fundSource'])
+            ->withCount('items')
+            ->when($access->scope() !== FacilityScope::ALL, function ($q) use ($visible): void {
+                // Pemohon melihat permintaan miliknya; penyetuju (fasilitas induk)
+                // harus tetap melihat permintaan yang ditujukan kepadanya.
+                $q->where(function ($inner) use ($visible): void {
+                    $inner->whereIn('facility_id', $visible)
+                        ->orWhereIn('parent_facility_id', $visible);
+                });
+            })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('request_type'), fn ($q) => $q->where('request_type', $request->string('request_type')))
             ->when($request->filled('q'), fn ($q) => $q->where('request_number', 'like', '%'.$request->string('q').'%'));
 
         $this->applySort($query, $request, ['id', 'request_number', 'period', 'status'], 'id');
@@ -191,10 +205,18 @@ class StockRequestController extends ApiController
             'Tidak berwenang menyetujui permintaan fasilitas ini.'
         );
 
-        $stockRequest->forceFill([
-            'status' => 'approved',
-            'approved_by' => request()->user()->getKey(),
-        ])->save();
+        DB::transaction(function () use ($stockRequest): void {
+            $stockRequest->forceFill([
+                'status' => 'approved',
+                'approved_by' => request()->user()->getKey(),
+            ])->save();
+
+            // Persetujuan penuh: jumlah disetujui mengikuti jumlah diminta.
+            // Partial approval belum didukung (lihat ROADMAP Gelombang 10f).
+            $stockRequest->items()->update([
+                'qty_approved_base' => DB::raw('qty_requested_base'),
+            ]);
+        });
 
         AuditLogger::write('DISTRIBUTION', 'stock_request.approved', $stockRequest, null, ['status' => 'approved'], $stockRequest->request_number);
 

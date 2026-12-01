@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use RuntimeException;
 
 class StockLedger extends Model
 {
@@ -15,6 +16,21 @@ class StockLedger extends Model
      * @var array<int, string>
      */
     protected $guarded = ['id'];
+
+    /**
+     * Pagar aplikasi append-only (pelengkap trigger MySQL): model menolak
+     * update/delete walau driver SQLite tidak punya trigger.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new RuntimeException(__('stock.ledger.immutable_update'));
+        });
+
+        static::deleting(function (): void {
+            throw new RuntimeException(__('stock.ledger.immutable_delete'));
+        });
+    }
 
     /**
      * @return array<string, string>

@@ -86,4 +86,60 @@ final class UsageRecorder
             return $usage->refresh();
         });
     }
+
+    /**
+     * Void pemakaian (FR-21/BR-07): saldo dikembalikan ke lot asal lewat ledger
+     * append-only `USAGE_VOID`, dokumen asli tetap tersimpan untuk audit.
+     */
+    public function void(User $actor, Usage $usage, string $reason, ?Carbon $at = null): Usage
+    {
+        $at ??= now();
+
+        return DB::transaction(function () use ($actor, $usage, $reason, $at): Usage {
+            /** @var Usage $lockedUsage */
+            $lockedUsage = Usage::query()->whereKey($usage->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUsage->voided_at !== null) {
+                abort(422, __('stock.usage.already_voided'));
+            }
+
+            /** @var StockLot $lot */
+            $lot = StockLot::query()->whereKey($lockedUsage->stock_lot_id)->lockForUpdate()->firstOrFail();
+
+            $qty = (float) $lockedUsage->qty_base;
+            $newBalance = (float) $lot->qty_on_hand_base + $qty;
+
+            StockLedger::query()->create([
+                'facility_id' => $lockedUsage->facility_id,
+                'stock_lot_id' => $lot->getKey(),
+                'drug_id' => $lockedUsage->drug_id,
+                'batch_no' => $lot->batch_no,
+                'expired_date' => $lot->expired_date,
+                'fund_source_id' => $lockedUsage->fund_source_id,
+                'doc_type' => 'USAGE_VOID',
+                'doc_id' => $lockedUsage->getKey(),
+                'doc_number' => 'USG-'.str_pad((string) $lockedUsage->getKey(), 6, '0', STR_PAD_LEFT).'-VOID',
+                'qty_in_base' => $qty,
+                'qty_out_base' => 0,
+                'balance_after_base' => $newBalance,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => $at,
+            ]);
+
+            StockLot::query()->whereKey($lot->getKey())->update([
+                'qty_on_hand_base' => $newBalance,
+                'last_movement_at' => $at,
+                'updated_at' => $at,
+            ]);
+
+            $lockedUsage->forceFill([
+                'voided_at' => $at,
+                'voided_by' => $actor->getKey(),
+                'void_reason' => $reason,
+            ])->save();
+
+            return $lockedUsage->refresh();
+        });
+    }
 }

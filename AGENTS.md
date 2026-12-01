@@ -124,8 +124,35 @@ Perintah Laravel (Laravel 13, PHP 8.4):
   `ReceiptPoster`), `po_item_id` wajib milik PO yang sama, item `condition=damaged` diposting ke lot
   `QUARANTINE` + label `QRN` (BR-08). `line-items` menambah tipe kolom `month` (ED `YYYY-MM`) dan
   properti `sync` (faktor kemasan `qty_in_base` → qty base computed).
-- Belum: halaman permintaan/distribusi/BAST, pemakaian/opname, LPLPO, RKO, forecast, pengguna/audit
-  trail, ekspor PDF/XLSX, uji konkurensi/NFR.
+- Gelombang 10f (selesai): halaman permintaan (`/permintaan`, buat/ubah, detail with
+  ajukan/setujui/tolak/hapus), SBBK (`/distribusi`, buat, in-transit, detail), dan BAST (`/bast`,
+  buat, detail). `line-items` mendapat kolom `lot` (FEFO otomatis + override batch wajib alasan,
+  `setContext` fasilitas/sumber dana, `showWhen`), navigasi distribusi aktif, scoping permintaan
+  menyertakan `parent_facility_id`, `kepala_gudang` dapat menyetujui permintaan masuk, approve
+  mengisi `qty_approved_base`, daftar SBBK membawa `in_transit_days`, dan policy BAST berlaku untuk
+  pengirim & penerima. Lampiran BAST bertanda tangan disimpan privat lewat `AttachmentStore`
+  (`storage/app/private`), diunggah multipart, dan diunduh lewat
+  `GET /api/v1/bast/{bast}/signed-file`.
+- Gelombang 10g (selesai): halaman pemakaian (`/pemakaian`, batch `POST /api/v1/usages/batch`
+  atomik) dan opname (`/opname`, form baris dinamis, detail readonly, foto bukti). Draft opname bisa
+  diubah/dihapus pembuat (`PUT`/`DELETE`, snapshot sistem dihitung ulang); opname final dikoreksi
+  lewat opname baru. Pemakaian immutable: koreksi lewat `POST /api/v1/usages/{usage}/void` (alasan
+  wajib, permission `usage.void`, ledger `USAGE_VOID`, saldo kembali ke lot asal) dan pemakaian void
+  dikecualikan dari LPLPO/RKO/forecast. IFK hanya boleh mencatat pemakaian rusak/ED/susut, daftar
+  pemakaian dibatasi `R (Own)`, dan `line-items` mendapat kolom `photo` serta `computed difference`.
+- Gelombang 10h (selesai): halaman LPLPO (`/lplpo`, sheet + sub-unit, approval pemberian, triwulan),
+  RKO (`/rko`, mode otomatis/manual, verifikasi/tolak/kirim, `rkos.created_by`), dan prediksi ANN
+  (`/prediksi`, training queue + polling, metrik/log/run, prediksi). LPLPO triwulan menjumlah 3
+  bulan, `lplpo-sheet` mendapat kolom pemberian, RKO menolak obat duplikat, dan `forecast.read`
+  diberikan ke `operator_pustu`.
+- Gelombang 10i (selesai): halaman pengguna (`/pengguna`, API `users` + `form-async`, peran,
+  fasilitas, status, risiko, whitelist; soft delete selain akun sendiri) dan audit trail (`/audit`,
+  `audit-logs` read-only dengan isolasi fasilitas + detail payload). Audit pengguna dicatat sebagai
+  `user.created`, `user.updated`, dan `user.deleted`; `data-table` mendukung `default-direction`.
+- Ekspor PDF (kop + QR + tanda tangan) dan XLSX untuk PO, SBBK, BAST, LPLPO, RKO, BA Opname melalui
+  `DocumentExportData` + `DocumentExportController` (Policy sama dengan detail).
+- Belum: uji beban konkurensi stok (MySQL, prosedur di `docs/nfr-verification.md`) dan
+  Lighthouse/TTI manual pada emulasi 3G.
 
 ## Konvensi Bahasa
 
@@ -164,8 +191,9 @@ Perintah Laravel (Laravel 13, PHP 8.4):
 
 - `stock_ledger` append-only: tidak ada `UPDATE`/`DELETE`; koreksi hanya via void dokumen, opname,
   BA selisih, retur, atau pemusnahan.
-- `DELETE` hanya untuk draft milik pembuat (`created_by`) pada PO, penerimaan, dan permintaan;
-  dokumen non-draft memakai cancel/void + BA. PO yang sudah punya penerimaan tidak bisa dihapus.
+- `DELETE` hanya untuk draft milik pembuat (`created_by`) pada PO, penerimaan, permintaan, dan
+  opname; dokumen non-draft memakai cancel/void + BA. PO yang sudah punya penerimaan tidak bisa
+  dihapus.
 - Kunci stok: `(facility_id, drug_id, batch_no, expired_date, fund_source_id, state)`.
 - Kuantitas dalam base unit `DECIMAL(18,4)`; uang `DECIMAL(18,2)`; tidak boleh float.
 - Segregation of Duties: pembuat PO/opname/LPLPO ≠ penyetuju; Admin tidak menginput penerimaan

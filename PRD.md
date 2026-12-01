@@ -3,8 +3,8 @@
 | Atribut Dokumen      | Detail                                                                  |
 | :------------------- | :---------------------------------------------------------------------- |
 | **Nama Produk**      | Ruang Obat (Sistem Informasi Manajemen Logistik & Stok Obat Berjenjang) |
-| **Versi Dokumen**    | 1.4 (penyeragaman enum teknis ke Inggris)                               |
-| **Versi Sebelumnya** | 1.3, 1.2, 1.1, 1.0                                                      |
+| **Versi Dokumen**    | 1.6 (void pemakaian + draft opname bisa diubah/dihapus)                 |
+| **Versi Sebelumnya** | 1.5, 1.4, 1.3, 1.2, 1.1, 1.0                                            |
 | **Target Pengguna**  | Dinas Kesehatan (IFK), RS (IFRS), Puskesmas Induk, Pustu                |
 | **Standar Regulasi** | Lihat Dasar Hukum di bawah                                              |
 | **Status**           | Draft revisi — belum final, menunggu verifikasi Dinas & Apoteker PJ     |
@@ -228,7 +228,10 @@ Peran tiap tingkat dalam rantai pasok:
 
 - **FR-17 (Pemakaian Cepat):** Scan/pilih obat (base unit), qty, sumber dana otomatis FEFO,
   unit/poli/kegiatan (termasuk luar gedung). Potong real-time dalam transaksi ACID. Untuk RS, ini
-  bukan resep individual, hanya agregat unit.
+  bukan resep individual, hanya agregat unit. Pemakaian **tidak diedit/dihapus**; koreksi memakai
+  **void pemakaian** (alasan wajib, saldo kembali ke lot asal, ledger `USAGE_VOID`, audit) dan
+  pemakaian void dikecualikan dari LPLPO/RKO/forecast. Void dibatasi Admin, Kepala Gudang, dan
+  Apoteker PJ.
 - **FR-18 (LPLPO Standar Depkes — Mengikat):** Kolom wajib:
   `Stok Awal | Penerimaan | Persediaan (=Awal+Penerimaan) | Pemakaian | Sisa (=Persediaan-Pemakaian) | Stok Optimum | Permintaan | Pemberian | per-Sumber-Dana | Keterangan`.
   Rusak/ED bukan pengurang langsung di rumus Sisa, melainkan mutasi keluar terpisah + lampiran.
@@ -320,24 +323,28 @@ Peran tiap tingkat dalam rantai pasok:
 
 | Sub-Modul                | Admin     | Gudang                 | RS                                                                      | Puskesmas                                                          | Pustu                     |
 | :----------------------- | :-------- | :--------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------------------- | :------------------------ |
-| Permintaan ke Induk      | `R (All)` | `R`                    | `C,R,U,D (draft, Prog/VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (draft, VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (draft, ke PKM)` |
+| Permintaan ke Induk      | `R (All)` | `R,A (dari PKM/RS)`    | `C,R,U,D (draft, Prog/VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (draft, VIA_IFK ke IFK; SELF_MANAGED block → PO sendiri)` | `C,R,U,D (draft, ke PKM)` |
 | Distribusi/SBBK (FEFO)   | `R (All)` | `C,R,U,A (ke PKM)`     | `- (kecuali antar-depo RS, diatur IFRS)`                                | `C,R,U,A (ke Pustu)`                                               | `-`                       |
 | Konfirmasi Terima (BAST) | `R (All)` | `R (aging In-Transit)` | `R,A (Prog)`                                                            | `R,A (dari IFK)`                                                   | `R,A (dari PKM)`          |
 
 > Peran peminta: Pustu → `operator_pustu` (ke PKM), Puskesmas → `operator_pkm`/`apoteker_pj` (ke
 > IFK), RS → `apoteker_pj` (IFRS, jalur program ke IFK). Persetujuan tetap milik fasilitas induk;
 > pembuat tidak boleh menyetujui permintaannya sendiri.
+>
+> Legenda `D` = hapus draft milik pembuat sendiri. Pemakaian tidak punya status draft: record yang
+> salah dikoreksi lewat **void pemakaian** (alasan + audit + ledger `USAGE_VOID`) atau opname, bukan
+> edit/hapus. Opname final tidak bisa diubah; koreksi dengan opname baru.
 
 #### D. Pemakaian, LPLPO & Stok
 
-| Sub-Modul          | Admin               | Gudang                                           | RS                                          | Puskesmas                                          | Pustu                      |
-| :----------------- | :------------------ | :----------------------------------------------- | :------------------------------------------ | :------------------------------------------------- | :------------------------- |
-| Pemakaian          | `R (All)`           | `C,R,U (IFK: rusak/ED/susut saja, bukan pasien)` | `C,R,U (Own)`                               | `C,R,U (Own)`                                      | `C,R,U (Own)`              |
-| LPLPO              | `R,A (All)`         | `R`                                              | `C,R,U (Own, program)`                      | `C,R,U,A (Own+Child konsolidasi)`                  | `C,R,U (Sub-Unit)`         |
-| Daftar Stok & ED   | `R (All)`           | `R (IFK)`                                        | `R (Own)`                                   | `R (Own+Child)`                                    | `R (Own)`                  |
-| Kartu Stok         | `R (All)`           | `R (IFK)`                                        | `R (Own)`                                   | `R (Own+Child)`                                    | `R (Own)`                  |
-| Opname & Karantina | `R,A (banding All)` | `C,R,U (IFK), A oleh Admin/Kepala`               | `C,R,U (Own), A oleh verifikator ≠ pembuat` | `C,R,U,A (Own+Child, A Pustu; Own perlu A atasan)` | `C,R,U (Own, perlu A PKM)` |
-| Retur/Musnah       | `R,A`               | `C,R,U + usul`                                   | `C,R,U (Own)`                               | `C,R,U (Own)`                                      | `usul via PKM`             |
+| Sub-Modul          | Admin               | Gudang                                           | RS                                            | Puskesmas                                            | Pustu                        |
+| :----------------- | :------------------ | :----------------------------------------------- | :-------------------------------------------- | :--------------------------------------------------- | :--------------------------- |
+| Pemakaian          | `R (All)`           | `C,R,U (IFK: rusak/ED/susut saja, bukan pasien)` | `C,R,U (Own)`                                 | `C,R,U (Own)`                                        | `C,R,U (Own)`                |
+| LPLPO              | `R,A (All)`         | `R`                                              | `C,R,U (Own, program)`                        | `C,R,U,A (Own+Child konsolidasi)`                    | `C,R,U (Sub-Unit)`           |
+| Daftar Stok & ED   | `R (All)`           | `R (IFK)`                                        | `R (Own)`                                     | `R (Own+Child)`                                      | `R (Own)`                    |
+| Kartu Stok         | `R (All)`           | `R (IFK)`                                        | `R (Own)`                                     | `R (Own+Child)`                                      | `R (Own)`                    |
+| Opname & Karantina | `R,A (banding All)` | `C,R,U,D (IFK), A oleh Admin/Kepala`             | `C,R,U,D (Own), A oleh verifikator ≠ pembuat` | `C,R,U,A,D (Own+Child, A Pustu; Own perlu A atasan)` | `C,R,U,D (Own, perlu A PKM)` |
+| Retur/Musnah       | `R,A`               | `C,R,U + usul`                                   | `C,R,U (Own)`                                 | `C,R,U (Own)`                                        | `usul via PKM`               |
 
 #### E. Keamanan & Audit
 

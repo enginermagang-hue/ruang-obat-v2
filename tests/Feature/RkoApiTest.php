@@ -100,7 +100,8 @@ it('computes RKO needs with A = (B + C + D) − E', function () {
         ->and((float) $line['stock_end_base'])->toBe(5.0)
         ->and((float) $line['need_base'])->toBe(17.0)
         ->and($response->json('data.source_channel'))->toBe('VIA_IFK')
-        ->and($response->json('data.status'))->toBe('draft');
+        ->and($response->json('data.status'))->toBe('draft')
+        ->and((int) $response->json('data.created_by'))->toBe(rkoUser('apoteker.pkm@ruang-obat.test')->id);
 });
 
 it('rejects duplicate RKO for the same facility and year', function () {

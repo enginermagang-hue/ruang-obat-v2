@@ -33,6 +33,7 @@ final class TrainDrugModels implements ShouldQueue
 
         $rows = DB::table('usages')
             ->select('facility_id', 'drug_id', 'used_at')
+            ->whereNull('voided_at')
             ->whereIn('activity_type', ['prescription', 'procedure', 'outreach'])
             ->whereDate('used_at', '>=', $start->toDateString())
             ->whereDate('used_at', '<', $end->toDateString())

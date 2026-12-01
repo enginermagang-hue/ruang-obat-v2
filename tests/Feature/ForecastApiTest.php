@@ -115,6 +115,14 @@ it('trains a 12-x-1 model with snapshot, metrics and backtest', function () {
         ->and($dataset->data_hash)->toHaveLength(64);
 
     expect($response->json('data.status'))->toBe('ready');
+
+    $this->getJson('/api/v1/forecast-models?q=parasetamol')
+        ->assertOk()
+        ->assertJsonFragment(['id' => $model->id]);
+
+    $this->getJson('/api/v1/forecast-models?q=tidak-ada-obat-ini')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
 });
 
 it('predicts next month and stores a LIVE run', function () {

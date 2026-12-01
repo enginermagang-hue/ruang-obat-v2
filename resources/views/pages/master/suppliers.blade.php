@@ -4,9 +4,15 @@
 
 @section('content')
     @php
-        $actions = $canManage
-            ? [['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
-            : [];
+        $actions = [];
+
+        if ($canManage) {
+            $actions[] = ['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+        }
+
+        if ($canDelete) {
+            $actions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+        }
 
         $columns = [
             ['key' => 'name', 'label' => __('master.suppliers.columns.name'), 'sortable' => true],
@@ -79,6 +85,7 @@
             endpoint="/api/v1/suppliers"
             :columns="$columns"
             :filters="$filters"
+            row-label="name"
             :per-page="20"
             search-placeholder="{{ __('master.suppliers.table.search') }}"
             empty-title="{{ __('master.suppliers.table.empty_title') }}"

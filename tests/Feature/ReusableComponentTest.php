@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 
 uses(RefreshDatabase::class);
 
@@ -20,6 +21,30 @@ it('maps enum values to indonesian labels', function () {
         ->and(enum_label('lot_state', 'QUARANTINE'))->toBe('Karantina')
         ->and(enum_label('po_status', 'unknown_value'))->toBe('unknown_value')
         ->and(enum_label('po_status', null))->toBe('—');
+});
+
+it('renders a formless filter select with merged preline options', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-inputs.select
+            :name="null"
+            id="filter-status"
+            aria-label="Status"
+            placeholder="Semua status"
+            :options="[['value' => 'ok', 'label' => 'Tersedia']]"
+            :config="['hasSearch' => true, 'optionAllowEmptyOption' => true]"
+            size="sm"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('id="filter-status"')
+        ->toContain('aria-label=')
+        ->toContain('Status')
+        ->toContain('hasSearch')
+        ->toContain('optionAllowEmptyOption')
+        ->not->toContain('name=');
 });
 
 it('formats quantities and rupiah without float drift', function () {
@@ -173,6 +198,66 @@ it('renders month columns and option sync mapping in the line items editor', fun
         ->assertSee('column.type === \'month\'', false)
         ->assertSee('qty_in_base', false)
         ->assertSee('syncDefaults', false);
+});
+
+it('renders lot columns with a conditional override reason', function () {
+    $columns = [
+        ['key' => 'batch_no', 'label' => 'Batch / ED', 'type' => 'lot', 'dependsOn' => 'drug_id', 'endpoint' => '/api/v1/stock-lots', 'sync' => ['expired_date' => 'expired_date'], 'col' => 'lg:col-span-4'],
+        ['key' => 'reason', 'label' => 'Alasan', 'type' => 'text', 'showWhen' => ['notEmpty' => 'batch_no'], 'col' => 'lg:col-span-2'],
+    ];
+
+    $view = $this->blade(
+        '<x-line-items title="Item uji" add-label="Tambah baris" error-prefix="items" :columns="$columns" />',
+        ['columns' => $columns],
+    );
+
+    $view->assertSee("column.type === 'lot'", false)
+        ->assertSee('isVisible(column, row)', false)
+        ->assertSee('showWhen', false)
+        ->assertSee('expired_date', false);
+});
+
+it('renders granted inputs in the lplpo sheet for approvers', function () {
+    $lines = [[
+        'id' => 7,
+        'drug_id' => 1,
+        'drug' => 'Parasetamol',
+        'stock_start_base' => 10,
+        'received_base' => 5,
+        'provision_base' => 15,
+        'usage_base' => 2,
+        'stock_end_base' => 13,
+        'stock_optimum_base' => 4,
+        'requested_base' => 3,
+    ]];
+
+    $view = $this->blade(
+        '<x-lplpo-sheet :lines="$lines" :show-granted="true" :granted-editable="true" facility="Pustu" />',
+        ['lines' => $lines],
+    );
+
+    $view->assertSee('data-granted', false)
+        ->assertSee('data-line-id="7"', false)
+        ->assertSee('Pemberian');
+});
+
+it('renders computed differences and photo columns in the line items editor', function () {
+    $columns = [
+        ['key' => 'physical_qty_base', 'label' => 'Fisik', 'type' => 'number', 'default' => 0, 'col' => 'lg:col-span-2'],
+        ['key' => 'system_qty_base', 'label' => 'Sistem', 'type' => 'computed', 'product' => ['system_qty_base'], 'format' => 'qty', 'col' => 'lg:col-span-2'],
+        ['key' => 'difference', 'label' => 'Selisih', 'type' => 'computed', 'difference' => ['physical_qty_base', 'system_qty_base'], 'format' => 'signed_qty', 'col' => 'lg:col-span-2'],
+        ['key' => 'photo', 'label' => 'Foto', 'type' => 'photo', 'col' => 'lg:col-span-3'],
+    ];
+
+    $view = $this->blade(
+        '<x-line-items title="Item uji" add-label="Tambah baris" error-prefix="items" :columns="$columns" />',
+        ['columns' => $columns],
+    );
+
+    $view->assertSee("column.type === 'photo'", false)
+        ->assertSee('setFile(row, column, $event)', false)
+        ->assertSee('signed_qty', false)
+        ->assertSee('difference', false);
 });
 
 it('renders the number input with optional dynamic alpine bindings', function () {

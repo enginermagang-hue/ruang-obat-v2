@@ -8,7 +8,14 @@
         $facility = $summary['facility'];
 
         $columns = [
-            ['key' => 'drug.generic_name', 'label' => __('stock.index.columns.drug'), 'sortable' => false],
+            [
+                'key' => 'drug.brand_name',
+                'label' => __('stock.index.columns.drug'),
+                'format' => 'stacked',
+                'fallbackKey' => 'drug.generic_name',
+                'secondaryKey' => 'drug.generic_name',
+                'sortable' => false,
+            ],
             ['key' => 'drug.kfa_poak_code', 'label' => __('stock.index.columns.kfa'), 'format' => 'mono', 'hideOnMobile' => true],
             ['key' => 'batch_no', 'label' => __('stock.index.columns.batch'), 'format' => 'mono', 'sortable' => true],
             ['key' => 'expired_date', 'label' => __('stock.index.columns.ed'), 'format' => 'badge_ed', 'sortable' => true],
@@ -50,6 +57,36 @@
                 ],
             ],
         ];
+
+        if ($canFilterFacility) {
+            array_unshift($filters, [
+                'key' => 'facility_id',
+                'label' => __('common.fields.facility'),
+                'placeholder' => __('stock.index.filters.all_facility'),
+                'search' => true,
+                'wrapperClass' => 'w-full sm:w-60',
+                'config' => [
+                    'apiUrl' => '/api/v1/facilities',
+                    'apiQuery' => 'is_active=1&sort=name&direction=asc',
+                    'apiSearchQueryKey' => 'q',
+                    'searchPlaceholder' => __('stock.index.filters.search_facility'),
+                    'apiDataPart' => 'data',
+                    'apiTotalPath' => 'meta.total',
+                    'apiFieldsMap' => [
+                        'id' => 'id',
+                        'val' => 'id',
+                        'title' => 'name',
+                        'page' => 'page',
+                        'limit' => 'per_page',
+                    ],
+                    'apiLoadMore' => [
+                        'perPage' => 20,
+                        'scrollThreshold' => 80,
+                    ],
+                    'dropdownClasses' => 'z-[110] max-h-72 w-80 overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg',
+                ],
+            ]);
+        }
 
         $highlight = $stock === null ? [] : [
             ['label' => __('dashboard.stats.stock_drugs'), 'value' => number_format($stock['total_drugs'], 0, ',', '.'), 'hint' => __('stock.index.highlight.lot_count', ['count' => number_format($stock['total_lots'], 0, ',', '.')])],

@@ -5,7 +5,7 @@ Papan status pekerjaan Ruang Obat. Proyek `dinkes` lama diarsipkan di
 
 - Terakhir diperbarui: 2026-12-01
 - Workspace: `D:\project-II\ruang-obat`
-- Dokumen acuan: `PRD.md` (v1.4), `Tech-Stack.md` (v1.4), `Database-Schema.md` (v1.2)
+- Dokumen acuan: `PRD.md` (v1.6), `Tech-Stack.md` (v1.4), `Database-Schema.md` (v1.4)
 - Fase saat ini: **spesifikasi selesai, scaffold Laravel 13 terpasang, implementasi modul dimulai**
 
 Keterangan:
@@ -122,11 +122,41 @@ Keterangan:
       verifikasi/posting ber-konfirmasi; guard sisa PO & item rusak → karantina
 - [x] Hapus draft (pembuat saja): PO, penerimaan, permintaan — API + policy + tombol konfirmasi di
       detail PO/penerimaan
+- [x] Hapus master data (admin dinas) via komponen reusable `confirm-dialog`; record yang sudah
+      dipakai transaksi ditolak 422 dan diarahkan nonaktif lewat Ubah
 - [x] Komponen `line-items` (editor baris dinamis reusable) + header PO memakai `x-inputs.*`;
       tercatat di katalog Tech-Stack
-- [ ] Ekspor PDF/XLSX (PO, SBBK, BAST, LPLPO, RKO, BA)
-- [ ] Test: konkurensi stok, SoD, immutable ledger, akurasi ANN (MAPE/SMAPE)
-- [ ] Uji NFR Pustu: <500KB, TTI <5 dtk 3G, Lighthouse ≥80
+- [x] Halaman Permintaan: daftar, form draft (sumber dana VIA_IFK, induk otomatis), detail dengan
+      ajukan/setujui/tolak/hapus draft; penyetuju IFK (`kepala_gudang`) + scoping daftar incoming;
+      `qty_approved_base` terisi saat approve
+- [x] Halaman SBBK + In-Transit: daftar & aging, form penerbitan (prefill permintaan, kolom batch
+      `lot` FEFO/override + alasan), detail + aksi terima
+- [x] Halaman BAST: daftar, pilih SBBK in-transit, form `receive-check` (penuh/parsial + selisih),
+      detail + unduh lampiran
+- [x] Modul penyimpanan lampiran privat (`AttachmentStore`) + endpoint unduh BAST bertanda tangan
+- [x] Halaman Pemakaian: daftar + detail, form batch atomik (`POST /api/v1/usages/batch`), void
+      pemakaian ber-alasan (ledger `USAGE_VOID`, saldo kembali ke lot asal), IFK hanya
+      rusak/ED/susut, scoping `R (Own)`, dan eksklusi void dari LPLPO/RKO/forecast
+- [x] Halaman Opname: daftar/form dinamis/detail, foto bukti via `AttachmentStore`, draft Ubah/Hapus
+      oleh pembuat (snapshot sistem dihitung ulang), ajukan/setujui/tolak dengan SoD
+- [x] Halaman LPLPO: daftar/form (bulanan & triwulan)/detail sheet + sub-unit, ajukan, setujui
+      dengan jumlah pemberian per obat
+- [x] Halaman RKO: daftar/form mode otomatis & manual, ajukan/verifikasi/tolak/kirim,
+      `rkos.created_by` untuk SoD
+- [x] Halaman Prediksi ANN: daftar model, form training (parameter lanjutan), detail kartu metrik +
+      log epoch + prediksi, polling status training
+- [x] Halaman Pengguna (`/pengguna`): daftar, tambah/ubah via `form-async` (peran, fasilitas,
+      status, risiko, whitelist), hapus (soft delete, bukan akun sendiri)
+- [x] Halaman Audit Trail (`/audit`, `/audit/{log}`): daftar read-only dengan isolasi fasilitas,
+      filter grup/aksi, detail payload sebelum/sesudah
+- [x] Ekspor PDF (kop + QR + tanda tangan) dan XLSX untuk PO, SBBK, BAST, LPLPO, RKO, dan BA Opname
+- [x] Test: SoD (PO, penerimaan, permintaan, opname, LPLPO, RKO), immutable ledger (model guard +
+      trigger MySQL), dan akurasi ANN (MAPE/SMAPE + backtest TEST)
+- [x] Uji NFR Pustu otomatis: payload <500 KB dan respons server <5 dtk pada
+      dashboard/stok/pemakaian
+- [ ] Uji beban konkurensi stok (dua issuer paralel di MySQL) — prosedur di
+      `docs/nfr-verification.md`
+- [ ] Lighthouse ≥80 & TTI <5 dtk pada emulasi 3G — prosedur manual di `docs/nfr-verification.md`
 
 ## 6. Keputusan Arsitektur (mengikat)
 
@@ -229,6 +259,52 @@ mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-02** — `data-table`: searchbar lebih lebar dan semua filter memakai `x-inputs.select`
+  (Preline Advanced Select); filter ≥3 diringkas ke panel "Filter" berbadge jumlah filter aktif
+  (plus reset/tutup). Halaman stok: filter fasilitas untuk user Dinas memakai remote search
+  (`apiUrl=/api/v1/facilities`, pencarian + infinite scroll; opsi mengikuti `FacilityAccess`; gudang
+  IFK/PKM/Pustu/RS tanpa filter) dan kolom "Nama Obat" dua baris lewat renderer `stacked` (nama
+  dagang, fallback generik + generik).
+- **2026-12-01** — NFR: guard append-only `StockLedger` di level model (pelengkap trigger MySQL),
+  test akurasi ANN (MAPE/SMAPE + backtest), dan smoke test Pustu (payload <500 KB, respons <5 dtk,
+  tanpa ChartJS). Prosedur Lighthouse dan konkurensi MySQL didokumentasikan di
+  `docs/nfr-verification.md`.
+- **2026-12-01** — Ekspor dokumen: PDF A4 landscape (kop, nomor, QR via `bacon/bacon-qr-code`, meta,
+  tabel, total, tanda tangan) dan XLSX (maatwebsite/excel) untuk PO, SBBK, BAST, LPLPO, RKO, dan BA
+  Opname. `DocumentExportData` menyusun kolom+format, `DocumentExportController` menjaga Policy yang
+  sama dengan halaman detail; tombol unduh tersedia di setiap halaman detail.
+- **2026-12-01** — Gelombang 10i: halaman Pengguna (`/pengguna`, `form-async` tambah/ubah, peran
+  checkbox, fasilitas/status/risiko/whitelist, soft delete bukan akun sendiri) dan Audit Trail
+  (`/audit`, `/audit/{log}`) read-only dengan isolasi fasilitas, filter grup/aksi, serta detail
+  payload sebelum/sesudah. API baru `users` (index/store/update/destroy) + `audit-logs`
+  (index/show), audit `user.created|updated|deleted`, dan `data-table` mendukung
+  `default-direction`.
+- **2026-12-01** — Gelombang 10h: halaman LPLPO (`/lplpo`, bulanan/triwulan, approval pemberian per
+  baris), RKO (`/rko`, mode otomatis & manual, ajukan/verifikasi/tolak/kirim, `rkos.created_by`),
+  dan Prediksi ANN (`/prediksi`, training queue, metrik/log/run, prediksi, polling). Backend: LPLPO
+  triwulan menjumlah 3 bulan, `lplpo-sheet` mendukung kolom pemberian, RKO `distinct` drug +
+  `created_by`, filter pencarian LPLPO/RKO/forecast, `forecast.read` untuk Pustu, dan format
+  `percent` pada `data-table`.
+- **2026-12-01** — Gelombang 10g: halaman Pemakaian (`/pemakaian`, form batch atomik, detail dengan
+  void ber-alasan) dan Opname (`/opname`, form baris dinamis, detail readonly, foto bukti). Backend:
+  `POST /api/v1/usages/batch`, `POST /api/v1/usages/{usage}/void` + permission `usage.void` + kolom
+  `voided_*` + ledger `USAGE_VOID`; void dikecualikan dari LPLPO/RKO/forecast; IFK hanya
+  rusak/ED/susut; daftar pemakaian `R (Own)`; opname draft `PUT`/`DELETE` (pembuat, snapshot sistem
+  dihitung ulang), alasan opsional saat selisih 0, dan foto bukti privat. `line-items` menambah
+  kolom `photo`, `computed difference`, format `signed_qty`, serta `fund_source_id` pada lot.
+- **2026-12-01** — Gelombang 10f: halaman Permintaan (`/permintaan`, buat/ubah, detail), SBBK
+  (`/distribusi`, buat, in-transit, detail), dan BAST (`/bast`, buat, detail) dengan controller Web
+  terpisah, `request-form`/`request-detail`/`distribution-form`, dan navigasi distribusi aktif.
+  `line-items` mendapat kolom `lot` (FEFO otomatis, override batch + alasan wajib, konteks
+  fasilitas/sumber dana via `setContext`, `showWhen`) serta `isVisible` untuk kolom kondisional.
+  Backend: scoping daftar permintaan menyertakan `parent_facility_id`, `kepala_gudang` boleh
+  menyetujui permintaan masuk, approve mengisi `qty_approved_base`, daftar SBBK membawa
+  `in_transit_days`, BAST memuat relasi fasilitas dan policy view berlaku untuk pengirim & penerima,
+  relasi `Distribution::bast()`/`inTransit()` diperbaiki (`hasOne`).
+- **2026-12-01** — Modul penyimpanan lampiran privat: `AttachmentStore` (disk `local`, validasi
+  PDF/JPG/PNG maks. 5 MB, berkas yatim dihapus saat gagal), unggah BAST bertanda tangan lewat
+  `multipart/form-data`, dan `GET /api/v1/bast/{bast}/signed-file` yang dijaga Policy + sanitasi
+  nama berkas.
 - **2026-12-01** - Gelombang 10d: halaman Penerimaan (`/penerimaan`, `/penerimaan/buat`, detail)
   memakai `data-table` server, `doc-header`, `confirm-approve`, `button` loading-bind;
   `receipt-form` mem-prefill baris dari PO (sisa qty, kemasan, harga) dan `receipt-detail`
@@ -238,6 +314,12 @@ mudah dipindai.
   menambah tipe kolom `month` dan properti `sync`/`syncDefaults` (faktor kemasan) serta `setRows()`
   untuk prefill; data demo menambah 1 penerimaan rusak; 10 test baru (4 guard API + 6 halaman) + 1
   test komponen.
+- **2026-12-01** - Gelombang 10e: aksi hapus master data (obat, supplier, fasilitas, sumber dana,
+  pagu) dengan permission `*.delete`; komponen reusable `confirm-dialog` (Preline overlay, `ask`
+  menerima `task` async, label `components.confirm_dialog` + `js.confirm`) dipasang di layout dan
+  dipakai `data-table` lewat aksi `delete`; `MasterDataDeletion` menolak 422 bila record sudah
+  direferensikan transaksi (pesan di `lang/id/master.php`) sehingga riwayat dokumen dan ledger tetap
+  utuh; 8 test API baru + 1 test halaman (ditambah perluasan test read-only).
 - **2026-12-01** - `x-inputs.number` mendukung prop `variant` (`default` = input lebar + tombol
   kecil terpisah, `horizontal` = tombol menempel di kanan seperti sebelumnya, `compact` = tombol di
   kiri/kanan); default `horizontal` agar pemakaian lama tidak berubah; galeri menampilkan tiga

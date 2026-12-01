@@ -44,6 +44,38 @@ it('renders the stock page with the server data table', function () {
         ->assertSee('Near-ED (< 6 bulan)');
 });
 
+it('shows the facility filter and drug name column for dinas users', function () {
+    $this->actingAs(stockPageUser('admin@ruang-obat.test'))
+        ->get('/stok')
+        ->assertOk()
+        ->assertSee('Nama Obat')
+        ->assertSee('Semua fasilitas')
+        ->assertSee('facility_id')
+        ->assertSee('drug.brand_name')
+        ->assertSee('api/v1/facilities')
+        ->assertSee('apiSearchQueryKey')
+        ->assertSee('Filter')
+        ->assertSee('Reset filter')
+        ->assertSee('Tutup');
+});
+
+it('keeps the facility filter away from non-dinas facility users', function () {
+    foreach ([
+        'kepala.gudang@ruang-obat.test',
+        'operator.pkm@ruang-obat.test',
+        'operator.pustu@ruang-obat.test',
+    ] as $email) {
+        $this->actingAs(stockPageUser($email))
+            ->get('/stok')
+            ->assertOk()
+            ->assertSee('data-hs-select', false)
+            ->assertDontSee('Semua fasilitas')
+            ->assertDontSee('facility_id')
+            ->assertDontSee('api/v1/facilities')
+            ->assertDontSee('Reset filter');
+    }
+});
+
 it('renders the lot detail page and blocks other facilities', function () {
     $own = stockPageLot('PKM-01', 'PAGE-OWN');
     $other = stockPageLot('PUSTU-01', 'PAGE-OTHER');

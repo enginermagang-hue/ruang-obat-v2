@@ -161,4 +161,17 @@ return [
         ],
     ],
 
+    'delete' => [
+        'drug_used' => 'Obat sudah dipakai pada stok atau dokumen transaksi. Nonaktifkan lewat Ubah, bukan dihapus.',
+        'drug_success' => 'Obat dihapus.',
+        'supplier_used' => 'Supplier sudah dipakai pada PO, penerimaan, atau retur. Nonaktifkan lewat Ubah, bukan dihapus.',
+        'supplier_success' => 'Supplier dihapus.',
+        'facility_used' => 'Fasilitas masih dipakai sub-fasilitas, pengguna, pagu, stok, atau dokumen transaksi.',
+        'facility_success' => 'Fasilitas dihapus.',
+        'fund_source_used' => 'Sumber dana masih dipakai pagu, stok, atau dokumen transaksi.',
+        'fund_source_success' => 'Sumber dana dihapus.',
+        'budget_used' => 'Pagu sudah memiliki komitmen/realisasi, tidak bisa dihapus.',
+        'budget_success' => 'Pagu dihapus.',
+    ],
+
 ];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\SupplierRequest;
 use App\Models\Supplier;
 use App\Support\AuditLogger;
+use App\Support\MasterDataDeletion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -57,11 +58,17 @@ class SupplierController extends ApiController
     {
         $this->authorize('delete', $supplier);
 
+        if (MasterDataDeletion::supplierIsUsed($supplier)) {
+            return response()->json([
+                'message' => __('master.delete.supplier_used'),
+            ], 422);
+        }
+
         $before = $supplier->toArray();
         $supplier->delete();
 
         AuditLogger::write('MASTER', 'supplier.deleted', $supplier, $before, null);
 
-        return $this->ok(['message' => 'Supplier dihapus (soft delete).']);
+        return $this->ok(['message' => __('master.delete.supplier_success')]);
     }
 }

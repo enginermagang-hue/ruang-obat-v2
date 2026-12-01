@@ -4,9 +4,15 @@
 
 @section('content')
     @php
-        $actions = $canManage
-            ? [['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
-            : [];
+        $actions = [];
+
+        if ($canManage) {
+            $actions[] = ['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+        }
+
+        if ($canDelete) {
+            $actions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+        }
 
         $columns = [
             ['key' => 'code', 'label' => __('common.fields.code'), 'format' => 'mono', 'sortable' => true],
@@ -94,6 +100,7 @@
             endpoint="/api/v1/facilities"
             :columns="$columns"
             :filters="$filters"
+            row-label="name"
             :per-page="20"
             search-placeholder="{{ __('master.facilities.table.search') }}"
             empty-title="{{ __('master.facilities.table.empty_title') }}"

@@ -4,9 +4,15 @@
 
 @section('content')
     @php
-        $fundSourceActions = $canManage
-            ? [['action' => 'edit-fund-source', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
-            : [];
+        $fundSourceActions = [];
+
+        if ($canManage) {
+            $fundSourceActions[] = ['action' => 'edit-fund-source', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+        }
+
+        if ($canDeleteFundSource) {
+            $fundSourceActions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+        }
 
         $fundSourceColumns = [
             ['key' => 'code', 'label' => __('common.fields.code'), 'format' => 'mono', 'sortable' => true],
@@ -20,9 +26,15 @@
             $fundSourceColumns[] = ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => $fundSourceActions];
         }
 
-        $budgetActions = $canManageBudget
-            ? [['action' => 'edit-budget', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
-            : [];
+        $budgetActions = [];
+
+        if ($canManageBudget) {
+            $budgetActions[] = ['action' => 'edit-budget', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+        }
+
+        if ($canDeleteBudget) {
+            $budgetActions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+        }
 
         $budgetColumns = [
             ['key' => 'year', 'label' => __('master.fund_sources.columns.year'), 'sortable' => true],
@@ -125,6 +137,7 @@
             description="{{ __('master.fund_sources.tables.fund_source_description') }}"
             endpoint="/api/v1/fund-sources"
             :columns="$fundSourceColumns"
+            row-label="name"
             :per-page="20"
             search-placeholder="{{ __('master.fund_sources.tables.fund_source_search') }}"
             empty-title="{{ __('master.fund_sources.tables.fund_source_empty') }}"
@@ -135,6 +148,7 @@
             description="{{ __('master.fund_sources.tables.budget_description') }}"
             endpoint="/api/v1/budgets"
             :columns="$budgetColumns"
+            row-label="year"
             :per-page="20"
             search-placeholder="{{ __('master.fund_sources.tables.budget_search') }}"
             empty-title="{{ __('master.fund_sources.tables.budget_empty_title') }}"

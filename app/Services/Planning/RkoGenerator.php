@@ -37,12 +37,13 @@ final class RkoGenerator
         $leadTime = (float) ($data['lead_time_months'] ?? 1);
         $interval = (float) ($data['distribution_interval_months'] ?? 1);
 
-        return DB::transaction(function () use ($facility, $year, $data, $bufferPct, $leadTime, $interval): Rko {
+        return DB::transaction(function () use ($facility, $year, $data, $bufferPct, $leadTime, $interval, $actor): Rko {
             $rko = Rko::query()->create([
                 'facility_id' => $facility->getKey(),
                 'year' => $year,
                 'source_channel' => $facility->is_blud ? 'SELF_MANAGED' : 'VIA_IFK',
                 'status' => 'draft',
+                'created_by' => $actor->getKey(),
             ]);
 
             $lines = isset($data['lines'])
@@ -77,6 +78,7 @@ final class RkoGenerator
         $usage = DB::table('usages')
             ->selectRaw('drug_id, SUM(qty_base) / 12 as avg_usage')
             ->where('facility_id', $facilityId)
+            ->whereNull('voided_at')
             ->whereIn('activity_type', ['prescription', 'procedure', 'outreach'])
             ->whereDate('used_at', '>=', $start->toDateString())
             ->whereDate('used_at', '<', $end->toDateString())

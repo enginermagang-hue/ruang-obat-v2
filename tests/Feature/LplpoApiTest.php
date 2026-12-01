@@ -51,14 +51,14 @@ function lplpoLedger(int $facilityId, int $drugId, float $qtyIn, Carbon $at, str
     ]);
 }
 
-function lplpoUsage(int $facilityId, int $drugId, float $qty, Carbon $date): void
+function lplpoUsage(int $facilityId, int $drugId, float $qty, Carbon $date, ?Carbon $voidedAt = null): void
 {
     DB::table('usages')->insert([
         'facility_id' => $facilityId,
         'stock_lot_id' => DB::table('stock_lots')->insertGetId([
             'facility_id' => $facilityId,
             'drug_id' => $drugId,
-            'batch_no' => 'USAGE-LOT',
+            'batch_no' => 'USAGE-LOT-'.substr(uniqid(), -6),
             'expired_date' => now()->addYear()->toDateString(),
             'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
             'state' => 'AVAILABLE',
@@ -75,6 +75,7 @@ function lplpoUsage(int $facilityId, int $drugId, float $qty, Carbon $date): voi
         'created_by' => User::query()->value('id'),
         'created_at' => $now ?? now(),
         'updated_at' => now(),
+        'voided_at' => $voidedAt,
     ]);
 }
 
@@ -109,6 +110,57 @@ it('computes LPLPO using the Juknis formulas', function () {
         ->and((float) $line['requested_base'])->toBe(106.0);
 
     $this->assertDatabaseHas('audit_logs', ['event' => 'lplpo.generated']);
+});
+
+it('sums three months for a quarterly LPLPO', function () {
+    $facilityId = lplpoFacility('PUSTU-01');
+    $drugId = lplpoDrug();
+    $period = Carbon::now()->startOfMonth()->subMonths(3);
+
+    lplpoLedger($facilityId, $drugId, 100, $period->copy()->subMonth());
+    lplpoUsage($facilityId, $drugId, 10, $period->copy()->addDays(2));
+    lplpoUsage($facilityId, $drugId, 20, $period->copy()->addMonth()->addDays(2));
+    lplpoUsage($facilityId, $drugId, 30, $period->copy()->addMonths(2)->addDays(2));
+
+    Sanctum::actingAs(lplpoUser('operator.pustu@ruang-obat.test'));
+
+    $response = $this->postJson('/api/v1/lplpo-reports', [
+        'facility_id' => $facilityId,
+        'period_month' => $period->format('Y-m'),
+        'period_type' => 'QUARTERLY',
+        'buffer_pct' => 20,
+        'lead_time_months' => 1,
+        'distribution_interval_months' => 1,
+    ])->assertCreated();
+
+    $line = $response->json('data.lines.0');
+
+    expect((float) $line['usage_base'])->toBe(60.0)
+        ->and($response->json('data.period_type'))->toBe('QUARTERLY');
+});
+
+it('excludes voided usage from the LPLPO usage column', function () {
+    $facilityId = lplpoFacility('PUSTU-01');
+    $drugId = lplpoDrug();
+    $period = Carbon::now()->startOfMonth();
+
+    lplpoLedger($facilityId, $drugId, 100, $period->copy()->subMonth());
+    lplpoUsage($facilityId, $drugId, 80, $period->copy()->addDays(5), now());
+
+    Sanctum::actingAs(lplpoUser('operator.pustu@ruang-obat.test'));
+
+    $response = $this->postJson('/api/v1/lplpo-reports', [
+        'facility_id' => $facilityId,
+        'period_month' => $period->format('Y-m'),
+        'buffer_pct' => 20,
+        'lead_time_months' => 1,
+        'distribution_interval_months' => 1,
+    ])->assertCreated();
+
+    $line = $response->json('data.lines.0');
+
+    expect((float) $line['usage_base'])->toBe(0.0)
+        ->and((float) $line['stock_optimum_base'])->toBe(0.0);
 });
 
 it('consolidates puskesmas report with sub-unit snapshots', function () {

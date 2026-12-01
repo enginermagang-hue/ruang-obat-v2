@@ -60,6 +60,7 @@ final class ForecastDatasetBuilder
             ->select('used_at', 'qty_base')
             ->where('facility_id', $facilityId)
             ->where('drug_id', $drugId)
+            ->whereNull('voided_at')
             ->whereIn('activity_type', ['prescription', 'procedure', 'outreach'])
             ->whereDate('used_at', '>=', $start->toDateString())
             ->whereDate('used_at', '<=', $asOf->copy()->endOfMonth()->toDateString())

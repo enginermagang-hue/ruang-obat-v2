@@ -20,9 +20,19 @@ class LplpoController extends ApiController
     {
         $this->authorize('viewAny', LplpoReport::class);
 
-        $query = FacilityQuery::apply(LplpoReport::query()->with(['facility']), $request->user())
+        $query = FacilityQuery::apply(
+            LplpoReport::query()
+                ->with(['facility', 'generator:id,name', 'approver:id,name'])
+                ->withCount('lines'),
+            $request->user(),
+        )
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->when($request->filled('period_type'), fn ($q) => $q->where('period_type', $request->string('period_type')));
+            ->when($request->filled('period_type'), fn ($q) => $q->where('period_type', $request->string('period_type')))
+            ->when($request->filled('q'), function ($q) use ($request): void {
+                $term = '%'.$request->string('q')->trim().'%';
+                $q->whereHas('facility', fn ($facility) => $facility->where('name', 'like', $term)
+                    ->orWhere('code', 'like', $term));
+            });
 
         $this->applySort($query, $request, ['id', 'period_month', 'status'], 'id');
 
@@ -53,7 +63,7 @@ class LplpoController extends ApiController
         $this->authorize('view', $lplpoReport);
 
         return $this->ok($lplpoReport->load([
-            'lines.drug', 'subUnits.subUnitFacility', 'facility',
+            'lines.drug', 'subUnits.subUnitFacility', 'facility', 'generator:id,name', 'approver:id,name',
         ])->toArray());
     }
 

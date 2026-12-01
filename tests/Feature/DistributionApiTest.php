@@ -10,6 +10,8 @@ use App\Models\StockLot;
 use App\Models\StockRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
@@ -429,4 +431,157 @@ it('lets the RS pharmacist request supplies without approving them', function ()
     ]);
 
     $this->postJson("/api/v1/stock-requests/{$other->id}/approve")->assertForbidden();
+});
+
+/**
+ * Alur Pustu → PKM sampai SBBK terbit (stok PKM disiapkan).
+ *
+ * @return array<string, mixed>
+ */
+function issuePustuDistribution(): array
+{
+    seedPkmStock();
+
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $request = test()->postJson('/api/v1/stock-requests', [
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'period' => now()->startOfMonth()->toDateString(),
+        'items' => [[
+            'drug_id' => Drug::query()->where('generic_name', 'parasetamol')->where('dosage_form', 'TABLET')->value('id'),
+            'qty_requested_base' => 20,
+        ]],
+    ])->assertCreated()->json('data');
+
+    test()->postJson("/api/v1/stock-requests/{$request['id']}/submit")->assertOk();
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    test()->postJson("/api/v1/stock-requests/{$request['id']}/approve")->assertOk();
+
+    return test()->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-01'),
+        'request_id' => $request['id'],
+        'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+        'items' => [[
+            'drug_id' => Drug::query()->where('generic_name', 'parasetamol')->where('dosage_form', 'TABLET')->value('id'),
+            'fund_source_id' => FundSource::query()->where('code', 'DAK')->value('id'),
+            'qty_issued_base' => 20,
+        ]],
+    ])->assertCreated()->json('data');
+}
+
+it('lets the warehouse chief see and approve incoming requests from puskesmas', function () {
+    $dak = FundSource::query()->where('code', 'DAK')->value('id');
+    $maker = distUser('operator.pkm@ruang-obat.test');
+
+    $request = StockRequest::query()->create([
+        'facility_id' => facilityId('PKM-01'),
+        'parent_facility_id' => facilityId('DINKES-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => $dak,
+        'request_number' => 'REQ-PKM-IFK-0001',
+        'period' => now()->startOfMonth()->toDateString(),
+        'status' => 'submitted',
+        'created_by' => $maker->id,
+    ]);
+
+    $request->items()->create([
+        'drug_id' => Drug::query()->firstOrFail()->id,
+        'qty_requested_base' => 50,
+    ]);
+
+    Sanctum::actingAs(distUser('kepala.gudang@ruang-obat.test'));
+
+    $this->getJson('/api/v1/stock-requests?status=submitted')
+        ->assertOk()
+        ->assertJsonFragment(['request_number' => 'REQ-PKM-IFK-0001']);
+
+    $this->postJson("/api/v1/stock-requests/{$request->id}/approve")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'approved');
+
+    expect((float) $request->items()->firstOrFail()->qty_approved_base)->toBe(50.0);
+});
+
+it('reports in-transit aging in the distribution list', function () {
+    $distribution = issuePustuDistribution();
+
+    $response = $this->getJson('/api/v1/distributions?status=in_transit')
+        ->assertOk()
+        ->assertJsonFragment(['sbbk_number' => $distribution['sbbk_number']]);
+
+    $row = collect($response->json('data'))->firstWhere('id', $distribution['id']);
+
+    expect($row)->not->toBeNull()
+        ->and($row)->toHaveKey('in_transit_days')
+        ->and($row['in_transit_days'])->toBe(0);
+});
+
+it('rejects a request reference that does not match the sbbk header', function () {
+    seedPkmStock();
+
+    $dak = FundSource::query()->where('code', 'DAK')->value('id');
+
+    $request = StockRequest::query()->create([
+        'facility_id' => facilityId('PUSTU-01'),
+        'parent_facility_id' => facilityId('PKM-01'),
+        'request_type' => 'ROUTINE',
+        'fund_source_id' => $dak,
+        'request_number' => 'REQ-MISMATCH-0001',
+        'period' => now()->startOfMonth()->toDateString(),
+        'status' => 'approved',
+        'created_by' => distUser('operator.pustu@ruang-obat.test')->id,
+    ]);
+
+    $request->items()->create([
+        'drug_id' => Drug::query()->where('generic_name', 'parasetamol')->where('dosage_form', 'TABLET')->value('id'),
+        'qty_requested_base' => 10,
+        'qty_approved_base' => 10,
+    ]);
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $this->postJson('/api/v1/distributions', [
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-02'),
+        'request_id' => $request->id,
+        'fund_source_id' => $dak,
+        'items' => [[
+            'drug_id' => $request->items()->firstOrFail()->drug_id,
+            'fund_source_id' => $dak,
+            'qty_issued_base' => 5,
+        ]],
+    ])->assertStatus(422)->assertJsonValidationErrors('request_id');
+});
+
+it('stores and serves the signed bast file to authorized users only', function () {
+    Storage::fake('local');
+
+    $distribution = issuePustuDistribution();
+
+    Sanctum::actingAs(distUser('operator.pustu@ruang-obat.test'));
+
+    $bast = $this->post('/api/v1/bast', [
+        'distribution_id' => $distribution['id'],
+        'items' => [[
+            'distribution_item_id' => $distribution['items'][0]['id'],
+            'qty_received_base' => 20,
+        ]],
+        'signed_file' => UploadedFile::fake()->create('bast.pdf', 120, 'application/pdf'),
+    ], ['Accept' => 'application/json'])->assertCreated()->json('data');
+
+    expect($bast['signed_file_path'])->not->toBeNull();
+
+    Storage::disk('local')->assertExists($bast['signed_file_path']);
+
+    $this->get("/api/v1/bast/{$bast['id']}/signed-file")->assertOk();
+
+    Sanctum::actingAs(distUser('apoteker.rs@ruang-obat.test'));
+
+    $this->get("/api/v1/bast/{$bast['id']}/signed-file")->assertForbidden();
 });

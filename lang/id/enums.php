@@ -150,6 +150,7 @@ return [
         'DISTRIBUTION_OUT' => 'Distribusi Keluar',
         'DISTRIBUTION_IN' => 'Distribusi Masuk',
         'USAGE' => 'Pemakaian',
+        'USAGE_VOID' => 'Pembatalan Pemakaian',
         'OPNAME_ADJ' => 'Penyesuaian Opname',
         'RETURN_OUT' => 'Retur Keluar',
         'RETURN_IN' => 'Retur Masuk',

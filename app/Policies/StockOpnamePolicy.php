@@ -31,12 +31,16 @@ class StockOpnamePolicy extends BaseResourcePolicy
     public function update(User $user, Model $model): bool
     {
         return $this->allows($user, 'update') && $model instanceof StockOpname
+            && $model->status === 'draft'
+            && (int) $model->created_by === (int) $user->getKey()
             && (new FacilityAccess($user))->canWrite($model->facility_id);
     }
 
     public function delete(User $user, Model $model): bool
     {
         return $this->allows($user, 'delete') && $model instanceof StockOpname
+            && $model->status === 'draft'
+            && (int) $model->created_by === (int) $user->getKey()
             && (new FacilityAccess($user))->canWrite($model->facility_id);
     }
 

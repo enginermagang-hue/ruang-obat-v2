@@ -25,7 +25,15 @@ class ForecastController extends ApiController
 
         $query = FacilityQuery::apply(ForecastModel::query()->with(['drug', 'facility']), $request->user())
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->when($request->filled('drug_id'), fn ($q) => $q->where('drug_id', (int) $request->query('drug_id')));
+            ->when($request->filled('facility_id'), fn ($q) => $q->where('facility_id', (int) $request->query('facility_id')))
+            ->when($request->filled('drug_id'), fn ($q) => $q->where('drug_id', (int) $request->query('drug_id')))
+            ->when($request->filled('q'), function ($q) use ($request): void {
+                $term = '%'.$request->string('q')->trim().'%';
+                $q->whereHas('drug', function ($drug) use ($term): void {
+                    $drug->where('generic_name', 'like', $term)
+                        ->orWhere('brand_name', 'like', $term);
+                });
+            });
 
         return $this->paginated(
             $this->applySort($query, $request, ['id', 'trained_at', 'mape'], 'id')->paginate($this->perPage($request))

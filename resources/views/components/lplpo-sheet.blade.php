@@ -7,6 +7,8 @@
     'subUnits' => [],
     'drugNames' => [],
     'unit' => null,
+    'showGranted' => false,
+    'grantedEditable' => false,
 ])
 
 @php
@@ -20,9 +22,20 @@
         $requested = (float) ($line['requested_base'] ?? max(0, $stockOptimum - $stockEnd));
 
         $drugId = $line['drug_id'] ?? null;
-        $drug = $line['drug'] ?? $line['drug_name'] ?? ($drugId !== null ? ($drugNames[$drugId] ?? null) : null) ?? ($drugId !== null ? __('components.lplpo.drug_fallback', ['id' => $drugId]) : '—');
+        $drugValue = $line['drug'] ?? null;
+
+        if (is_array($drugValue)) {
+            $drugValue = collect([
+                $drugValue['generic_name'] ?? null,
+                $drugValue['strength'] ?? null,
+                $drugValue['dosage_form'] ?? null,
+            ])->filter()->join(' · ');
+        }
+
+        $drug = $drugValue ?? $line['drug_name'] ?? ($drugId !== null ? ($drugNames[$drugId] ?? null) : null) ?? ($drugId !== null ? __('components.lplpo.drug_fallback', ['id' => $drugId]) : '—');
 
         return [
+            'id' => $line['id'] ?? null,
             'drug' => $drug,
             'stock_start_base' => $start,
             'received_base' => $received,
@@ -31,6 +44,7 @@
             'stock_end_base' => $stockEnd,
             'stock_optimum_base' => $stockOptimum,
             'requested_base' => $requested,
+            'granted_base' => isset($line['granted_base']) ? (float) $line['granted_base'] : null,
             'note' => $line['note'] ?? null,
             'per_fund' => $line['per_fund'] ?? $line['per_fund_json'] ?? [],
         ];
@@ -39,7 +53,10 @@
     $normalizedLines = collect($lines)->map($normalize)->values()->all();
 
     $normalizedSubUnits = collect($subUnits)->map(function (array $subUnit) use ($normalize): array {
-        $name = $subUnit['name'] ?? $subUnit['facility']['name'] ?? __('components.lplpo.subunit_fallback');
+        $name = $subUnit['name']
+            ?? $subUnit['facility']['name']
+            ?? $subUnit['snapshot_json']['facility']['name']
+            ?? __('components.lplpo.subunit_fallback');
         $subLines = $subUnit['lines'] ?? $subUnit['snapshot_json']['lines'] ?? [];
 
         return [
@@ -60,6 +77,7 @@
         'stock_end_base' => $sum($normalizedLines, 'stock_end_base'),
         'stock_optimum_base' => $sum($normalizedLines, 'stock_optimum_base'),
         'requested_base' => $sum($normalizedLines, 'requested_base'),
+        'granted_base' => $sum($normalizedLines, 'granted_base'),
     ];
 
     $periodLabel = $period;
@@ -115,6 +133,8 @@
         'totals' => $totals,
         'compact' => false,
         'showFund' => false,
+        'showGranted' => $showGranted,
+        'grantedEditable' => $grantedEditable,
     ])
 
     @if ($normalizedSubUnits !== [])

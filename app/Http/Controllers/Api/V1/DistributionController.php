@@ -6,6 +6,7 @@ use App\Enums\FacilityScope;
 use App\Http\Requests\DistributionRequest;
 use App\Models\Distribution;
 use App\Models\FundSource;
+use App\Models\StockRequest;
 use App\Models\User;
 use App\Services\Distribution\DistributionIssuer;
 use App\Support\AuditLogger;
@@ -23,8 +24,10 @@ class DistributionController extends ApiController
         $this->authorize('viewAny', Distribution::class);
 
         $query = Distribution::query()
-            ->with(['fromFacility', 'toFacility', 'fundSource'])
+            ->with(['fromFacility', 'toFacility', 'fundSource', 'inTransit'])
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('from_facility_id'), fn ($q) => $q->where('from_facility_id', $request->integer('from_facility_id')))
+            ->when($request->filled('to_facility_id'), fn ($q) => $q->where('to_facility_id', $request->integer('to_facility_id')))
             ->when($request->filled('q'), fn ($q) => $q->where('sbbk_number', 'like', '%'.$request->string('q').'%'));
 
         /** @var User $user */
@@ -40,7 +43,13 @@ class DistributionController extends ApiController
 
         $this->applySort($query, $request, ['id', 'sbbk_number', 'status', 'issued_at'], 'id');
 
-        return $this->paginated($query->paginate($this->perPage($request)));
+        $paginator = $query
+            ->paginate($this->perPage($request))
+            ->through(fn (Distribution $distribution): array => array_merge($distribution->toArray(), [
+                'in_transit_days' => $distribution->inTransit?->days_in_transit,
+            ]));
+
+        return $this->paginated($paginator);
     }
 
     public function store(DistributionRequest $request): JsonResponse
@@ -65,6 +74,21 @@ class DistributionController extends ApiController
             if (is_array($item) && (int) $item['fund_source_id'] !== (int) $data['fund_source_id']) {
                 throw ValidationException::withMessages([
                     'items' => 'Sumber dana item harus sama dengan sumber dana distribusi.',
+                ]);
+            }
+        }
+
+        if (! empty($data['request_id'])) {
+            $stockRequest = StockRequest::query()->findOrFail($data['request_id']);
+
+            $matchesRequest = $stockRequest->status === 'approved'
+                && (int) $stockRequest->parent_facility_id === (int) $data['from_facility_id']
+                && (int) $stockRequest->facility_id === (int) $data['to_facility_id']
+                && (int) $stockRequest->fund_source_id === (int) $data['fund_source_id'];
+
+            if (! $matchesRequest) {
+                throw ValidationException::withMessages([
+                    'request_id' => __('distribution.errors.request_mismatch'),
                 ]);
             }
         }

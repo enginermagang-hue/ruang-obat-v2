@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\FundSourceRequest;
 use App\Models\FundSource;
 use App\Support\AuditLogger;
+use App\Support\MasterDataDeletion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -58,9 +59,9 @@ class FundSourceController extends ApiController
     {
         $this->authorize('delete', $fundSource);
 
-        if ($fundSource->budgets()->exists() || $fundSource->stockLots()->exists()) {
+        if (MasterDataDeletion::fundSourceIsUsed($fundSource)) {
             return response()->json([
-                'message' => 'Sumber dana masih dipakai pada pagu atau stok.',
+                'message' => __('master.delete.fund_source_used'),
             ], 422);
         }
 
@@ -69,6 +70,6 @@ class FundSourceController extends ApiController
 
         AuditLogger::write('MASTER', 'fund_source.deleted', $fundSource, $before, null);
 
-        return $this->ok(['message' => 'Sumber dana dihapus.']);
+        return $this->ok(['message' => __('master.delete.fund_source_success')]);
     }
 }

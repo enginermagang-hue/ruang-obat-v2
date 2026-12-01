@@ -1,5 +1,5 @@
 @props([
-    'name',
+    'name' => null,
     'label' => null,
     'options' => [],
     'selected' => null,
@@ -11,13 +11,19 @@
     'search' => null,
     'id' => null,
     'wrapperClass' => '',
+    'ariaLabel' => null,
+    'size' => 'md',
+    'config' => [],
 ])
 
 @php
-    $inputId = $id ?? $name;
-    $fieldError = $error ?? ($errors->has($name) ? $errors->first($name) : null);
+    $inputId = $id ?? $name ?? 'select-'.Str::random(8);
+    $fieldError = $error ?? (
+        $name !== null && isset($errors) && $errors->has($name) ? $errors->first($name) : null
+    );
     $describedBy = $fieldError ? $inputId.'-error' : ($hint ? $inputId.'-hint' : '');
-    $current = (string) old($name, $selected ?? '');
+    $current = $name !== null ? (string) old($name, $selected ?? '') : (string) ($selected ?? '');
+    $isSmall = $size === 'sm';
 
     $normalized = [];
     foreach ($options as $key => $option) {
@@ -37,28 +43,33 @@
         ? 'border-red-400 focus:border-red-500 focus:ring-red-500/25'
         : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/25';
     $toggleClasses = implode(' ', [
-        'flex w-full flex-row-reverse items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2.5 text-left text-sm text-slate-900 shadow-sm',
+        'flex w-full flex-row-reverse items-center justify-between gap-2 rounded-lg border bg-white text-left text-slate-900 shadow-sm',
         'focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
+        $isSmall ? 'px-2.5 py-2 text-xs' : 'px-3 py-2.5 text-sm',
         $stateClasses,
         $disabled ? 'cursor-not-allowed opacity-60' : '',
     ]);
+    $labelClasses = $isSmall
+        ? 'mb-1 block text-xs font-medium text-slate-600'
+        : 'mb-1.5 block text-sm font-medium text-slate-700';
 
-    $toggleAria = $label !== null ? ' aria-label="'.e($label).'"' : '';
+    $toggleLabel = $label ?? $ariaLabel;
+    $toggleAria = $toggleLabel !== null ? ' aria-label="'.e($toggleLabel).'"' : '';
     if ($required) {
         $toggleAria .= ' aria-required="true"';
     }
 
-    $config = json_encode(preline_select_config([
+    $selectConfig = json_encode(preline_select_config(array_merge($config, [
         'placeholder' => $placeholder,
         'hasSearch' => $hasSearch,
         'toggleClasses' => $toggleClasses,
         'toggleAria' => $toggleAria,
-    ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    ])), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 @endphp
 
 <div class="{{ $wrapperClass }}">
     @if ($label)
-        <label for="{{ $inputId }}" class="mb-1.5 block text-sm font-medium text-slate-700">
+        <label for="{{ $inputId }}" class="{{ $labelClasses }}">
             {{ $label }}
             @if ($required)
                 <span class="text-red-500" aria-hidden="true">*</span>
@@ -68,8 +79,8 @@
 
     <select
         id="{{ $inputId }}"
-        name="{{ $name }}"
-        data-hs-select='{{ $config }}'
+        @if ($name !== null) name="{{ $name }}" @endif
+        data-hs-select='{{ $selectConfig }}'
         @if ($disabled) disabled @endif
         @if ($required) required @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
@@ -85,13 +96,15 @@
     @if ($fieldError)
         <p id="{{ $inputId }}-error" class="mt-1.5 text-sm text-red-600">{{ $fieldError }}</p>
     @else
-        <p
-            id="{{ $inputId }}-error"
-            x-show="typeof errors !== 'undefined' && errors[{{ Js::from($name) }}]"
-            x-cloak
-            x-text="typeof errors !== 'undefined' ? errors[{{ Js::from($name) }}]?.[0] : ''"
-            class="mt-1.5 text-sm text-red-600"
-        ></p>
+        @if ($name !== null)
+            <p
+                id="{{ $inputId }}-error"
+                x-show="typeof errors !== 'undefined' && errors[{{ Js::from($name) }}]"
+                x-cloak
+                x-text="typeof errors !== 'undefined' ? errors[{{ Js::from($name) }}]?.[0] : ''"
+                class="mt-1.5 text-sm text-red-600"
+            ></p>
+        @endif
         @if ($hint)
             <p id="{{ $inputId }}-hint" class="mt-1.5 text-xs leading-relaxed text-slate-500">{{ $hint }}</p>
         @endif

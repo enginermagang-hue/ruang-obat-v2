@@ -61,6 +61,27 @@ it('scopes the stock list to visible facilities', function () {
         ->assertJsonCount(3, 'data');
 });
 
+it('filters by facility for dinas but keeps isolation for facility users', function () {
+    stockLotFixture('PKM-01', 100, 'PKM-FILTER', now()->addMonths(3)->toDateString());
+    stockLotFixture('PUSTU-01', 50, 'PUSTU-FILTER', now()->addMonths(3)->toDateString());
+
+    $pkmId = Facility::query()->where('code', 'PKM-01')->value('id');
+    $pustuId = Facility::query()->where('code', 'PUSTU-01')->value('id');
+
+    Sanctum::actingAs(stockLotUser('admin@ruang-obat.test'));
+
+    $this->getJson('/api/v1/stock-lots?facility_id='.$pkmId)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.batch_no', 'PKM-FILTER');
+
+    Sanctum::actingAs(stockLotUser('operator.pkm@ruang-obat.test'));
+
+    $this->getJson('/api/v1/stock-lots?facility_id='.$pustuId)
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+});
+
 it('excludes empty lots by default and filters by expired bucket', function () {
     stockLotFixture('PKM-01', 100, 'LOT-OK', now()->addMonths(18)->toDateString());
     stockLotFixture('PKM-01', 25, 'LOT-NEAR', now()->addMonths(3)->toDateString());

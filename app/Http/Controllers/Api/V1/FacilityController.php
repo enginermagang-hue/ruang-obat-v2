@@ -6,6 +6,7 @@ use App\Http\Requests\FacilityRequest;
 use App\Models\Facility;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
+use App\Support\MasterDataDeletion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -66,9 +67,9 @@ class FacilityController extends ApiController
     {
         $this->authorize('delete', $facility);
 
-        if ($facility->children()->exists() || $facility->users()->exists()) {
+        if (MasterDataDeletion::facilityIsUsed($facility)) {
             return response()->json([
-                'message' => 'Fasilitas masih memiliki sub-fasilitas atau pengguna aktif.',
+                'message' => __('master.delete.facility_used'),
             ], 422);
         }
 
@@ -77,6 +78,6 @@ class FacilityController extends ApiController
 
         AuditLogger::write('MASTER', 'facility.deleted', $facility, $before, null);
 
-        return $this->ok(['message' => 'Fasilitas dihapus.']);
+        return $this->ok(['message' => __('master.delete.facility_success')]);
     }
 }

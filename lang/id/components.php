@@ -15,6 +15,9 @@ return [
 
     'table' => [
         'search_placeholder' => 'Cari…',
+        'filter' => 'Filter',
+        'reset_filters' => 'Reset filter',
+        'close_filters' => 'Tutup',
         'empty_title' => 'Belum ada data',
         'loading' => 'Memuat data',
         'rows_per_page' => 'Baris per halaman',
@@ -52,6 +55,13 @@ return [
         'checker' => 'Disetujui oleh',
         'unassigned' => 'Belum ditentukan',
         'violation' => 'Pembuat dan penyetuju tidak boleh orang yang sama (segregation of duties).',
+    ],
+
+    'confirm_dialog' => [
+        'title' => 'Konfirmasi tindakan',
+        'confirm' => 'Lanjutkan',
+        'cancel' => 'Batal',
+        'close' => 'Tutup dialog',
     ],
 
     'doc' => [
@@ -228,6 +238,7 @@ return [
             'remaining' => 'Sisa',
             'so' => 'SO',
             'request' => 'Permintaan',
+            'granted' => 'Pemberian',
         ],
         'empty' => 'Tidak ada baris LPLPO untuk periode ini.',
         'total' => 'Total',

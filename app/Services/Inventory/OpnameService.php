@@ -32,34 +32,66 @@ final class OpnameService
                 'created_by' => $actor->getKey(),
             ]);
 
-            foreach ((array) $data['lines'] as $line) {
-                if (! is_array($line)) {
-                    continue;
-                }
-
-                /** @var StockLot $lot */
-                $lot = StockLot::query()->whereKey($line['stock_lot_id'])->firstOrFail();
-
-                if ((int) $lot->facility_id !== (int) $data['facility_id']) {
-                    abort(422, 'Baris opname memuat lot dari fasilitas lain.');
-                }
-
-                $system = (float) $lot->qty_on_hand_base;
-                $physical = (float) $line['physical_qty_base'];
-
-                StockOpnameLine::query()->create([
-                    'opname_id' => $opname->getKey(),
-                    'stock_lot_id' => $lot->getKey(),
-                    'system_qty_base' => $system,
-                    'physical_qty_base' => $physical,
-                    'diff_base' => $physical - $system,
-                    'reason' => (string) $line['reason'],
-                    'photo_path' => $line['photo_path'] ?? null,
-                ]);
-            }
+            $this->replaceLines($opname, $data);
 
             return $opname->refresh();
         });
+    }
+
+    /**
+     * Ubah draft opname: baris diganti dan snapshot sistem dihitung ulang.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function update(StockOpname $opname, array $data): StockOpname
+    {
+        return DB::transaction(function () use ($opname, $data): StockOpname {
+            if ($opname->status !== 'draft') {
+                abort(422, 'Hanya opname draft yang bisa diubah.');
+            }
+
+            $opname->forceFill([
+                'facility_id' => (int) $data['facility_id'],
+                'period' => $data['period'],
+            ])->save();
+
+            $opname->lines()->delete();
+            $this->replaceLines($opname, $data);
+
+            return $opname->refresh();
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function replaceLines(StockOpname $opname, array $data): void
+    {
+        foreach ((array) $data['lines'] as $line) {
+            if (! is_array($line)) {
+                continue;
+            }
+
+            /** @var StockLot $lot */
+            $lot = StockLot::query()->whereKey($line['stock_lot_id'])->firstOrFail();
+
+            if ((int) $lot->facility_id !== (int) $data['facility_id']) {
+                abort(422, 'Baris opname memuat lot dari fasilitas lain.');
+            }
+
+            $system = (float) $lot->qty_on_hand_base;
+            $physical = (float) $line['physical_qty_base'];
+
+            StockOpnameLine::query()->create([
+                'opname_id' => $opname->getKey(),
+                'stock_lot_id' => $lot->getKey(),
+                'system_qty_base' => $system,
+                'physical_qty_base' => $physical,
+                'diff_base' => $physical - $system,
+                'reason' => (string) ($line['reason'] ?? ''),
+                'photo_path' => $line['photo_path'] ?? null,
+            ]);
+        }
     }
 
     public function submit(StockOpname $opname): StockOpname
@@ -92,6 +124,12 @@ final class OpnameService
 
                 $current = (float) $lot->qty_on_hand_base;
                 $diff = (float) $line->diff_base;
+
+                // Baris tanpa selisih tidak perlu menulis mutasi ledger.
+                if (abs($diff) < 0.0001) {
+                    continue;
+                }
+
                 $newBalance = $current + $diff;
 
                 if ($newBalance < 0) {

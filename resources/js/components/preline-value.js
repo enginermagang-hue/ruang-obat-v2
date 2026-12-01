@@ -173,7 +173,16 @@ export const setFormFieldValue = (form, name, value) => {
     // `namedItem()` ikut mencocokkan `id`, sehingga `x-inputs.rupiah` (input
     // tampilan ber-id sama dengan nama field) mengembalikan RadioNodeList.
     // Filter lewat atribut `name` agar hanya kontrol pengirim nilai terpilih.
-    const controls = Array.from(form.elements).filter((element) => element.name === name);
+    const controls = (() => {
+        const exact = Array.from(form.elements).filter((element) => element.name === name);
+
+        // Checkbox grup (mis. peran pengguna) dikirim sebagai `name[]`.
+        if (exact.length > 0) {
+            return exact;
+        }
+
+        return Array.from(form.elements).filter((element) => element.name === `${name}[]`);
+    })();
 
     if (controls.length === 0) {
         return;

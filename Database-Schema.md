@@ -1,6 +1,6 @@
 # Database Schema — Ruang Obat
 
-Versi: 1.2 (2026-11-30) | Rujukan: `PRD.md` v1.4, `Tech-Stack.md` v1.4 | Status: Draft untuk
+Versi: 1.4 (2026-12-01) | Rujukan: `PRD.md` v1.6, `Tech-Stack.md` v1.4 | Status: Draft untuk
 Verifikasi
 
 > Konvensi mengikat. Semua mutasi stok = append-only ledger. Uang & kuantitas pakai `DECIMAL`, bukan
@@ -48,8 +48,8 @@ hanya muncul di label tampilan (§2.1).
   `cancelled`
 - `rkos.status`: `draft`, `submitted`, `verified`, `rejected`, `sent`
 - `opnames.status`: `draft`, `pending`, `approved`, `rejected`
-- `stock_ledger.doc_type`: `RECEIPT`, `DISTRIBUTION_OUT`, `DISTRIBUTION_IN`, `USAGE`, `OPNAME_ADJ`,
-  `RETURN_OUT`, `RETURN_IN`, `DESTRUCTION`, `TRANSIT_OUT`, `TRANSIT_IN`, `SHORTAGE`
+- `stock_ledger.doc_type`: `RECEIPT`, `DISTRIBUTION_OUT`, `DISTRIBUTION_IN`, `USAGE`, `USAGE_VOID`,
+  `OPNAME_ADJ`, `RETURN_OUT`, `RETURN_IN`, `DESTRUCTION`, `TRANSIT_OUT`, `TRANSIT_IN`, `SHORTAGE`
 - `stock_lots.state`: `AVAILABLE`, `IN_TRANSIT`, `QUARANTINE`, `DESTROYED`, `RETURNED`
 - `usages.activity_type`: `prescription`, `procedure`, `outreach`, `damaged`, `expired`, `shrinkage`
 - `bast_discrepancies.reason`: `damaged`, `lost`, `short_shipped`
@@ -399,10 +399,14 @@ Memicu ledger `SHORTAGE`.
 | activity_type     | varchar(32)          | `prescription`,`procedure`,`outreach`,`damaged`,`expired`,`shrinkage` |
 | fund_source_id FK |                      |                                                                       |
 | used_at date      |                      |                                                                       |
+| voided_at         | timestamp nullable   | void pemakaian (FR-17/BR-07)                                          |
+| voided_by         | bigint nullable      | user yang mem-void                                                    |
+| void_reason       | text nullable        | alasan wajib saat void                                                |
 | created_by FK     |                      |                                                                       |
 | timestamps        |                      |                                                                       |
 
-Index: `(facility_id, used_at)`, `(drug_id, used_at)`.
+Index: `(facility_id, used_at)`, `(drug_id, used_at)`, `(facility_id, voided_at)`. Dokumen asli
+tidak diedit/dihapus; void menulis ledger `USAGE_VOID` dan mengembalikan qty ke lot asal.
 
 ### 7.2 `lplpo_reports`
 
@@ -437,9 +441,10 @@ final per Pustu agar konsolidasi tidak berubah retroaktif.
 ### 8.1 `rkos`, `rko_lines`
 
 Header:
-`id, facility_id, year smallint, source_channel (`VIA_IFK`/`SELF_MANAGED`), status, submitted_at, verified_by nullable, verified_at, rejection_note, timestamps`.
+`id, facility_id, year smallint, source_channel (`VIA_IFK`/`SELF_MANAGED`), status, submitted_at, verified_by nullable, verified_at, rejection_note, created_by nullable, timestamps`.
 Unique `(facility_id, year)`. Line:
 `id, rko_id, drug_id, avg_usage_12m, buffer_pct, lead_time_months, stock_end_base, need_base (generated A), justification text nullable`.
+`created_by` menyimpan pembuat agar SoD pembuat ≠ verifikator dapat ditegakkan.
 
 ### 8.2 `forecast_datasets` (snapshot data latih — wajib audit)
 
@@ -607,6 +612,9 @@ facilities 1─* forecast_datasets / forecast_models
 10. `forecast_models` untuk `(facility_id, drug_id)` hanya boleh satu berstatus `ready`; versi lama
     tetap disimpan (bukan dihapus) untuk audit.
 11. ANN dilarang dibuat bila histori < 12 bulan — dicek di service sebelum insert (FR-08).
+12. Master data hanya boleh dihapus bila belum direferensikan transaksi. Bila sudah dipakai, admin
+    menonaktifkan (`is_active = false`) agar dokumen, ledger, dan laporan historis tetap utuh; guard
+    aplikasi `App\Support\MasterDataDeletion` mengembalikan 422 sebelum delete dijalankan.
 
 Status implementasi (2026-11-30): butir 1, 2, 4, 5 sudah diimplementasikan sebagai trigger/CHECK
 migration untuk MySQL (`2026_11_30_153200_add_integrity_constraints`); butir 3, 7, 9, 10, 11

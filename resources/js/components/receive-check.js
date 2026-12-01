@@ -104,7 +104,9 @@ Alpine.data('receiveCheck', (config = {}) => ({
                 this.$dispatch('receive-success', { data: payload?.data ?? payload });
 
                 if (this.redirect) {
-                    window.location.assign(this.redirect);
+                    const createdId = payload?.data?.id ?? payload?.id ?? '';
+
+                    window.location.assign(String(this.redirect).replace(':id', String(createdId)));
                 }
             })
             .catch((error) => {

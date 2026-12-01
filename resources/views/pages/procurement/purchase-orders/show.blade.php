@@ -54,6 +54,14 @@
                         {{ __('procurement.show.edit') }}
                     </x-button>
                 @endif
+                <x-button size="sm" variant="secondary" :href="route('documents.po.pdf', $order)">
+                    <x-slot:icon><x-icon name="printer" class="size-4" /></x-slot:icon>
+                    {{ __('export.buttons.pdf') }}
+                </x-button>
+                <x-button size="sm" variant="secondary" :href="route('documents.po.xlsx', $order)">
+                    <x-slot:icon><x-icon name="document" class="size-4" /></x-slot:icon>
+                    {{ __('export.buttons.xlsx') }}
+                </x-button>
                 <x-button size="sm" variant="secondary" :href="route('procurement.purchase-orders.index')">
                     <x-slot:icon><x-icon name="chevron-down" class="size-4 rotate-90" /></x-slot:icon>
                     {{ __('procurement.show.back') }}

@@ -1,6 +1,8 @@
 @php
     $isCompact = (bool) ($compact ?? false);
     $showFund = (bool) ($showFund ?? false);
+    $showGranted = (bool) ($showGranted ?? false);
+    $grantedEditable = (bool) ($grantedEditable ?? false);
 @endphp
 
 <div class="overflow-x-auto">
@@ -15,6 +17,9 @@
                 <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.remaining') }}</th>
                 <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.so') }}</th>
                 <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.request') }}</th>
+                @if ($showGranted)
+                    <th scope="col" class="px-3 py-2.5 text-right">{{ __('components.lplpo_table.columns.granted') }}</th>
+                @endif
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -44,10 +49,28 @@
                             {{ format_qty($line['requested_base']) }}
                         </span>
                     </td>
+                    @if ($showGranted)
+                        <td class="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                            @if ($grantedEditable && ($line['id'] ?? null) !== null)
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    data-granted
+                                    data-line-id="{{ $line['id'] }}"
+                                    value="{{ (float) ($line['granted_base'] ?? $line['requested_base']) }}"
+                                    aria-label="{{ __('components.lplpo_table.columns.granted') }} {{ $line['drug'] }}"
+                                    class="block w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-sm tabular-nums text-slate-900 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/25"
+                                >
+                            @else
+                                {{ ($line['granted_base'] ?? null) === null ? '—' : format_qty($line['granted_base']) }}
+                            @endif
+                        </td>
+                    @endif
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="px-3 py-10 text-center text-sm text-slate-400">{{ __('components.lplpo_table.empty') }}</td>
+                    <td colspan="{{ 8 + ($showGranted ? 1 : 0) }}" class="px-3 py-10 text-center text-sm text-slate-400">{{ __('components.lplpo_table.empty') }}</td>
                 </tr>
             @endforelse
         </tbody>
@@ -62,6 +85,9 @@
                     <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['stock_end_base']) }}</td>
                     <td class="px-3 py-2.5 text-right tabular-nums">{{ format_qty($totals['stock_optimum_base']) }}</td>
                     <td class="px-3 py-2.5 text-right tabular-nums text-emerald-800">{{ format_qty($totals['requested_base']) }}</td>
+                    @if ($showGranted)
+                        <td class="px-3 py-2.5 text-right tabular-nums text-emerald-800">{{ format_qty($totals['granted_base'] ?? 0) }}</td>
+                    @endif
                 </tr>
             </tfoot>
         @endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\StockLot;
 use App\Services\Dashboard\DashboardSummary;
+use App\Support\FacilityAccess;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,7 +24,24 @@ class StockPageController extends Controller
 
         return view('pages.stock.index', [
             'summary' => (new DashboardSummary($request->user()))->build(),
+            'canFilterFacility' => $this->canFilterFacility($request),
         ]);
+    }
+
+    /**
+     * Filter fasilitas hanya untuk pengguna Dinas yang dapat membaca lebih dari
+     * satu fasilitas (Admin Dinas). Gudang IFK, PKM, Pustu, dan RS tetap melihat
+     * fasilitasnya sendiri tanpa filter (PRD §4.1).
+     */
+    private function canFilterFacility(Request $request): bool
+    {
+        $user = $request->user();
+
+        if ($user->facility?->type !== 'DINKES') {
+            return false;
+        }
+
+        return count((new FacilityAccess($user))->visibleFacilityIds()) > 1;
     }
 
     public function show(StockLot $stock_lot): View

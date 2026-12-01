@@ -24,9 +24,17 @@ class RkoController extends ApiController
     {
         $this->authorize('viewAny', Rko::class);
 
-        $query = FacilityQuery::apply(Rko::query()->with(['facility']), $request->user())
+        $query = FacilityQuery::apply(
+            Rko::query()->with(['facility', 'creator:id,name'])->withCount('lines'),
+            $request->user(),
+        )
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->when($request->filled('year'), fn ($q) => $q->where('year', (int) $request->query('year')));
+            ->when($request->filled('year'), fn ($q) => $q->where('year', (int) $request->query('year')))
+            ->when($request->filled('q'), function ($q) use ($request): void {
+                $term = '%'.$request->string('q')->trim().'%';
+                $q->whereHas('facility', fn ($facility) => $facility->where('name', 'like', $term)
+                    ->orWhere('code', 'like', $term));
+            });
 
         $this->applySort($query, $request, ['id', 'year', 'status'], 'id');
 
@@ -56,7 +64,7 @@ class RkoController extends ApiController
     {
         $this->authorize('view', $rko);
 
-        return $this->ok($rko->load(['lines.drug', 'facility', 'verifiedBy'])->toArray());
+        return $this->ok($rko->load(['lines.drug', 'facility', 'creator:id,name', 'verifiedBy'])->toArray());
     }
 
     public function submit(Rko $rko): JsonResponse

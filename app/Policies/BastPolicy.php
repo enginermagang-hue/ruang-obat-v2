@@ -18,7 +18,14 @@ class BastPolicy extends BaseResourcePolicy
 
     public function view(User $user, Model $model): bool
     {
-        return $this->allows($user, 'read') && $this->ownsDistributingFacility($user, $model, write: false);
+        if (! $this->allows($user, 'read') || ! $model instanceof Bast) {
+            return false;
+        }
+
+        $access = new FacilityAccess($user);
+
+        return $access->canRead($model->distribution?->from_facility_id)
+            || $access->canRead($model->distribution?->to_facility_id);
     }
 
     public function update(User $user, Model $model): bool

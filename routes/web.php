@@ -1,10 +1,21 @@
 <?php
 
+use App\Http\Controllers\Web\AuditPageController;
+use App\Http\Controllers\Web\BastPageController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\DistributionPageController;
+use App\Http\Controllers\Web\DocumentExportController;
+use App\Http\Controllers\Web\ForecastPageController;
+use App\Http\Controllers\Web\LplpoPageController;
 use App\Http\Controllers\Web\MasterDataPageController;
 use App\Http\Controllers\Web\PurchaseOrderPageController;
 use App\Http\Controllers\Web\ReceiptPageController;
+use App\Http\Controllers\Web\RkoPageController;
+use App\Http\Controllers\Web\StockOpnamePageController;
 use App\Http\Controllers\Web\StockPageController;
+use App\Http\Controllers\Web\StockRequestPageController;
+use App\Http\Controllers\Web\UsagePageController;
+use App\Http\Controllers\Web\UserPageController;
 use App\Models\Drug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +41,58 @@ Route::middleware('auth')->group(function () {
     Route::get('/penerimaan', [ReceiptPageController::class, 'index'])->name('procurement.receipts.index');
     Route::get('/penerimaan/buat', [ReceiptPageController::class, 'create'])->name('procurement.receipts.create');
     Route::get('/penerimaan/{receipt}', [ReceiptPageController::class, 'show'])->name('procurement.receipts.show');
+
+    Route::get('/permintaan', [StockRequestPageController::class, 'index'])->name('distribution.requests.index');
+    Route::get('/permintaan/buat', [StockRequestPageController::class, 'create'])->name('distribution.requests.create');
+    Route::get('/permintaan/{stock_request}', [StockRequestPageController::class, 'show'])->name('distribution.requests.show');
+    Route::get('/permintaan/{stock_request}/ubah', [StockRequestPageController::class, 'edit'])->name('distribution.requests.edit');
+
+    Route::get('/distribusi', [DistributionPageController::class, 'index'])->name('distribution.sbbk.index');
+    Route::get('/distribusi/buat', [DistributionPageController::class, 'create'])->name('distribution.sbbk.create');
+    Route::get('/distribusi/in-transit', [DistributionPageController::class, 'inTransit'])->name('distribution.sbbk.in-transit');
+    Route::get('/distribusi/{distribution}', [DistributionPageController::class, 'show'])->name('distribution.sbbk.show');
+
+    Route::get('/bast', [BastPageController::class, 'index'])->name('distribution.bast.index');
+    Route::get('/bast/buat', [BastPageController::class, 'create'])->name('distribution.bast.create');
+    Route::get('/bast/{bast}', [BastPageController::class, 'show'])->name('distribution.bast.show');
+
+    Route::get('/pemakaian', [UsagePageController::class, 'index'])->name('inventory.usages.index');
+    Route::get('/pemakaian/buat', [UsagePageController::class, 'create'])->name('inventory.usages.create');
+    Route::get('/pemakaian/{usage}', [UsagePageController::class, 'show'])->name('inventory.usages.show');
+
+    Route::get('/opname', [StockOpnamePageController::class, 'index'])->name('inventory.opnames.index');
+    Route::get('/opname/buat', [StockOpnamePageController::class, 'create'])->name('inventory.opnames.create');
+    Route::get('/opname/{stock_opname}', [StockOpnamePageController::class, 'show'])->name('inventory.opnames.show');
+    Route::get('/opname/{stock_opname}/ubah', [StockOpnamePageController::class, 'edit'])->name('inventory.opnames.edit');
+
+    Route::get('/lplpo', [LplpoPageController::class, 'index'])->name('planning.lplpo.index');
+    Route::get('/lplpo/buat', [LplpoPageController::class, 'create'])->name('planning.lplpo.create');
+    Route::get('/lplpo/{lplpo_report}', [LplpoPageController::class, 'show'])->name('planning.lplpo.show');
+
+    Route::get('/rko', [RkoPageController::class, 'index'])->name('planning.rko.index');
+    Route::get('/rko/buat', [RkoPageController::class, 'create'])->name('planning.rko.create');
+    Route::get('/rko/{rko}', [RkoPageController::class, 'show'])->name('planning.rko.show');
+
+    Route::get('/prediksi', [ForecastPageController::class, 'index'])->name('planning.forecast.index');
+    Route::get('/prediksi/buat', [ForecastPageController::class, 'create'])->name('planning.forecast.create');
+    Route::get('/prediksi/{forecast_model}', [ForecastPageController::class, 'show'])->name('planning.forecast.show');
+
+    Route::get('/pengguna', [UserPageController::class, 'index'])->name('administration.users.index');
+    Route::get('/audit', [AuditPageController::class, 'index'])->name('administration.audit.index');
+    Route::get('/audit/{audit_log}', [AuditPageController::class, 'show'])->name('administration.audit.show');
+
+    Route::get('/purchase-order/{purchase_order}/pdf', [DocumentExportController::class, 'purchaseOrderPdf'])->name('documents.po.pdf');
+    Route::get('/purchase-order/{purchase_order}/xlsx', [DocumentExportController::class, 'purchaseOrderXlsx'])->name('documents.po.xlsx');
+    Route::get('/distribusi/{distribution}/pdf', [DocumentExportController::class, 'distributionPdf'])->name('documents.sbbk.pdf');
+    Route::get('/distribusi/{distribution}/xlsx', [DocumentExportController::class, 'distributionXlsx'])->name('documents.sbbk.xlsx');
+    Route::get('/bast/{bast}/pdf', [DocumentExportController::class, 'bastPdf'])->name('documents.bast.pdf');
+    Route::get('/bast/{bast}/xlsx', [DocumentExportController::class, 'bastXlsx'])->name('documents.bast.xlsx');
+    Route::get('/lplpo/{lplpo_report}/pdf', [DocumentExportController::class, 'lplpoPdf'])->name('documents.lplpo.pdf');
+    Route::get('/lplpo/{lplpo_report}/xlsx', [DocumentExportController::class, 'lplpoXlsx'])->name('documents.lplpo.xlsx');
+    Route::get('/rko/{rko}/pdf', [DocumentExportController::class, 'rkoPdf'])->name('documents.rko.pdf');
+    Route::get('/rko/{rko}/xlsx', [DocumentExportController::class, 'rkoXlsx'])->name('documents.rko.xlsx');
+    Route::get('/opname/{stock_opname}/pdf', [DocumentExportController::class, 'opnamePdf'])->name('documents.opname.pdf');
+    Route::get('/opname/{stock_opname}/xlsx', [DocumentExportController::class, 'opnameXlsx'])->name('documents.opname.xlsx');
 });
 
 if (app()->environment(['local', 'testing'])) {

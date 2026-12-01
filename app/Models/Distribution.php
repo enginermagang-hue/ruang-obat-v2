@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Distribution extends Model
 {
@@ -75,18 +76,20 @@ class Distribution extends Model
     }
 
     /**
-     * @return BelongsTo<Bast, $this>
+     * @return HasOne<Bast, $this>
      */
-    public function bast(): BelongsTo
+    public function bast(): HasOne
     {
-        return $this->belongsTo(Bast::class, 'distribution_id');
+        return $this->hasOne(Bast::class, 'distribution_id');
     }
 
     /**
-     * @return BelongsTo<StockInTransit, $this>
+     * Satu baris in-transit per item; dipakai untuk aging SBBK.
+     *
+     * @return HasOne<StockInTransit, $this>
      */
-    public function inTransit(): BelongsTo
+    public function inTransit(): HasOne
     {
-        return $this->belongsTo(StockInTransit::class, 'distribution_id');
+        return $this->hasOne(StockInTransit::class, 'distribution_id')->latestOfMany('id');
     }
 }

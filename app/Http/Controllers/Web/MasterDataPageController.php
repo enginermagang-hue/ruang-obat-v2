@@ -28,6 +28,7 @@ class MasterDataPageController extends Controller
 
         return view('pages.master.drugs', [
             'canManage' => $request->user()->can('create', Drug::class),
+            'canDelete' => $request->user()->can('delete', new Drug),
         ]);
     }
 
@@ -37,6 +38,7 @@ class MasterDataPageController extends Controller
 
         return view('pages.master.suppliers', [
             'canManage' => $request->user()->can('create', Supplier::class),
+            'canDelete' => $request->user()->can('delete', new Supplier),
         ]);
     }
 
@@ -71,7 +73,9 @@ class MasterDataPageController extends Controller
 
         return view('pages.master.fund-sources', [
             'canManage' => $user->can('create', FundSource::class),
+            'canDeleteFundSource' => $user->can('delete', new FundSource),
             'canManageBudget' => $user->can('create', Budget::class),
+            'canDeleteBudget' => $user->can('delete', new Budget),
             'pagus' => $pagus,
             'facilities' => Facility::query()
                 ->whereIn('id', $facilityIds)
@@ -89,6 +93,7 @@ class MasterDataPageController extends Controller
 
         return view('pages.master.facilities', [
             'canManage' => $user->can('create', Facility::class),
+            'canDelete' => $user->can('delete', new Facility),
             'parents' => Facility::query()->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }

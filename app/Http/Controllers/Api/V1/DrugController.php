@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\DrugRequest;
 use App\Models\Drug;
 use App\Support\AuditLogger;
+use App\Support\MasterDataDeletion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -65,11 +66,17 @@ class DrugController extends ApiController
     {
         $this->authorize('delete', $drug);
 
+        if (MasterDataDeletion::drugIsUsed($drug)) {
+            return response()->json([
+                'message' => __('master.delete.drug_used'),
+            ], 422);
+        }
+
         $before = $drug->toArray();
         $drug->delete();
 
         AuditLogger::write('MASTER', 'drug.deleted', $drug, $before, null);
 
-        return $this->ok(['message' => 'Obat dihapus (soft delete).']);
+        return $this->ok(['message' => __('master.delete.drug_success')]);
     }
 }

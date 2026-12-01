@@ -8,10 +8,12 @@ use App\Models\Bast;
 use App\Models\Distribution;
 use App\Models\User;
 use App\Services\Distribution\BastReceiver;
+use App\Services\Storage\AttachmentStore;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BastController extends ApiController
 {
@@ -22,7 +24,7 @@ class BastController extends ApiController
         $this->authorize('viewAny', Bast::class);
 
         $query = Bast::query()
-            ->with(['distribution'])
+            ->with(['distribution.fromFacility', 'distribution.toFacility'])
             ->when($request->filled('q'), fn ($q) => $q->where('bast_number', 'like', '%'.$request->string('q').'%'));
 
         /** @var User $user */
@@ -31,7 +33,10 @@ class BastController extends ApiController
 
         if ($access->scope() !== FacilityScope::ALL) {
             $visible = $access->visibleFacilityIds();
-            $query->whereHas('distribution', fn ($inner) => $inner->whereIn('to_facility_id', $visible));
+            // Pengirim memantau BAST yang diterima anak, penerima melihat miliknya.
+            $query->whereHas('distribution', fn ($inner) => $inner
+                ->whereIn('to_facility_id', $visible)
+                ->orWhereIn('from_facility_id', $visible));
         }
 
         $this->applySort($query, $request, ['id', 'bast_number', 'received_at'], 'id');
@@ -52,11 +57,44 @@ class BastController extends ApiController
             ], 403);
         }
 
-        $bast = $this->receiver->receive($request->user(), $data);
+        $uploadedPath = null;
+
+        if ($request->hasFile('signed_file')) {
+            $uploadedPath = AttachmentStore::put($request->file('signed_file'), 'attachments/bast');
+            $data['signed_file_path'] = $uploadedPath;
+        }
+
+        try {
+            $bast = $this->receiver->receive($request->user(), $data);
+        } catch (\Throwable $exception) {
+            // Jangan tinggalkan berkas yatim bila BAST gagal dibuat (mis. sudah ada).
+            AttachmentStore::delete($uploadedPath);
+
+            throw $exception;
+        }
 
         AuditLogger::write('BAST', 'bast.received', $bast, null, $bast->toArray(), $bast->bast_number);
 
         return $this->created($bast->load(['discrepancies', 'distribution.items'])->toArray());
+    }
+
+    /**
+     * Unduh dokumen BAST bertanda tangan dari disk privat.
+     */
+    public function signedFile(Bast $bast): StreamedResponse|JsonResponse
+    {
+        $this->authorize('view', $bast);
+
+        $extension = pathinfo((string) $bast->signed_file_path, PATHINFO_EXTENSION);
+        $filename = str_replace(['/', '\\'], '-', 'BAST-'.$bast->bast_number).($extension !== '' ? '.'.$extension : '');
+
+        $response = AttachmentStore::download($bast->signed_file_path, $filename);
+
+        if ($response === null) {
+            return response()->json(['message' => __('distribution.storage.missing')], 404);
+        }
+
+        return $response;
     }
 
     public function show(Bast $bast): JsonResponse

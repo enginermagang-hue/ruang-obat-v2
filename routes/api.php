@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BastController;
 use App\Http\Controllers\Api\V1\BudgetController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\V1\StockOpnameController;
 use App\Http\Controllers\Api\V1\StockRequestController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\UsageController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
@@ -32,7 +34,13 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('auth/me', [AuthController::class, 'me']);
 
-        // Master data (Gelombang 1)
+        // Gelombang 10i: pengguna & audit trail
+        Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::apiResource('audit-logs', AuditLogController::class)
+            ->parameters(['audit-logs' => 'audit_log'])
+            ->only(['index', 'show']);
+
+        // Gelombang 1: auth & master data
         Route::apiResource('facilities', FacilityController::class);
         Route::apiResource('fund-sources', FundSourceController::class)
             ->parameters(['fund-sources' => 'fund_source']);
@@ -64,12 +72,16 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
 
         Route::apiResource('distributions', DistributionController::class)->only(['index', 'store', 'show']);
         Route::apiResource('bast', BastController::class)->only(['index', 'store', 'show']);
+        Route::get('bast/{bast}/signed-file', [BastController::class, 'signedFile']);
 
         // Gelombang 4: pemakaian & opname
         Route::apiResource('usages', UsageController::class)->only(['index', 'store', 'show']);
+        Route::post('usages/batch', [UsageController::class, 'batch']);
+        Route::post('usages/{usage}/void', [UsageController::class, 'void']);
         Route::apiResource('stock-opnames', StockOpnameController::class)
             ->parameters(['stock-opnames' => 'stock_opname'])
-            ->only(['index', 'store', 'show']);
+            ->only(['index', 'store', 'update', 'show', 'destroy']);
+        Route::get('stock-opnames/{stock_opname}/lines/{line}/photo', [StockOpnameController::class, 'photo']);
         Route::post('stock-opnames/{stock_opname}/submit', [StockOpnameController::class, 'submit']);
         Route::post('stock-opnames/{stock_opname}/approve', [StockOpnameController::class, 'approve']);
         Route::post('stock-opnames/{stock_opname}/reject', [StockOpnameController::class, 'reject']);

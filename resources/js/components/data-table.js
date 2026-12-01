@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs';
 
 import { trans } from './i18n';
+import { setSelectValue } from './preline-value';
 
 const enumLabels = (() => {
     try {
@@ -14,6 +15,11 @@ const enumLabels = (() => {
 
 const escapeHtml = (value) =>
     String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+const readPath = (row, path) =>
+    String(path ?? '')
+        .split('.')
+        .reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), row);
 
 const numberFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 });
 const currencyFormatter = new Intl.NumberFormat('id-ID', {
@@ -89,9 +95,23 @@ function isPast(date) {
 const builtInRenderers = {
     text: (value) => escapeHtml(value ?? '—'),
     mono: (value) => `<span class="font-mono text-xs text-slate-600">${escapeHtml(value ?? '—')}</span>`,
+    stacked: (value, column, row) => {
+        const primary = String(value ?? '').trim() || String(readPath(row, column.fallbackKey) ?? '').trim();
+
+        if (primary === '') {
+            return '—';
+        }
+
+        const secondary = String(readPath(row, column.secondaryKey) ?? '').trim();
+        const secondaryHtml =
+            secondary !== '' && secondary !== primary ? `<span class="mt-0.5 block text-xs text-slate-500">${escapeHtml(secondary)}</span>` : '';
+
+        return `<span class="block font-medium text-slate-900">${escapeHtml(primary)}</span>${secondaryHtml}`;
+    },
     date: (value) => (value ? dateFormatter.format(new Date(value)) : '—'),
     datetime: (value) => (value ? dateTimeFormatter.format(new Date(value)) : '—'),
     qty: (value) => numberFormatter.format(Number(value ?? 0)),
+    percent: (value) => (value === null || value === undefined ? '—' : `${numberFormatter.format(Number(value))}%`),
     currency: (value) => currencyFormatter.format(Number(value ?? 0)),
     boolean: (value, column) =>
         badge(
@@ -188,6 +208,8 @@ Alpine.data('dataTable', (config = {}) => ({
     endpoint: config.endpoint ?? '',
     columns: config.columns ?? [],
     rowKey: config.rowKey ?? 'id',
+    rowLabel: config.rowLabel ?? 'name',
+    confirmId: config.confirmId ?? 'confirm-dialog',
     searchable: config.searchable ?? true,
     searchPlaceholder: config.searchPlaceholder ?? trans('js.common.search_placeholder'),
     emptyTitle: config.emptyTitle ?? trans('js.common.empty_title'),
@@ -369,8 +391,13 @@ Alpine.data('dataTable', (config = {}) => ({
         }
     },
 
-    setFilter(key, value) {
-        this.filterValues[key] = value;
+    onFilterChange(event) {
+        const key = event?.target?.dataset?.filterSelect;
+
+        if (key) {
+            this.filterValues[key] = event.target.value ?? '';
+        }
+
         this.page = 1;
 
         if (this.mode === 'server') {
@@ -378,11 +405,40 @@ Alpine.data('dataTable', (config = {}) => ({
         }
     },
 
-    filterLabel(filter) {
-        const value = this.filterValues[filter.key];
-        const option = (filter.options ?? []).find((item) => String(item.value) === String(value));
+    clearFilters() {
+        this.filterValues = Object.fromEntries(this.filterDefinitions.map((filter) => [filter.key, filter.default ?? '']));
+        this.page = 1;
 
-        return option?.label ?? filter.placeholder ?? 'Semua';
+        this.$refs.filterControls
+            ?.querySelectorAll('[data-filter-select]')
+            .forEach((select) => setSelectValue(select, ''));
+
+        if (this.mode === 'server') {
+            this.load();
+        }
+    },
+
+    closeFiltersOnOutside(event) {
+        const dropdown = this.$refs.filterDropdown;
+        const target = event.target;
+
+        if (!(dropdown instanceof Element) || !dropdown.classList.contains('open')) {
+            return;
+        }
+
+        if (dropdown.contains(target) || target?.closest?.('[data-hs-select-dropdown]')) {
+            return;
+        }
+
+        this.closeFilterPanel();
+    },
+
+    closeFilterPanel() {
+        const dropdown = this.$refs.filterDropdown;
+
+        if (dropdown instanceof Element) {
+            window.HSDropdown?.close(dropdown);
+        }
     },
 
     sortBy(column) {
@@ -441,7 +497,60 @@ Alpine.data('dataTable', (config = {}) => ({
             return;
         }
 
-        this.$dispatch('table-action', { action: button.dataset.tableAction, row });
+        const action = button.dataset.tableAction;
+
+        if (action === 'delete') {
+            this.askDelete(row);
+
+            return;
+        }
+
+        this.$dispatch('table-action', { action, row });
+    },
+
+    labelFor(row) {
+        const value = this.get(row, this.rowLabel);
+
+        return value === null || value === undefined || value === '' ? `#${row[this.rowKey]}` : String(value);
+    },
+
+    askDelete(row) {
+        const dialog = this.confirmId ? window.Alpine?.$data(document.getElementById(this.confirmId)) : null;
+
+        if (!dialog?.ask) {
+            this.destroy(row).catch((failure) => {
+                this.$dispatch('toast', {
+                    type: 'error',
+                    message: failure?.response?.data?.message ?? trans('js.confirm.delete_failed'),
+                });
+            });
+
+            return;
+        }
+
+        dialog.ask({
+            title: trans('js.confirm.delete_title'),
+            message: trans('js.confirm.delete_message', { name: this.labelFor(row) }),
+            confirmLabel: trans('js.confirm.delete_confirm'),
+            task: () => this.destroy(row),
+        });
+    },
+
+    async destroy(row) {
+        const base = String(this.endpoint).replace(/\/+$/, '');
+        const { data } = await window.axios.delete(`${base}/${encodeURIComponent(row[this.rowKey])}`);
+        const message = data?.data?.message ?? trans('js.confirm.delete_success');
+
+        this.$dispatch('toast', { type: 'success', message });
+
+        if (this.mode === 'server') {
+            this.load();
+
+            return;
+        }
+
+        this.rows = this.rows.filter((item) => item[this.rowKey] !== row[this.rowKey]);
+        this.meta.total = this.rows.length;
     },
 
     onFormSuccess(detail) {

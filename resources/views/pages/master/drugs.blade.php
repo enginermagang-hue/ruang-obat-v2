@@ -4,9 +4,15 @@
 
 @section('content')
     @php
-        $actions = $canManage
-            ? [['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary']]
-            : [];
+        $actions = [];
+
+        if ($canManage) {
+            $actions[] = ['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+        }
+
+        if ($canDelete) {
+            $actions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+        }
 
         $columns = [
             ['key' => 'generic_name', 'label' => __('master.drugs.columns.generic_name'), 'sortable' => true],
@@ -101,6 +107,7 @@
             endpoint="/api/v1/drugs"
             :columns="$columns"
             :filters="$filters"
+            row-label="generic_name"
             :per-page="20"
             search-placeholder="{{ __('master.drugs.table.search') }}"
             empty-title="{{ __('master.drugs.table.empty_title') }}"

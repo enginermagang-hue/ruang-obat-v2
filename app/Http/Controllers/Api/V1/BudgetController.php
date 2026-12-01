@@ -68,7 +68,7 @@ class BudgetController extends ApiController
 
         if ((float) $budget->committed > 0 || (float) $budget->actual > 0) {
             return response()->json([
-                'message' => 'Pagu sudah memiliki komitmen/realisasi, tidak bisa dihapus.',
+                'message' => __('master.delete.budget_used'),
             ], 422);
         }
 
@@ -77,7 +77,7 @@ class BudgetController extends ApiController
 
         AuditLogger::write('MASTER', 'budget.deleted', $budget, $before, null);
 
-        return $this->ok(['message' => 'Pagu dihapus.']);
+        return $this->ok(['message' => __('master.delete.budget_success')]);
     }
 
     private function ensureFacilityWritable(Request $request, int $facilityId): void

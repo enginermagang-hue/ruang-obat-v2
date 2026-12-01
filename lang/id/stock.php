@@ -12,7 +12,7 @@ return [
         'description_suffix' => 'FEFO default: batch dengan ED terdekat dipakai lebih dulu.',
         'dashboard_link' => 'Dashboard',
         'columns' => [
-            'drug' => 'Obat',
+            'drug' => 'Nama Obat',
             'kfa' => 'Kode KFA',
             'batch' => 'Batch',
             'ed' => 'ED',
@@ -22,6 +22,8 @@ return [
             'history' => 'Riwayat',
         ],
         'filters' => [
+            'all_facility' => 'Semua fasilitas',
+            'search_facility' => 'Cari fasilitas…',
             'ed_all' => 'Semua ED',
             'expired' => 'Kedaluwarsa',
             'near6' => '< 6 bulan',
@@ -70,6 +72,17 @@ return [
             'balance' => 'Saldo',
             'officer' => 'Petugas',
         ],
+    ],
+
+    'usage' => [
+        'ifk_patient_forbidden' => 'IFK hanya mencatat pemakaian rusak, kedaluwarsa, atau susut — bukan pemakaian pasien.',
+        'already_voided' => 'Pemakaian ini sudah dibatalkan.',
+        'void_forbidden' => 'Anda tidak berwenang membatalkan pemakaian fasilitas ini.',
+    ],
+
+    'ledger' => [
+        'immutable_update' => 'Kartu stok append-only: entri tidak boleh diubah.',
+        'immutable_delete' => 'Kartu stok append-only: entri tidak boleh dihapus.',
     ],
 
 ];
