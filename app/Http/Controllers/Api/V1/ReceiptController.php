@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\ReceiptRequest;
 use App\Models\PurchaseOrder;
 use App\Models\Receipt;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Inventory\ReceiptPoster;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
@@ -82,6 +83,17 @@ class ReceiptController extends ApiController
 
         AuditLogger::write('RECEIPT', 'receipt.created', $receipt, null, $receipt->toArray(), $receipt->receipt_number);
 
+        app(NotificationDispatcher::class)->notifyApprovers(
+            $receipt,
+            'receipt.verify',
+            (int) $receipt->facility_id,
+            'notifications.approval.receipt_draft',
+            'notifications.approval.receipt_draft_body',
+            ['ref' => $receipt->receipt_number],
+            route('procurement.receipts.show', $receipt),
+            $receipt->created_by,
+        );
+
         return $this->created($receipt->load('items')->toArray());
     }
 
@@ -99,6 +111,19 @@ class ReceiptController extends ApiController
         $posted = $this->poster->post($receipt, request()->user());
 
         AuditLogger::write('RECEIPT', 'receipt.posted', $posted, null, ['status' => $posted->status], $posted->receipt_number);
+
+        if ($posted->created_by) {
+            app(NotificationDispatcher::class)->notifyUser(
+                (int) $posted->created_by,
+                'notifications.approval.receipt_verified',
+                'notifications.approval.receipt_verified_body',
+                ['ref' => $posted->receipt_number],
+                route('procurement.receipts.show', $posted),
+                'success',
+                'approval',
+                $posted,
+            );
+        }
 
         return $this->ok($posted->load('items')->toArray());
     }

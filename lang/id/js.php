@@ -76,6 +76,12 @@ return [
         'load_failed' => 'Data lot gagal dimuat. Coba lagi.',
     ],
 
+    'stock_drug' => [
+        'no_access' => 'Anda tidak memiliki akses ke stok obat ini.',
+        'not_found' => 'Obat tidak ditemukan.',
+        'load_failed' => 'Data stok obat gagal dimuat. Coba lagi.',
+    ],
+
     'po' => [
         'channel_via_ifk' => 'Sumber dana VIA_IFK hanya untuk PO di IFK Dinas.',
         'channel_self_dinas' => 'Sumber dana mandiri tidak dipakai di IFK Dinas.',
@@ -214,5 +220,47 @@ return [
     ],
 
     'choose_placeholder' => 'Pilih…',
+
+    'profile' => [
+        'saved' => 'Profil berhasil diperbarui.',
+        'avatar_uploaded' => 'Foto profil diperbarui.',
+        'avatar_removed' => 'Foto profil dihapus.',
+        'invalid' => 'Periksa kembali isian formulir.',
+        'upload_failed' => 'Foto gagal diunggah. Periksa koneksi lalu coba lagi.',
+        'failed' => 'Profil gagal disimpan. Periksa koneksi lalu coba lagi.',
+        'session_expired' => 'Sesi berakhir. Muat ulang halaman lalu masuk kembali.',
+        'image_invalid' => 'Pilih berkas gambar JPG atau PNG, maksimal 2 MB.',
+    ],
+
+    'settings' => [
+        'password_updated' => 'Kata sandi berhasil diperbarui.',
+        'password_failed' => 'Kata sandi gagal diubah. Periksa kembali isian Anda.',
+        'two_factor_enabled' => 'Autentikasi dua faktor aktif.',
+        'two_factor_disabled' => 'Autentikasi dua faktor dinonaktifkan.',
+        'two_factor_failed' => 'Aksi 2FA gagal. Periksa kode lalu coba lagi.',
+        'sessions_revoked' => 'Semua perangkat lain dikeluarkan.',
+        'sessions_revoke_failed' => 'Gagal mengeluarkan perangkat. Coba lagi.',
+        'notifications_saved' => 'Preferensi notifikasi tersimpan.',
+        'appearance_saved' => 'Preferensi tampilan tersimpan.',
+        'invalid' => 'Periksa kembali isian formulir.',
+        'failed' => 'Gagal menyimpan. Periksa koneksi lalu coba lagi.',
+        'session_expired' => 'Sesi berakhir. Muat ulang halaman lalu masuk kembali.',
+        'confirm_revoke' => 'Keluarkan semua perangkat? Semua perangkat akan keluar dan perlu masuk ulang.',
+    ],
+
+    'notifications' => [
+        'unread' => ':count baru',
+        'mark_all_read' => 'Tandai semua dibaca',
+        'view_all' => 'Lihat semua',
+        'empty' => 'Belum ada notifikasi.',
+        'connecting' => 'Menghubungkan…',
+        'polling' => 'Mode polling',
+        'read_success' => 'Notifikasi ditandai dibaca.',
+        'read_all_success' => 'Semua notifikasi ditandai dibaca.',
+        'mark_read_failed' => 'Gagal menandai notifikasi. Periksa koneksi lalu coba lagi.',
+        'session_expired' => 'Sesi berakhir. Muat ulang halaman lalu masuk kembali.',
+        'open' => 'Buka',
+        'mark_read' => 'Tandai dibaca',
+    ],
 
 ];

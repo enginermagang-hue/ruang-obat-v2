@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\FacilityController;
 use App\Http\Controllers\Api\V1\ForecastController;
 use App\Http\Controllers\Api\V1\FundSourceController;
 use App\Http\Controllers\Api\V1\LplpoController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController;
 use App\Http\Controllers\Api\V1\QuarantineLotController;
 use App\Http\Controllers\Api\V1\ReceiptController;
@@ -33,6 +34,12 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('auth/me', [AuthController::class, 'me']);
+
+        // Gelombang 11: notifikasi (database + broadcast Reverb)
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read']);
 
         // Gelombang 10i: pengguna & audit trail
         Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
@@ -127,5 +134,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
         Route::get('dashboard/summary', [DashboardController::class, 'summary']);
         Route::get('stock-lots', [StockLotController::class, 'index']);
         Route::get('stock-lots/{stock_lot}', [StockLotController::class, 'show']);
+        Route::get('stock-summary', [StockLotController::class, 'summary']);
+        Route::get('stock-summary/{drug}', [StockLotController::class, 'drug']);
     });
 });

@@ -1,0 +1,16 @@
+{
+    "mcpServers": {
+        "browsermcp": {
+            "transport": "stdio",
+            "command": "npx",
+            "args": ["@browsermcp/mcp@latest"],
+            "enabled": true
+        },
+        "laravel-boost": {
+            "transport": "stdio",
+            "command": "php",
+            "args": ["artisan", "boost:mcp"],
+            "enabled": true
+        }
+    }
+}

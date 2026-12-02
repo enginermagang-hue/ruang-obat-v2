@@ -1,4 +1,4 @@
-# Database Schema — Ruang Obat
+﻿# Database Schema — Ruang Obat
 
 Versi: 1.4 (2026-12-01) | Rujukan: `PRD.md` v1.6, `Tech-Stack.md` v1.4 | Status: Draft untuk
 Verifikasi
@@ -141,6 +141,10 @@ Kolom aplikasi (migrasi terpisah):
 | status                       | varchar(16) default `pending`  | `pending`,`active`,`suspended`       |
 | risk_role                    | varchar(16) default `OPERATOR` | `SENSITIVE`/`OPERATOR` → penentu 2FA |
 | last_login_at, last_login_ip | timestamp/varchar(45) nullable | audit auth                           |
+| phone                        | varchar(32) nullable           | profil kontak                        |
+| job_title                    | varchar(120) nullable          | jabatan                              |
+| avatar_path                  | varchar nullable               | foto profil privat                   |
+| preferences                  | json nullable                  | preferensi halaman pengaturan        |
 | deleted_at                   | timestamp nullable             | soft delete, jejak audit tetap       |
 
 Perubahan pada kolom bawaan:
@@ -161,6 +165,22 @@ Catatan:
 
 `id (varchar PK), user_id nullable index, ip_address, user_agent, payload longtext, last_activity int`.
 Tidak diubah. Untuk API stateless, token disimpan di `personal_access_tokens` (Sanctum, bawaan).
+
+### 3.3a `notifications` (bawaan Laravel, kanal `database`)
+
+Tabel notifikasi Laravel untuk kanal `database`, dipasangkan dengan kanal broadcast Reverb agar
+riwayat tetap ada saat socket putus / pengguna offline.
+
+| Kolom      | Tipe                         | Keterangan              |
+| :--------- | :--------------------------- | :---------------------- |
+| id         | uuid PK                      |                         |
+| type       | varchar                      | kelas notifikasi        |
+| notifiable | morph (`notifiable_type/id`) | penerima (mis. `users`) |
+| data       | text (JSON)                  | payload notifikasi      |
+| read_at    | timestamp nullable           | null = belum dibaca     |
+| timestamps |                              |                         |
+
+Index: morph `(notifiable_type, notifiable_id)`.
 
 ### 3.4 RBAC (Spatie)
 

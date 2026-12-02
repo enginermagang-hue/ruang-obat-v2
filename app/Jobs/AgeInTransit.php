@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\StockInTransit;
+use App\Notifications\NotificationDispatcher;
 use App\Support\AuditLogger;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -58,6 +59,22 @@ final class AgeInTransit implements ShouldQueue
                             'days_in_transit' => $days,
                             'sla_days' => $this->slaDays,
                         ]);
+
+                        app(NotificationDispatcher::class)->notifyFacilityAudience(
+                            [(int) $row->to_facility_id],
+                            'distribution.read',
+                            'in_transit',
+                            'notifications.in_transit.overdue_title',
+                            'notifications.in_transit.overdue_body',
+                            [
+                                'ref' => (string) $row->distribution?->sbbk_number,
+                                'days' => $days,
+                                'sla' => $this->slaDays,
+                            ],
+                            '/distribusi/in-transit',
+                            'warning',
+                            $row,
+                        );
                     }
                 }
             });

@@ -173,4 +173,10 @@ return [
         'MASTER' => 'Master Data',
     ],
 
+    'notification_category' => [
+        'approval' => 'Persetujuan',
+        'near_ed' => 'Near-ED',
+        'in_transit' => 'In-Transit',
+    ],
+
 ];

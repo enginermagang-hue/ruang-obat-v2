@@ -14,22 +14,19 @@
                 'format' => 'stacked',
                 'fallbackKey' => 'drug.generic_name',
                 'secondaryKey' => 'drug.generic_name',
-                'sortable' => false,
+                'sortable' => true,
             ],
             ['key' => 'drug.kfa_poak_code', 'label' => __('stock.index.columns.kfa'), 'format' => 'mono', 'hideOnMobile' => true],
-            ['key' => 'batch_no', 'label' => __('stock.index.columns.batch'), 'format' => 'mono', 'sortable' => true],
-            ['key' => 'expired_date', 'label' => __('stock.index.columns.ed'), 'format' => 'badge_ed', 'sortable' => true],
-            ['key' => 'fund_source.name', 'label' => __('stock.index.columns.fund_source'), 'hideOnMobile' => true],
-            ['key' => 'state', 'label' => __('common.fields.status'), 'format' => 'enum', 'enum' => 'lot_state', 'align' => 'center'],
-            ['key' => 'qty_on_hand_base', 'label' => __('stock.index.columns.balance'), 'format' => 'qty', 'align' => 'right', 'sortable' => true],
-            ['key' => 'stock_value', 'label' => __('stock.index.columns.value'), 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true],
+            ['key' => 'batch_count', 'label' => __('stock.index.columns.batch_count'), 'format' => 'qty', 'align' => 'right', 'sortable' => true],
+            ['key' => 'total_qty_base', 'label' => __('stock.index.columns.total_qty'), 'format' => 'qty', 'align' => 'right', 'sortable' => true],
+            ['key' => 'total_value', 'label' => __('stock.index.columns.value'), 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true, 'sortable' => true],
             [
                 'key' => 'actions',
                 'label' => __('common.fields.actions'),
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => __('stock.index.columns.history'), 'variant' => 'primary'],
+                    ['action' => 'detail', 'label' => __('stock.index.columns.detail'), 'variant' => 'primary'],
                 ],
             ],
         ];
@@ -98,7 +95,7 @@
 
     <div
         class="space-y-6"
-        x-on:table-action.window="if ($event.detail.action === 'detail') window.location.assign('{{ url('/stok') }}/' + $event.detail.row.id)"
+        x-on:table-action.window="if ($event.detail.action === 'detail') window.location.assign('{{ url('/stok/obat') }}/' + $event.detail.row.id)"
     >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -134,7 +131,7 @@
         <x-data-table
             title="{{ __('stock.index.table.title') }}"
             description="{{ __('stock.index.table.description') }}"
-            endpoint="/api/v1/stock-lots"
+            endpoint="/api/v1/stock-summary"
             :columns="$columns"
             :filters="$filters"
             :per-page="20"

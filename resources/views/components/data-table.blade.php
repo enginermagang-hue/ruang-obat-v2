@@ -151,11 +151,11 @@
                     </button>
 
                     <div
-                        class="hs-dropdown-menu hs-dropdown-open:opacity-100 z-50 hidden w-[min(44rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 opacity-0 shadow-lg transition-[opacity,margin] duration motion-safe:duration-150"
+                        class="hs-dropdown-menu hs-dropdown-open:opacity-100 z-50 hidden w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 opacity-0 shadow-lg transition-[opacity,margin] duration motion-safe:duration-150"
                         role="group"
                         aria-label="{{ __('components.table.filter') }}"
                     >
-                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div class="grid grid-cols-1 gap-3">
                             @foreach ($filterDefinitions as $filter)
                                 <x-inputs.select
                                     :name="null"

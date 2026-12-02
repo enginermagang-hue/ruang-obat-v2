@@ -3,7 +3,7 @@
 Papan status pekerjaan Ruang Obat. Proyek `dinkes` lama diarsipkan di
 `C:\Users\Admin\.opencode\plan\plan-dinkes-arsip.md`.
 
-- Terakhir diperbarui: 2026-12-01
+- Terakhir diperbarui: 2026-12-02
 - Workspace: `D:\project-II\ruang-obat`
 - Dokumen acuan: `PRD.md` (v1.6), `Tech-Stack.md` (v1.4), `Database-Schema.md` (v1.4)
 - Fase saat ini: **spesifikasi selesai, scaffold Laravel 13 terpasang, implementasi modul dimulai**
@@ -149,6 +149,10 @@ Keterangan:
       status, risiko, whitelist), hapus (soft delete, bukan akun sendiri)
 - [x] Halaman Audit Trail (`/audit`, `/audit/{log}`): daftar read-only dengan isolasi fasilitas,
       filter grup/aksi, detail payload sebelum/sesudah
+- [x] Halaman Profil (`/profil`) & Pengaturan (`/pengaturan`): avatar (disk privat via
+      `AttachmentStore`), nama/email/telepon/jabatan + audit, ubah kata sandi (Fortify), 2FA
+      (aktivasi QR + konfirmasi + recovery, gated `password.confirm`), daftar & keluarkan sesi
+      token, preferensi notifikasi & tampilan di `users.preferences`; dropdown header aktif
 - [x] Ekspor PDF (kop + QR + tanda tangan) dan XLSX untuk PO, SBBK, BAST, LPLPO, RKO, dan BA Opname
 - [x] Test: SoD (PO, penerimaan, permintaan, opname, LPLPO, RKO), immutable ledger (model guard +
       trigger MySQL), dan akurasi ANN (MAPE/SMAPE + backtest TEST)
@@ -175,6 +179,12 @@ Keterangan:
 
 Catatan kronologis per area. Detail teknis lengkap ada di §1–§6; bagian ini sengaja ringkas agar
 mudah dipindai.
+
+### Housekeeping
+
+- **2026-12-02** — Sinkronkan tanggal header dengan entri terakhir; pindahkan dokumen referensi
+  `LPLPO-1.pdf` → `docs/references/lplpo-contoh.pdf` dan `RKO-1.pdf` →
+  `docs/references/rko-contoh.pdf`; tambahkan `/.commandcode/` ke `.gitignore` (config lokal agen).
 
 ### Spesifikasi & arsip
 
@@ -259,6 +269,14 @@ mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-02** — Gelombang 11: notifikasi real-time dengan Laravel Reverb. `AppNotification`
+  (kanal `database` + `broadcast`) menyimpan payload ber-key bahasa; `NotificationDispatcher`
+  memilih penerima berbasis permission + isolasi fasilitas, menghormati preferensi
+  (`notify_approval`, `notify_near_ed`, `notify_in_transit`), dan mengecualikan pembuat (SoD). Hook
+  di transisi PO, penerimaan, permintaan, opname, LPLPO, RKO, SBBK, BAST, retur, pemusnahan; alert
+  terjadwal `FlagNearEd`/`AgeInTransit`. API `/api/v1/notifications` (+`/unread-count`,
+  `/{id}/read`, `/read-all`) dan halaman `/notifikasi`. Bell header memakai Echo/Reverb (dimuat
+  lazy) dengan fallback polling `unread-count`.
 - **2026-12-02** — `data-table`: searchbar lebih lebar dan semua filter memakai `x-inputs.select`
   (Preline Advanced Select); filter ≥3 diringkas ke panel "Filter" berbadge jumlah filter aktif
   (plus reset/tutup). Halaman stok: filter fasilitas untuk user Dinas memakai remote search
@@ -273,6 +291,14 @@ mudah dipindai.
   tabel, total, tanda tangan) dan XLSX (maatwebsite/excel) untuk PO, SBBK, BAST, LPLPO, RKO, dan BA
   Opname. `DocumentExportData` menyusun kolom+format, `DocumentExportController` menjaga Policy yang
   sama dengan halaman detail; tombol unduh tersedia di setiap halaman detail.
+- **2026-12-02** — Halaman Profil & Pengaturan per pengguna: `/profil` (avatar via disk privat
+  `AttachmentStore`, nama/email/telepon/jabatan + audit `user.profile_updated|avatar_*`) dan
+  `/pengaturan` (ubah kata sandi lewat Fortify, 2FA aktivasi QR/konfirmasi/recovery dengan guard
+  `password.confirm`, daftar sesi token + keluarkan semua, preferensi notifikasi & tampilan di
+  `users.preferences`). Migrasi `add_settings_columns_to_users_table` (phone, job_title,
+  avatar_path, preferences json), helper `User::preference/setPreferences/resolvedPreferences`,
+  komponen Alpine `profilePage`/`settingsPage`, dan dropdown header (Profil/Pengaturan) kini aktif
+  dengan avatar. Passkey masih backlog (User belum implement kontrak PasskeyUser).
 - **2026-12-01** — Gelombang 10i: halaman Pengguna (`/pengguna`, `form-async` tambah/ubah, peran
   checkbox, fasilitas/status/risiko/whitelist, soft delete bukan akun sendiri) dan Audit Trail
   (`/audit`, `/audit/{log}`) read-only dengan isolasi fasilitas, filter grup/aksi, serta detail

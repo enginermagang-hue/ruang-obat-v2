@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Drug;
 use App\Models\StockLot;
 use App\Services\Dashboard\DashboardSummary;
 use App\Support\FacilityAccess;
@@ -50,6 +51,19 @@ class StockPageController extends Controller
 
         return view('pages.stock.show', [
             'lotId' => (int) $stock_lot->getKey(),
+        ]);
+    }
+
+    /**
+     * Halaman detail stok per obat: rincian batch penyusun saldo satu obat.
+     */
+    public function showDrug(Request $request, Drug $drug): View
+    {
+        $this->authorize('viewAny', StockLot::class);
+
+        return view('pages.stock.drug', [
+            'drugId' => (int) $drug->getKey(),
+            'canFilterFacility' => $this->canFilterFacility($request),
         ]);
     }
 }

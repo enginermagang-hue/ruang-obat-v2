@@ -39,8 +39,8 @@ it('renders the stock page with the server data table', function () {
         ->get('/stok')
         ->assertOk()
         ->assertSee('Stok & Batch')
-        ->assertSee('Saldo per lot')
-        ->assertSee('stock-lots')
+        ->assertSee('Saldo per obat')
+        ->assertSee('stock-summary')
         ->assertSee('Near-ED (< 6 bulan)');
 });
 
@@ -89,6 +89,25 @@ it('renders the lot detail page and blocks other facilities', function () {
     $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
         ->get("/stok/{$other->id}")
         ->assertForbidden();
+});
+
+it('renders the per-drug stock detail page', function () {
+    $lot = stockPageLot('PKM-01', 'PAGE-DRUG');
+
+    $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
+        ->get("/stok/obat/{$lot->drug_id}")
+        ->assertOk()
+        ->assertSee('Detail stok obat')
+        ->assertSee('stockDrugDetail')
+        ->assertSee('Cari batch atau fasilitas…')
+        ->assertSee('Baris per halaman')
+        ->assertDontSee('stock-drug-facility');
+
+    $this->actingAs(stockPageUser('admin@ruang-obat.test'))
+        ->get("/stok/obat/{$lot->drug_id}")
+        ->assertOk()
+        ->assertSee('stock-drug-facility')
+        ->assertSee('Semua fasilitas');
 });
 
 it('renders pagu and charts on the dinas dashboard', function () {

@@ -16,11 +16,17 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * Tabel `users` = bawaan Laravel + Fortify + migrasi `add_profile_fields_to_users_table`.
  * `password` tetap NOT NULL (keputusan 2026-11-30): akun break-glass wajib punya hash.
+ *
+ * @property array<string, mixed>|null $preferences
  */
 #[Fillable([
     'name',
     'email',
     'password',
+    'phone',
+    'job_title',
+    'avatar_path',
+    'preferences',
     'facility_id',
     'google_id',
     'is_whitelisted',
@@ -53,7 +59,69 @@ class User extends Authenticatable
             'two_factor_recovery_codes' => 'encrypted',
             'is_whitelisted' => 'boolean',
             'last_login_at' => 'datetime',
+            'preferences' => 'array',
         ];
+    }
+
+    /**
+     * Preferensi tampilan & notifikasi default. Kolom `preferences` menyimpan
+     * override per pengguna; nilai default dipakai saat key belum ada.
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaultPreferences(): array
+    {
+        return [
+            'notify_near_ed' => true,
+            'notify_in_transit' => true,
+            'notify_approval' => true,
+            'notify_email' => false,
+            'rows_per_page' => 20,
+            'table_density' => 'comfortable',
+            'reduce_motion' => false,
+        ];
+    }
+
+    /**
+     * Baca satu preferensi dengan fallback ke default.
+     */
+    public function preference(string $key, mixed $default = null): mixed
+    {
+        $preferences = $this->preferences ?? [];
+
+        if (array_key_exists($key, $preferences)) {
+            return $preferences[$key];
+        }
+
+        return $default ?? self::defaultPreferences()[$key] ?? null;
+    }
+
+    /**
+     * Preferensi yang sudah digabung dengan default (default di bawah, override di atas).
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvedPreferences(): array
+    {
+        return array_merge(self::defaultPreferences(), $this->preferences ?? []);
+    }
+
+    /**
+     * Gabungkan preferensi baru tanpa menghapus key lain.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function setPreferences(array $values): void
+    {
+        $this->preferences = array_merge($this->preferences ?? [], $values);
+        $this->save();
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path !== null && $this->avatar_path !== ''
+            ? route('profile.avatar')
+            : null;
     }
 
     /**

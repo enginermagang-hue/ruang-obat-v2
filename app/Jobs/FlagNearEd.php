@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\QuarantineLot;
 use App\Models\StockLot;
+use App\Notifications\NotificationDispatcher;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
 use Illuminate\Bus\Queueable;
@@ -71,6 +72,22 @@ final class FlagNearEd implements ShouldQueue
                             'days_left' => (int) $today->diffInDays(Carbon::parse($lot->expired_date)),
                             'near_ed_months' => $threshold,
                         ]);
+
+                        app(NotificationDispatcher::class)->notifyFacilityAudience(
+                            [(int) $lot->facility_id],
+                            'stock.read',
+                            'near_ed',
+                            'notifications.near_ed.near_title',
+                            'notifications.near_ed.near_body',
+                            [
+                                'batch' => (string) $lot->batch_no,
+                                'drug' => (string) ($lot->drug ? $lot->drug->generic_name : ''),
+                                'date' => (string) $lot->expired_date,
+                            ],
+                            '/stok/'.$lot->getKey(),
+                            'warning',
+                            $lot,
+                        );
                     }
                 }
             });
@@ -97,6 +114,22 @@ final class FlagNearEd implements ShouldQueue
                 'reason' => 'expired',
                 'expired_date' => (string) $lot->expired_date,
             ], $quarantine->label_code);
+
+            app(NotificationDispatcher::class)->notifyFacilityAudience(
+                [(int) $lot->facility_id],
+                'stock.read',
+                'near_ed',
+                'notifications.near_ed.expired_title',
+                'notifications.near_ed.expired_body',
+                [
+                    'batch' => (string) $lot->batch_no,
+                    'drug' => (string) ($lot->drug ? $lot->drug->generic_name : ''),
+                    'date' => (string) $lot->expired_date,
+                ],
+                '/stok/'.$lot->getKey(),
+                'danger',
+                $lot,
+            );
         });
     }
 }

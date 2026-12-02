@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\PurchaseOrderRequest;
 use App\Models\PurchaseOrder;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Procurement\PurchaseOrderService;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
@@ -80,6 +81,17 @@ class PurchaseOrderController extends ApiController
 
         AuditLogger::write('PO', 'po.submitted', $order, null, ['status' => $order->status], $order->po_number);
 
+        app(NotificationDispatcher::class)->notifyApprovers(
+            $order,
+            'purchase_order.approve',
+            (int) $order->facility_id,
+            'notifications.approval.po_submitted',
+            'notifications.approval.po_submitted_body',
+            ['ref' => $order->po_number],
+            route('procurement.purchase-orders.show', $order),
+            $order->created_by,
+        );
+
         return $this->ok($order->toArray());
     }
 
@@ -90,6 +102,19 @@ class PurchaseOrderController extends ApiController
         $order = $this->orders->approve($purchaseOrder, request()->user());
 
         AuditLogger::write('PO', 'po.approved', $order, null, ['status' => $order->status], $order->po_number);
+
+        if ($order->created_by) {
+            app(NotificationDispatcher::class)->notifyUser(
+                (int) $order->created_by,
+                'notifications.approval.po_approved',
+                'notifications.approval.po_approved_body',
+                ['ref' => $order->po_number],
+                route('procurement.purchase-orders.show', $order),
+                'success',
+                'approval',
+                $order,
+            );
+        }
 
         return $this->ok($order->toArray());
     }

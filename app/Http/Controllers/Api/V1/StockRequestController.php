@@ -8,6 +8,7 @@ use App\Models\Facility;
 use App\Models\FundSource;
 use App\Models\StockRequest;
 use App\Models\StockRequestItem;
+use App\Notifications\NotificationDispatcher;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
 use App\Support\FacilityAccess;
@@ -187,6 +188,17 @@ class StockRequestController extends ApiController
 
         AuditLogger::write('DISTRIBUTION', 'stock_request.submitted', $stockRequest, null, ['status' => 'submitted'], $stockRequest->request_number);
 
+        app(NotificationDispatcher::class)->notifyApprovers(
+            $stockRequest,
+            'stock_request.approve',
+            (int) $stockRequest->parent_facility_id,
+            'notifications.approval.request_submitted',
+            'notifications.approval.request_submitted_body',
+            ['ref' => $stockRequest->request_number],
+            route('distribution.requests.show', $stockRequest),
+            $stockRequest->created_by,
+        );
+
         return $this->ok($stockRequest->toArray());
     }
 
@@ -220,6 +232,8 @@ class StockRequestController extends ApiController
 
         AuditLogger::write('DISTRIBUTION', 'stock_request.approved', $stockRequest, null, ['status' => 'approved'], $stockRequest->request_number);
 
+        $this->notifyRequester($stockRequest, 'request_approved');
+
         return $this->ok($stockRequest->toArray());
     }
 
@@ -237,6 +251,8 @@ class StockRequestController extends ApiController
         ])->save();
 
         AuditLogger::write('DISTRIBUTION', 'stock_request.rejected', $stockRequest, null, ['status' => 'rejected'], $stockRequest->request_number);
+
+        $this->notifyRequester($stockRequest, 'request_rejected');
 
         return $this->ok($stockRequest->toArray());
     }
@@ -258,5 +274,23 @@ class StockRequestController extends ApiController
         AuditLogger::write('DISTRIBUTION', 'stock_request.deleted', $stockRequest, $before, null, $before['request_number'] ?? null);
 
         return $this->ok(['message' => 'Permintaan draft dihapus.']);
+    }
+
+    private function notifyRequester(StockRequest $stockRequest, string $key): void
+    {
+        if (! $stockRequest->created_by) {
+            return;
+        }
+
+        app(NotificationDispatcher::class)->notifyUser(
+            (int) $stockRequest->created_by,
+            'notifications.approval.'.$key,
+            'notifications.approval.'.$key.'_body',
+            ['ref' => $stockRequest->request_number],
+            route('distribution.requests.show', $stockRequest),
+            $key === 'request_rejected' ? 'warning' : 'success',
+            'approval',
+            $stockRequest,
+        );
     }
 }

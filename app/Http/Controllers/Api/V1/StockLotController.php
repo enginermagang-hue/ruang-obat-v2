@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Models\Drug;
 use App\Models\StockLedger;
 use App\Models\StockLot;
 use App\Support\FacilityQuery;
@@ -10,10 +11,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * Saldo stok per lot (batch) — baca saja.
+ * Saldo stok — baca saja.
  *
- * Daftar selalu melewati isolasi fasilitas; default hanya lot bersaldo.
- * Filter `ed` memakai bucket bulanan sesuai aturan ED `YYYY-MM`.
+ * Tiga sudut pandang:
+ * - `index`   : saldo per lot (batch), default hanya lot bersaldo.
+ * - `summary` : agregasi saldo per obat (jumlah batch + total stok).
+ * - `drug`    : rincian batch penyusun saldo satu obat.
+ *
+ * Semua query melewati isolasi fasilitas. Filter `ed` memakai bucket bulanan
+ * sesuai aturan ED `YYYY-MM`.
  */
 class StockLotController extends ApiController
 {
@@ -67,6 +73,157 @@ class StockLotController extends ApiController
             ->through(fn (StockLot $lot): array => $this->serialize($lot));
 
         return $this->paginated($paginator);
+    }
+
+    /**
+     * Saldo agregat per obat: satu baris per obat dengan jumlah batch dan
+     * total kuantitas dari seluruh lot bersaldo yang terlihat pengguna.
+     */
+    public function summary(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', StockLot::class);
+
+        $today = now()->startOfDay();
+
+        $query = FacilityQuery::apply(StockLot::query(), $request->user())
+            ->join('drugs', 'drugs.id', '=', 'stock_lots.drug_id')
+            ->selectRaw('stock_lots.drug_id as drug_id')
+            ->selectRaw('COUNT(*) as batch_count')
+            ->selectRaw('COALESCE(SUM(stock_lots.qty_on_hand_base), 0) as total_qty_base')
+            ->selectRaw('COALESCE(SUM(stock_lots.qty_on_hand_base * stock_lots.unit_cost), 0) as total_value')
+            ->selectRaw('drugs.generic_name as drug_generic_name')
+            ->selectRaw('drugs.brand_name as drug_brand_name')
+            ->selectRaw('drugs.strength as drug_strength')
+            ->selectRaw('drugs.dosage_form as drug_dosage_form')
+            ->selectRaw('drugs.ucum_unit as drug_ucum_unit')
+            ->selectRaw('drugs.kfa_poak_code as drug_kfa_poak_code')
+            ->selectRaw('drugs.min_stock_base as drug_min_stock_base')
+            ->groupBy([
+                'stock_lots.drug_id',
+                'drugs.generic_name',
+                'drugs.brand_name',
+                'drugs.strength',
+                'drugs.dosage_form',
+                'drugs.ucum_unit',
+                'drugs.kfa_poak_code',
+                'drugs.min_stock_base',
+            ]);
+
+        if ($request->query('has_stock', '1') !== '0') {
+            $query->where('stock_lots.qty_on_hand_base', '>', 0);
+        }
+
+        $query
+            ->when($request->filled('facility_id'), fn ($q) => $q->where('stock_lots.facility_id', $request->integer('facility_id')))
+            ->when($request->filled('drug_id'), fn ($q) => $q->where('stock_lots.drug_id', $request->integer('drug_id')))
+            ->when($request->filled('fund_source_id'), fn ($q) => $q->where('stock_lots.fund_source_id', $request->integer('fund_source_id')))
+            ->when($request->filled('state'), fn ($q) => $q->where('stock_lots.state', $request->string('state')))
+            ->when($request->filled('q'), function ($q) use ($request): void {
+                $term = '%'.$request->string('q')->trim().'%';
+                $q->where(function ($inner) use ($term): void {
+                    $inner->where('drugs.generic_name', 'like', $term)
+                        ->orWhere('drugs.brand_name', 'like', $term)
+                        ->orWhere('drugs.kfa_poak_code', 'like', $term);
+                });
+            })
+            ->when($request->filled('ed'), function ($q) use ($request, $today): void {
+                $bucket = $request->string('ed')->toString();
+
+                match ($bucket) {
+                    'expired' => $q->where('stock_lots.expired_date', '<', $today),
+                    'near6' => $q->whereBetween('stock_lots.expired_date', [$today, now()->addMonthsNoOverflow(6)->endOfDay()]),
+                    'near12' => $q->whereBetween('stock_lots.expired_date', [$today, now()->addMonthsNoOverflow(12)->endOfDay()]),
+                    'ok' => $q->where('stock_lots.expired_date', '>', now()->addMonthsNoOverflow(12)->endOfDay()),
+                    default => $q,
+                };
+            });
+
+        $sort = (string) $request->query('sort', 'drug');
+        $direction = strtolower((string) $request->query('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $sortColumn = match ($sort) {
+            'batch_count' => 'COUNT(*)',
+            'total_qty_base' => 'SUM(stock_lots.qty_on_hand_base)',
+            'total_value' => 'SUM(stock_lots.qty_on_hand_base * stock_lots.unit_cost)',
+            default => 'drugs.generic_name',
+        };
+        $query->orderByRaw($sortColumn.' '.$direction);
+
+        $paginator = $query
+            ->paginate($this->perPage($request))
+            ->through(function (StockLot $row): array {
+                $drugId = (int) $row->getAttribute('drug_id');
+                $minStock = (float) $row->getAttribute('drug_min_stock_base');
+
+                return [
+                    'id' => $drugId,
+                    'batch_count' => (int) $row->getAttribute('batch_count'),
+                    'total_qty_base' => (float) $row->getAttribute('total_qty_base'),
+                    'total_value' => (float) $row->getAttribute('total_value'),
+                    'min_stock_base' => $minStock,
+                    'drug' => [
+                        'id' => $drugId,
+                        'generic_name' => $row->getAttribute('drug_generic_name'),
+                        'brand_name' => $row->getAttribute('drug_brand_name'),
+                        'strength' => $row->getAttribute('drug_strength'),
+                        'dosage_form' => $row->getAttribute('drug_dosage_form'),
+                        'ucum_unit' => $row->getAttribute('drug_ucum_unit'),
+                        'kfa_poak_code' => $row->getAttribute('drug_kfa_poak_code'),
+                        'min_stock_base' => $minStock,
+                    ],
+                ];
+            });
+
+        return $this->paginated($paginator);
+    }
+
+    /**
+     * Rincian saldo satu obat: informasi obat, total, dan seluruh batch
+     * penyusunnya (urut FEFO).
+     */
+    public function drug(Request $request, Drug $drug): JsonResponse
+    {
+        $this->authorize('viewAny', StockLot::class);
+
+        $query = FacilityQuery::apply(
+            StockLot::query()->with(['drug', 'facility', 'fundSource']),
+            $request->user(),
+        )->where('drug_id', $drug->getKey());
+
+        if ($request->query('has_stock', '1') !== '0') {
+            $query->where('qty_on_hand_base', '>', 0);
+        }
+
+        $lots = $query->orderBy('expired_date')->orderBy('batch_no')->get();
+
+        $totalQty = (float) $lots->sum(fn (StockLot $lot): float => (float) $lot->qty_on_hand_base);
+        $totalValue = (float) $lots->sum(
+            fn (StockLot $lot): float => $lot->unit_cost === null ? 0.0 : (float) $lot->qty_on_hand_base * (float) $lot->unit_cost,
+        );
+        $minStock = (float) $drug->min_stock_base;
+
+        return $this->ok([
+            'drug' => [
+                'id' => (int) $drug->getKey(),
+                'generic_name' => $drug->generic_name,
+                'brand_name' => $drug->brand_name,
+                'strength' => $drug->strength,
+                'dosage_form' => $drug->dosage_form,
+                'ucum_unit' => $drug->ucum_unit,
+                'kfa_poak_code' => $drug->kfa_poak_code,
+                'min_stock_base' => $minStock,
+            ],
+            'totals' => [
+                'batch_count' => $lots->count(),
+                'total_qty_base' => $totalQty,
+                'total_value' => round($totalValue, 2),
+                'min_stock_base' => $minStock,
+                'below_minimum' => $minStock > 0 && $totalQty < $minStock,
+            ],
+            'lots' => $lots
+                ->map(fn (StockLot $lot): array => $this->serialize($lot))
+                ->values()
+                ->all(),
+        ]);
     }
 
     public function show(StockLot $stock_lot): JsonResponse

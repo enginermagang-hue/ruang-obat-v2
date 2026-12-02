@@ -7,6 +7,7 @@ use App\Models\Destruction;
 use App\Models\DestructionItem;
 use App\Models\StockLedger;
 use App\Models\StockLot;
+use App\Notifications\NotificationDispatcher;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
 use App\Support\FacilityAccess;
@@ -113,6 +114,18 @@ class DestructionController extends ApiController
 
         AuditLogger::write('DESTRUCTION', 'destruction.approved', $destruction, null, ['status' => 'approved'], $destruction->ba_number);
 
+        app(NotificationDispatcher::class)->notifyFacilityAudience(
+            [(int) $destruction->facility_id],
+            'destruction.read',
+            'approval',
+            'notifications.approval.destruction_approved',
+            'notifications.approval.destruction_approved_body',
+            ['ref' => $destruction->ba_number],
+            null,
+            'success',
+            $destruction,
+        );
+
         return $this->ok($destruction->fresh()->toArray());
     }
 
@@ -170,6 +183,18 @@ class DestructionController extends ApiController
         });
 
         AuditLogger::write('DESTRUCTION', 'destruction.executed', $destruction, null, ['status' => 'completed'], $destruction->ba_number);
+
+        app(NotificationDispatcher::class)->notifyFacilityAudience(
+            [(int) $destruction->facility_id],
+            'destruction.read',
+            'approval',
+            'notifications.approval.destruction_executed',
+            'notifications.approval.destruction_executed_body',
+            ['ref' => $destruction->ba_number],
+            null,
+            'info',
+            $destruction,
+        );
 
         return $this->ok($destruction->fresh()->load('items')->toArray());
     }

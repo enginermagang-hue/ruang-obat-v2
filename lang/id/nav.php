@@ -57,6 +57,11 @@ return [
     'settings' => 'Pengaturan',
     'soon' => 'Segera',
 
+    'account_menu' => [
+        'aria' => 'Akun saya',
+        'manage' => 'Kelola akun',
+    ],
+
     'search' => [
         'open' => 'Buka pencarian global',
         'label' => 'Pencarian global',

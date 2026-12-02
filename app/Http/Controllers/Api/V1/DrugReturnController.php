@@ -6,6 +6,7 @@ use App\Http\Requests\DrugReturnRequest;
 use App\Models\DrugReturn;
 use App\Models\StockLedger;
 use App\Models\StockLot;
+use App\Notifications\NotificationDispatcher;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
 use App\Support\FacilityQuery;
@@ -89,6 +90,18 @@ class DrugReturnController extends ApiController
 
         AuditLogger::write('RETURN', 'return.approved', $return, null, ['status' => 'approved'], $return->ttrb_no);
 
+        app(NotificationDispatcher::class)->notifyFacilityAudience(
+            [(int) $return->facility_id],
+            'return.read',
+            'approval',
+            'notifications.approval.return_approved',
+            'notifications.approval.return_approved_body',
+            ['ref' => $return->ttrb_no],
+            null,
+            'success',
+            $return,
+        );
+
         return $this->ok($return->fresh()->toArray());
     }
 
@@ -140,6 +153,18 @@ class DrugReturnController extends ApiController
 
         AuditLogger::write('RETURN', 'return.shipped', $return, null, ['status' => 'shipped'], $return->ttrb_no);
 
+        app(NotificationDispatcher::class)->notifyFacilityAudience(
+            [(int) $return->facility_id],
+            'return.read',
+            'approval',
+            'notifications.approval.return_shipped',
+            'notifications.approval.return_shipped_body',
+            ['ref' => $return->ttrb_no],
+            null,
+            'info',
+            $return,
+        );
+
         return $this->ok($return->fresh()->toArray());
     }
 
@@ -154,6 +179,18 @@ class DrugReturnController extends ApiController
         $return->forceFill(['status' => 'completed'])->save();
 
         AuditLogger::write('RETURN', 'return.completed', $return, null, ['status' => 'completed'], $return->ttrb_no);
+
+        app(NotificationDispatcher::class)->notifyFacilityAudience(
+            [(int) $return->facility_id],
+            'return.read',
+            'approval',
+            'notifications.approval.return_completed',
+            'notifications.approval.return_completed_body',
+            ['ref' => $return->ttrb_no],
+            null,
+            'success',
+            $return,
+        );
 
         return $this->ok($return->fresh()->toArray());
     }

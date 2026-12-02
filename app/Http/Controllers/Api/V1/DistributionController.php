@@ -8,6 +8,7 @@ use App\Models\Distribution;
 use App\Models\FundSource;
 use App\Models\StockRequest;
 use App\Models\User;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Distribution\DistributionIssuer;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
@@ -96,6 +97,18 @@ class DistributionController extends ApiController
         $distribution = $this->issuer->issue($request->user(), $data);
 
         AuditLogger::write('DISTRIBUTION', 'distribution.issued', $distribution, null, $distribution->toArray(), $distribution->sbbk_number);
+
+        app(NotificationDispatcher::class)->notifyFacilityAudience(
+            [(int) $distribution->to_facility_id],
+            'distribution.read',
+            'in_transit',
+            'notifications.approval.sbbk_in_transit',
+            'notifications.approval.sbbk_in_transit_body',
+            ['ref' => $distribution->sbbk_number],
+            route('distribution.sbbk.show', $distribution),
+            'info',
+            $distribution,
+        );
 
         return $this->created($distribution->load(['items', 'inTransit'])->toArray());
     }

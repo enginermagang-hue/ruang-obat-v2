@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\LplpoRequest;
 use App\Models\LplpoLine;
 use App\Models\LplpoReport;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Planning\LplpoGenerator;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
@@ -79,6 +80,17 @@ class LplpoController extends ApiController
 
         AuditLogger::write('LPLPO', 'lplpo.submitted', $lplpoReport, null, ['status' => 'submitted']);
 
+        app(NotificationDispatcher::class)->notifyApprovers(
+            $lplpoReport,
+            'lplpo.approve',
+            (int) $lplpoReport->facility_id,
+            'notifications.approval.lplpo_submitted',
+            'notifications.approval.lplpo_submitted_body',
+            ['ref' => '#'.$lplpoReport->getKey()],
+            route('planning.lplpo.show', $lplpoReport),
+            $lplpoReport->getAttribute('created_by'),
+        );
+
         return $this->ok($lplpoReport->fresh()->toArray());
     }
 
@@ -109,6 +121,21 @@ class LplpoController extends ApiController
         ])->save();
 
         AuditLogger::write('LPLPO', 'lplpo.approved', $lplpoReport, null, ['status' => 'approved']);
+
+        $creatorId = $lplpoReport->getAttribute('created_by');
+
+        if ($creatorId) {
+            app(NotificationDispatcher::class)->notifyUser(
+                (int) $creatorId,
+                'notifications.approval.lplpo_approved',
+                'notifications.approval.lplpo_approved_body',
+                ['ref' => '#'.$lplpoReport->getKey()],
+                route('planning.lplpo.show', $lplpoReport),
+                'success',
+                'approval',
+                $lplpoReport,
+            );
+        }
 
         return $this->ok($lplpoReport->fresh()->load('lines')->toArray());
     }

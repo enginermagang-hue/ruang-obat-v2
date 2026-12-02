@@ -88,6 +88,19 @@
                 ->filter(fn (array $group): bool => $group['items'] !== [])
                 ->values()
                 ->all();
+
+            $bellConfig = [
+                'listUrl' => '/api/v1/notifications',
+                'unreadUrl' => '/api/v1/notifications/unread-count',
+                'userId' => $user?->getKey(),
+                'broadcasting' => config('broadcasting.default') !== 'null' && config('broadcasting.default') !== 'log',
+                'reverb' => [
+                    'key' => config('reverb.apps.apps.0.key'),
+                    'host' => config('reverb.apps.apps.0.options.host'),
+                    'port' => config('reverb.apps.apps.0.options.port', 8080),
+                    'scheme' => config('reverb.apps.apps.0.options.scheme', 'http'),
+                ],
+            ];
         @endphp
 
         <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -123,7 +136,7 @@
                 </button>
 
                 <div class="ml-auto flex items-center gap-1.5">
-                    <div class="hs-dropdown relative inline-flex">
+                    <div class="hs-dropdown relative inline-flex" x-data="notificationBell(@js($bellConfig))">
                         <button
                             id="notification-menu"
                             type="button"
@@ -133,18 +146,65 @@
                             aria-haspopup="menu"
                         >
                             <x-icon name="bell" class="size-5" />
-                            <span class="absolute right-2 top-2 size-2 rounded-full bg-red-500 ring-2 ring-white" aria-hidden="true"></span>
+                            <span
+                                x-show="unread > 0"
+                                x-cloak
+                                x-text="unread > 9 ? '9+' : unread"
+                                class="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white ring-2 ring-white"
+                                aria-hidden="true"
+                            ></span>
                         </button>
 
                         <div class="hs-dropdown-menu hs-dropdown-open:opacity-100 z-50 hidden w-80 rounded-xl border border-slate-200 bg-white p-2 opacity-0 shadow-lg transition-[opacity,margin] duration motion-safe:duration-150" role="menu" aria-labelledby="notification-menu">
                             <div class="flex items-center justify-between px-2 py-1.5">
                                 <p class="text-sm font-semibold text-slate-800">{{ __('nav.notifications.label') }}</p>
-                                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">{{ __('nav.notifications.new', ['count' => 1]) }}</span>
+                                <template x-if="unread > 0">
+                                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700" x-text="unreadLabel()"></span>
+                                </template>
                             </div>
-                            <div class="mt-1 rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center">
-                                <x-icon name="bell" class="mx-auto size-6 text-slate-300" />
-                                <p class="mt-2 text-xs text-slate-500">{{ __('nav.notifications.empty') }}</p>
-                                <p class="text-[11px] text-slate-400">{{ __('nav.notifications.hint') }}</p>
+
+                            <div class="max-h-80 overflow-y-auto">
+                                <template x-for="item in items" :key="item.id">
+                                    <button
+                                        type="button"
+                                        x-on:click="open(item)"
+                                        class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                                        role="menuitem"
+                                    >
+                                        <span
+                                            class="mt-1.5 size-2 shrink-0 rounded-full"
+                                            :class="!item.read ? 'bg-emerald-500' : 'bg-slate-300'"
+                                            aria-hidden="true"
+                                        ></span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block truncate text-sm font-medium text-slate-800" x-text="item.title"></span>
+                                            <span class="mt-0.5 block text-xs text-slate-500" x-text="item.body"></span>
+                                        </span>
+                                    </button>
+                                </template>
+
+                                <template x-if="items.length === 0">
+                                    <div class="mt-1 rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center">
+                                        <x-icon name="bell" class="mx-auto size-6 text-slate-300" />
+                                        <p class="mt-2 text-xs text-slate-500">{{ __('nav.notifications.empty') }}</p>
+                                        <p class="text-[11px] text-slate-400">{{ __('nav.notifications.hint') }}</p>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="mt-1 flex items-center justify-between border-t border-slate-100 px-2 pt-2">
+                                <a href="{{ route('notifications.index') }}" class="text-xs font-medium text-emerald-700 hover:text-emerald-800" role="menuitem">
+                                    {{ __('js.notifications.view_all') }}
+                                </a>
+                                <button
+                                    type="button"
+                                    x-show="unread > 0"
+                                    x-cloak
+                                    x-on:click="markAllRead()"
+                                    class="text-xs font-medium text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                                >
+                                    {{ __('js.notifications.mark_all_read') }}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -157,8 +217,12 @@
                             aria-expanded="false"
                             aria-haspopup="menu"
                         >
-                            <span class="flex size-9 items-center justify-center rounded-full bg-emerald-700 text-xs font-semibold text-white">
-                                {{ $initials !== '' ? $initials : 'RO' }}
+                            <span class="flex size-9 items-center justify-center overflow-hidden rounded-full bg-emerald-700 text-xs font-semibold text-white">
+                                @if ($user?->avatar_path)
+                                    <img src="{{ route('profile.avatar') }}" alt="{{ $user?->name }}" class="size-full object-cover">
+                                @else
+                                    {{ $initials !== '' ? $initials : 'RO' }}
+                                @endif
                             </span>
                             <span class="hidden text-left sm:block">
                                 <span class="block max-w-40 truncate text-sm font-medium leading-tight text-slate-800">{{ $user?->name }}</span>
@@ -174,12 +238,20 @@
                                 <p class="mt-1 truncate text-[11px] text-slate-400">{{ $facility?->name ?? __('nav.no_facility') }}</p>
                             </div>
                             <div class="py-1">
-                                <span class="flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400">
-                                    <x-icon name="user" class="size-4" /> {{ __('nav.profile') }} <span class="ml-auto text-[10px]">{{ __('nav.soon') }}</span>
-                                </span>
-                                <span class="flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400">
-                                    <x-icon name="cog" class="size-4" /> {{ __('nav.settings') }} <span class="ml-auto text-[10px]">{{ __('nav.soon') }}</span>
-                                </span>
+                                <a
+                                    href="{{ route('profile.edit') }}"
+                                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {{ request()->routeIs('profile.*') ? 'bg-emerald-50 font-medium text-emerald-800' : 'text-slate-700 hover:bg-slate-100' }}"
+                                    role="menuitem"
+                                >
+                                    <x-icon name="user" class="size-4" /> {{ __('nav.profile') }}
+                                </a>
+                                <a
+                                    href="{{ route('settings.index') }}"
+                                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {{ request()->routeIs('settings.*') ? 'bg-emerald-50 font-medium text-emerald-800' : 'text-slate-700 hover:bg-slate-100' }}"
+                                    role="menuitem"
+                                >
+                                    <x-icon name="cog" class="size-4" /> {{ __('nav.settings') }}
+                                </a>
                             </div>
                             <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100 pt-1">
                                 @csrf

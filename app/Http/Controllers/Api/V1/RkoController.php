@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\RkoRequest;
 use App\Models\Rko;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Planning\RkoGenerator;
 use App\Support\AuditLogger;
 use App\Support\FacilityAccess;
@@ -79,6 +80,17 @@ class RkoController extends ApiController
 
         AuditLogger::write('MASTER', 'rko.submitted', $rko, null, ['status' => 'submitted']);
 
+        app(NotificationDispatcher::class)->notifyApprovers(
+            $rko,
+            'rko.verify',
+            (int) $rko->facility_id,
+            'notifications.approval.rko_submitted',
+            'notifications.approval.rko_submitted_body',
+            ['ref' => '#'.$rko->getKey()],
+            route('planning.rko.show', $rko),
+            $rko->created_by,
+        );
+
         return $this->ok($rko->fresh()->toArray());
     }
 
@@ -97,6 +109,8 @@ class RkoController extends ApiController
         ])->save();
 
         AuditLogger::write('MASTER', 'rko.verified', $rko, null, ['status' => 'verified']);
+
+        $this->notifyCreator($rko, 'rko_verified', 'success');
 
         return $this->ok($rko->fresh()->toArray());
     }
@@ -124,6 +138,8 @@ class RkoController extends ApiController
 
         AuditLogger::write('MASTER', 'rko.rejected', $rko, null, ['status' => 'rejected', 'note' => $note]);
 
+        $this->notifyCreator($rko, 'rko_rejected', 'warning');
+
         return $this->ok($rko->fresh()->toArray());
     }
 
@@ -140,5 +156,23 @@ class RkoController extends ApiController
         AuditLogger::write('MASTER', 'rko.sent', $rko, null, ['status' => 'sent']);
 
         return $this->ok($rko->fresh()->toArray());
+    }
+
+    private function notifyCreator(Rko $rko, string $key, string $level): void
+    {
+        if (! $rko->created_by) {
+            return;
+        }
+
+        app(NotificationDispatcher::class)->notifyUser(
+            (int) $rko->created_by,
+            'notifications.approval.'.$key,
+            'notifications.approval.'.$key.'_body',
+            ['ref' => '#'.$rko->getKey()],
+            route('planning.rko.show', $rko),
+            $level,
+            'approval',
+            $rko,
+        );
     }
 }

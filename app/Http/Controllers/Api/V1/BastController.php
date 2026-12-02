@@ -7,6 +7,7 @@ use App\Http\Requests\BastRequest;
 use App\Models\Bast;
 use App\Models\Distribution;
 use App\Models\User;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Distribution\BastReceiver;
 use App\Services\Storage\AttachmentStore;
 use App\Support\AuditLogger;
@@ -74,6 +75,22 @@ class BastController extends ApiController
         }
 
         AuditLogger::write('BAST', 'bast.received', $bast, null, $bast->toArray(), $bast->bast_number);
+
+        $distribution = $bast->distribution;
+
+        if ($distribution !== null) {
+            app(NotificationDispatcher::class)->notifyFacilityAudience(
+                [(int) $distribution->from_facility_id],
+                'bast.read',
+                'approval',
+                'notifications.approval.bast_received',
+                'notifications.approval.bast_received_body',
+                ['ref' => $bast->bast_number],
+                route('distribution.bast.show', $bast),
+                'success',
+                $bast,
+            );
+        }
 
         return $this->created($bast->load(['discrepancies', 'distribution.items'])->toArray());
     }

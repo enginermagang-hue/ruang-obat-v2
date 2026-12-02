@@ -8,9 +8,12 @@ use App\Http\Controllers\Web\DocumentExportController;
 use App\Http\Controllers\Web\ForecastPageController;
 use App\Http\Controllers\Web\LplpoPageController;
 use App\Http\Controllers\Web\MasterDataPageController;
+use App\Http\Controllers\Web\NotificationPageController;
+use App\Http\Controllers\Web\ProfilePageController;
 use App\Http\Controllers\Web\PurchaseOrderPageController;
 use App\Http\Controllers\Web\ReceiptPageController;
 use App\Http\Controllers\Web\RkoPageController;
+use App\Http\Controllers\Web\SettingsPageController;
 use App\Http\Controllers\Web\StockOpnamePageController;
 use App\Http\Controllers\Web\StockPageController;
 use App\Http\Controllers\Web\StockRequestPageController;
@@ -25,7 +28,21 @@ Route::redirect('/', '/dashboard');
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::get('/notifikasi', [NotificationPageController::class, 'index'])->name('notifications.index');
+
+    Route::get('/profil', [ProfilePageController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfilePageController::class, 'update'])->name('profile.update');
+    Route::post('/profil/avatar', [ProfilePageController::class, 'avatar'])->name('profile.avatar.upload');
+    Route::delete('/profil/avatar', [ProfilePageController::class, 'removeAvatar'])->name('profile.avatar.destroy');
+    Route::get('/profil/avatar', [ProfilePageController::class, 'avatarFile'])->name('profile.avatar');
+
+    Route::get('/pengaturan', [SettingsPageController::class, 'index'])->name('settings.index');
+    Route::put('/pengaturan/notifikasi', [SettingsPageController::class, 'updateNotifications'])->name('settings.notifications');
+    Route::put('/pengaturan/tampilan', [SettingsPageController::class, 'updateAppearance'])->name('settings.appearance');
+    Route::delete('/pengaturan/sesi', [SettingsPageController::class, 'logoutOtherDevices'])->name('settings.sessions.destroy');
+
     Route::get('/stok', [StockPageController::class, 'index'])->name('stock.index');
+    Route::get('/stok/obat/{drug}', [StockPageController::class, 'showDrug'])->name('stock.drug');
     Route::get('/stok/{stock_lot}', [StockPageController::class, 'show'])->name('stock.show');
 
     Route::get('/obat', [MasterDataPageController::class, 'drugs'])->name('master.drugs');

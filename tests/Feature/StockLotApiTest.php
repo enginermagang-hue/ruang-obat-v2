@@ -179,4 +179,57 @@ it('rejects readers without the stock permission', function () {
     Sanctum::actingAs(stockLotUser('pembuat.po@ruang-obat.test'));
 
     $this->getJson('/api/v1/stock-lots')->assertForbidden();
+    $this->getJson('/api/v1/stock-summary')->assertForbidden();
+});
+
+it('aggregates stock per drug with batch count and total quantity', function () {
+    stockLotFixture('PKM-01', 100, 'AGG-1', now()->addMonths(6)->toDateString());
+    stockLotFixture('PKM-01', 40, 'AGG-2', now()->addMonths(7)->toDateString());
+    stockLotFixture('PUSTU-01', 25, 'AGG-3', now()->addMonths(6)->toDateString());
+
+    Sanctum::actingAs(stockLotUser('operator.pkm@ruang-obat.test'));
+
+    $this->getJson('/api/v1/stock-summary')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.drug.generic_name', 'parasetamol')
+        ->assertJsonPath('data.0.batch_count', 2)
+        ->assertJsonPath('data.0.total_qty_base', 140);
+
+    Sanctum::actingAs(stockLotUser('admin@ruang-obat.test'));
+
+    $this->getJson('/api/v1/stock-summary')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.batch_count', 3)
+        ->assertJsonPath('data.0.total_qty_base', 165);
+});
+
+it('returns per-drug stock detail with lots and totals', function () {
+    $lot = stockLotFixture('PKM-01', 100, 'DRUG-1', now()->addMonths(6)->toDateString());
+    stockLotFixture('PKM-01', 50, 'DRUG-2', now()->addMonths(9)->toDateString());
+
+    Sanctum::actingAs(stockLotUser('operator.pkm@ruang-obat.test'));
+
+    $this->getJson("/api/v1/stock-summary/{$lot->drug_id}")
+        ->assertOk()
+        ->assertJsonPath('data.totals.batch_count', 2)
+        ->assertJsonPath('data.totals.total_qty_base', 150)
+        ->assertJsonCount(2, 'data.lots')
+        ->assertJsonPath('data.lots.0.batch_no', 'DRUG-1');
+});
+
+it('hides drugs whose lots belong to other facilities', function () {
+    $lot = stockLotFixture('PUSTU-01', 40, 'OTHER-DRUG', now()->addMonths(6)->toDateString());
+
+    Sanctum::actingAs(stockLotUser('operator.pkm@ruang-obat.test'));
+
+    $this->getJson("/api/v1/stock-summary/{$lot->drug_id}")
+        ->assertOk()
+        ->assertJsonPath('data.totals.batch_count', 0)
+        ->assertJsonCount(0, 'data.lots');
+
+    $this->getJson('/api/v1/stock-summary')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
 });

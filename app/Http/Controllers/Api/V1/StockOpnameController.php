@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\StockOpnameRequest;
 use App\Models\StockOpname;
 use App\Models\StockOpnameLine;
+use App\Notifications\NotificationDispatcher;
 use App\Services\Inventory\OpnameService;
 use App\Services\Storage\AttachmentStore;
 use App\Support\AuditLogger;
@@ -162,6 +163,17 @@ class StockOpnameController extends ApiController
 
         AuditLogger::write('OPNAME', 'opname.submitted', $opname, null, ['status' => $opname->status]);
 
+        app(NotificationDispatcher::class)->notifyApprovers(
+            $opname,
+            'opname.approve',
+            (int) $opname->facility_id,
+            'notifications.approval.opname_submitted',
+            'notifications.approval.opname_submitted_body',
+            ['ref' => '#'.$opname->getKey()],
+            route('inventory.opnames.show', $opname),
+            $opname->created_by,
+        );
+
         return $this->ok($opname->load('lines')->toArray());
     }
 
@@ -172,6 +184,8 @@ class StockOpnameController extends ApiController
         $opname = $this->opnames->approve($stockOpname, request()->user());
 
         AuditLogger::write('OPNAME', 'opname.approved', $opname, null, ['status' => $opname->status]);
+
+        $this->notifyOpnameCreator($opname, 'opname_approved');
 
         return $this->ok($opname->load('lines')->toArray());
     }
@@ -184,7 +198,27 @@ class StockOpnameController extends ApiController
 
         AuditLogger::write('OPNAME', 'opname.rejected', $opname, null, ['status' => $opname->status]);
 
+        $this->notifyOpnameCreator($opname, 'opname_rejected');
+
         return $this->ok($opname->load('lines')->toArray());
+    }
+
+    private function notifyOpnameCreator(StockOpname $opname, string $key): void
+    {
+        if (! $opname->created_by) {
+            return;
+        }
+
+        app(NotificationDispatcher::class)->notifyUser(
+            (int) $opname->created_by,
+            'notifications.approval.'.$key,
+            'notifications.approval.'.$key.'_body',
+            ['ref' => '#'.$opname->getKey()],
+            route('inventory.opnames.show', $opname),
+            $key === 'opname_rejected' ? 'warning' : 'success',
+            'approval',
+            $opname,
+        );
     }
 
     /**
