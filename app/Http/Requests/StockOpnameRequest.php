@@ -17,9 +17,17 @@ class StockOpnameRequest extends FormRequest
      */
     public function rules(): array
     {
+        $ignoreId = $this->route('stock_opname');
+        $ignoreId = is_object($ignoreId) ? $ignoreId->getKey() : $ignoreId;
+
         return [
             'facility_id' => ['required', 'integer', Rule::exists('facilities', 'id')],
-            'period' => ['required', 'date'],
+            'period' => [
+                'required', 'date',
+                Rule::unique('stock_opnames', 'period')
+                    ->where(fn ($q) => $q->where('facility_id', (int) $this->input('facility_id')))
+                    ->ignore($ignoreId),
+            ],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.stock_lot_id' => ['required', 'integer', Rule::exists('stock_lots', 'id')],
             'lines.*.physical_qty_base' => ['required', 'numeric', 'min:0'],

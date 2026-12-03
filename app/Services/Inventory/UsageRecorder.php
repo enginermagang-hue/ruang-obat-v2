@@ -109,7 +109,7 @@ final class UsageRecorder
             $qty = (float) $lockedUsage->qty_base;
             $newBalance = (float) $lot->qty_on_hand_base + $qty;
 
-            StockLedger::query()->create([
+            $voidLedger = StockLedger::query()->create([
                 'facility_id' => $lockedUsage->facility_id,
                 'stock_lot_id' => $lot->getKey(),
                 'drug_id' => $lockedUsage->drug_id,
@@ -137,6 +137,7 @@ final class UsageRecorder
                 'voided_at' => $at,
                 'voided_by' => $actor->getKey(),
                 'void_reason' => $reason,
+                'void_ledger_id' => $voidLedger->getKey(),
             ])->save();
 
             return $lockedUsage->refresh();

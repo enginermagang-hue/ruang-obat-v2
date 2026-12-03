@@ -21,6 +21,9 @@ class DrugSeeder extends Seeder
         $now = now();
 
         foreach ($this->drugs() as $drug) {
+            $minStock = $drug['min_stock_base'] ?? null;
+            unset($drug['min_stock_base']);
+
             DB::table('drugs')->updateOrInsert(
                 [
                     'generic_name' => $drug['generic_name'],
@@ -51,9 +54,38 @@ class DrugSeeder extends Seeder
                 ->value('id');
 
             $this->seedPackagings($drugId, $drug['dosage_form'], $now);
+            $this->seedFacilitySettings($drugId, $minStock, $now);
         }
 
         $this->seedPrices($now);
+    }
+
+    /**
+     * Stok minimum per fasilitas (Database-Schema.md §3.8a). Dengan seeder ini,
+     * setiap obat yang punya `min_stock_base` di data contoh diberi ambang untuk
+     * semua fasilitas aktif agar dashboard "di bawah minimum" tidak kosong.
+     */
+    private function seedFacilitySettings(int $drugId, mixed $minStock, mixed $now): void
+    {
+        if ($minStock === null) {
+            return;
+        }
+
+        $facilityIds = DB::table('facilities')->where('is_active', true)->pluck('id');
+
+        foreach ($facilityIds as $facilityId) {
+            DB::table('facility_drug_settings')->updateOrInsert(
+                ['facility_id' => $facilityId, 'drug_id' => $drugId],
+                [
+                    'min_stock_base' => $minStock,
+                    'max_stock_base' => null,
+                    'near_ed_months' => null,
+                    'is_active' => true,
+                    'updated_at' => $now,
+                    'created_at' => $now,
+                ]
+            );
+        }
     }
 
     /**

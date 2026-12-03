@@ -24,6 +24,7 @@ class Receipt extends Model
             'received_at' => 'date',
             'total_amount' => 'decimal:2',
             'verified_at' => 'datetime',
+            'voided_at' => 'datetime',
         ];
     }
 
@@ -65,6 +66,14 @@ class Receipt extends Model
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
     }
 
     /**

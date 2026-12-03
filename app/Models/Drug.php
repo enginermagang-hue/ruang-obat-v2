@@ -29,7 +29,6 @@ class Drug extends Model
             'is_narcotic' => 'boolean',
             'is_vaccine' => 'boolean',
             'is_active' => 'boolean',
-            'min_stock_base' => 'decimal:4',
             'near_ed_months' => 'integer',
         ];
     }
@@ -53,6 +52,14 @@ class Drug extends Model
     public function packagings(): HasMany
     {
         return $this->hasMany(DrugPackaging::class, 'drug_id');
+    }
+
+    /**
+     * @return HasMany<FacilityDrugSetting, $this>
+     */
+    public function facilitySettings(): HasMany
+    {
+        return $this->hasMany(FacilityDrugSetting::class, 'drug_id');
     }
 
     /**

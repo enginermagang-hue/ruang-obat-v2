@@ -78,4 +78,12 @@ class Usage extends Model
     {
         return $this->belongsTo(User::class, 'voided_by');
     }
+
+    /**
+     * @return BelongsTo<StockLedger, $this>
+     */
+    public function voidLedger(): BelongsTo
+    {
+        return $this->belongsTo(StockLedger::class, 'void_ledger_id');
+    }
 }

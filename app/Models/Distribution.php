@@ -30,6 +30,14 @@ class Distribution extends Model
     /**
      * @return BelongsTo<Facility, $this>
      */
+    public function facility(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class, 'facility_id');
+    }
+
+    /**
+     * @return BelongsTo<Facility, $this>
+     */
     public function fromFacility(): BelongsTo
     {
         return $this->belongsTo(Facility::class, 'from_facility_id');
@@ -65,6 +73,14 @@ class Distribution extends Model
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /**

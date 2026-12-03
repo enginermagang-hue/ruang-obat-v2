@@ -34,7 +34,6 @@ class DrugRequest extends FormRequest
             'is_high_alert' => ['boolean'],
             'is_narcotic' => ['boolean'],
             'is_vaccine' => ['boolean'],
-            'min_stock_base' => ['numeric', 'min:0'],
             'near_ed_months' => ['integer', 'min:1', 'max:24'],
             'is_active' => ['boolean'],
         ];

@@ -118,12 +118,21 @@ it('offers verification to the checker but never to the maker', function () {
 it('hides the verification action once the receipt is posted', function () {
     $receipt = receiptPageReceipt('posted');
 
+    // Verifikator (bukan pembuat) kini bisa membatalkan penerimaan yang sudah diposting.
     $this->actingAs(receiptPageUser('kepala.gudang@ruang-obat.test'))
         ->get("/penerimaan/{$receipt->id}")
         ->assertOk()
-        ->assertSee('sudah diposting')
+        ->assertSee('Batalkan penerimaan')
         ->assertDontSee('Verifikasi &amp; posting', false)
         ->assertDontSee('Hapus draft');
+
+    // Pembuat tidak bisa mem-void penerimaannya sendiri; catatan status tampil.
+    $this->actingAs(receiptPageUser('petugas.gudang@ruang-obat.test'))
+        ->get("/penerimaan/{$receipt->id}")
+        ->assertOk()
+        ->assertSee('sudah diposting')
+        ->assertDontSee('Batalkan penerimaan')
+        ->assertDontSee('Verifikasi &amp; posting', false);
 });
 
 it('blocks cross-facility access to a receipt', function () {

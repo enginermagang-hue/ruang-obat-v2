@@ -118,7 +118,6 @@ it('enforces permissions on master mutations', function () {
         'category' => 'OBAT KARDIOVASKULAR > ANTIARITMIA',
         'abc_class' => 'B',
         'ven_class' => 'N',
-        'min_stock_base' => 100,
         'near_ed_months' => 6,
         'is_active' => true,
     ];
@@ -186,7 +185,6 @@ it('manages packagings nested under a drug', function () {
             'strength' => '200',
             'dosage_form' => 'TABLET',
             'category' => 'OBAT KARDIOVASKULAR > ANTIARITMIA',
-            'min_stock_base' => 0,
             'near_ed_months' => 6,
             'is_active' => true,
         ]);

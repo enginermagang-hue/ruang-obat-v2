@@ -109,6 +109,9 @@ return [
         'damaged_hint' => 'Item rusak masuk karantina saat posting.',
         'deleted' => 'Penerimaan draft dihapus.',
         'delete_failed' => 'Penerimaan gagal dihapus. Periksa koneksi lalu coba lagi.',
+        'void_success' => 'Penerimaan dibatalkan; stok dan pagu dikembalikan.',
+        'void_failed' => 'Pembatalan penerimaan gagal. Periksa koneksi lalu coba lagi.',
+        'void_reason_required' => 'Alasan pembatalan wajib diisi.',
     ],
 
     'request' => [

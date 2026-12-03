@@ -10,6 +10,7 @@ use App\Models\ReceiptItem;
 use App\Models\StockLedger;
 use App\Models\StockLot;
 use App\Models\User;
+use App\Services\Procurement\BudgetService;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
 use Illuminate\Support\Carbon;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReceiptPoster
 {
+    public function __construct(private readonly BudgetService $budgets) {}
+
     public function post(Receipt $receipt, User $actor, ?Carbon $at = null): Receipt
     {
         $at ??= now();
@@ -254,12 +257,16 @@ final class ReceiptPoster
             ->groupBy('fund_source_id')
             ->pluck('total', 'fund_source_id');
 
+        // Tahun pagu mengikuti tanggal penerimaan, bukan tanggal posting.
+        $year = Carbon::parse($receipt->received_at)->year;
+
         foreach ($totals as $fundSourceId => $total) {
-            DB::table('budgets')
-                ->where('year', (int) now()->year)
-                ->where('facility_id', $receipt->facility_id)
-                ->where('fund_source_id', (int) $fundSourceId)
-                ->increment('actual', (float) $total);
+            $this->budgets->increaseActual(
+                (int) $receipt->facility_id,
+                (int) $fundSourceId,
+                $year,
+                (float) $total,
+            );
         }
     }
 }

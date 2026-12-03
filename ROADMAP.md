@@ -3,9 +3,9 @@
 Papan status pekerjaan Ruang Obat. Proyek `dinkes` lama diarsipkan di
 `C:\Users\Admin\.opencode\plan\plan-dinkes-arsip.md`.
 
-- Terakhir diperbarui: 2026-12-02
+- Terakhir diperbarui: 2026-12-03
 - Workspace: `D:\project-II\ruang-obat`
-- Dokumen acuan: `PRD.md` (v1.6), `Tech-Stack.md` (v1.4), `Database-Schema.md` (v1.4)
+- Dokumen acuan: `PRD.md` (v1.6), `Tech-Stack.md` (v1.4), `Database-Schema.md` (v1.5)
 - Fase saat ini: **spesifikasi selesai, scaffold Laravel 13 terpasang, implementasi modul dimulai**
 
 Keterangan:
@@ -74,6 +74,47 @@ Keterangan:
 - [x] Aturan integritas DB 1–11 (immutable trigger, non-negatif, SoD, unique nomor, ANN <12 bln
       ditolak)
 - [x] Format Prettier lolos
+
+## 3a. Gap Implementasi Skema v1.5
+
+`Database-Schema.md` sudah dipromosikan ke **v1.5** (2026-12-03), tetapi kode & migrasi masih setara
+**v1.4**. Bagian ini memetakan gap tersebut sebagai backlog implementasi. Status: **Absen** = belum
+ada sama sekali, **Parsial** = sebagian, **Sesuai** = sudah benar.
+
+| #   | Item v1.5                                                           | Status                 |
+| :-- | :------------------------------------------------------------------ | :--------------------- |
+| 1   | Tabel `facility_drug_settings` (min/max/near_ed per fasilitas)      | ✅ Selesai             |
+| 2   | Hapus `drugs.min_stock_base` (pindah ke per-fasilitas)              | ✅ Selesai             |
+| 3   | Tabel `facility_user_roles`, hapus `model_has_roles.facility_scope` | **Absen (berlawanan)** |
+| 4   | `stock_in_transit.status` jadi proyeksi, bukan kolom input manual   | **Parsial**            |
+| 5   | `rkos.version` + unique `(facility_id, year, version)`              | **Absen**              |
+| 6   | `purchase_orders` status `rejected` + `rejection_note`              | ✅ Selesai             |
+| 7   | `receipts` void (`voided_at/by`, `void_reason`, status `voided`)    | ✅ Selesai             |
+| 8   | `returns` dipecah header + `return_items` (multi-lot)               | **Absen**              |
+| 9   | `label_code`/`ttrb_no`/`ba_number` unique per fasilitas             | **Parsial**            |
+| 10  | `stock_ledger.balance_after_base` nullable (NULL untuk in-transit)  | ✅ Selesai             |
+| 11  | `drug_prices` unique + CHECK + aturan anti-overlap                  | ✅ Selesai             |
+| 12  | `stock_opnames` unique `(facility_id, period)`                      | ✅ Selesai             |
+| 13  | Nomor dokumen unique per fasilitas+tipe+tahun                       | **Parsial**            |
+| 14  | `usages.void_ledger_id` FK → `stock_ledger`                         | ✅ Selesai             |
+| 15  | Service tunggal `BudgetService` & `DistributionService`             | ✅ Selesai (Budget)    |
+| 16  | Tidak ada generated column                                          | **Sesuai** ✅          |
+| 17  | `bast` & `distributions` punya `facility_id` + `created_by`         | ✅ Selesai             |
+| 18  | Butir integritas 13–18 (ledger in/out eksklusif, chaining, dll.)    | **Parsial**            |
+
+Detail bukti per-item ada di riwayat inventarisasi; catatan penting:
+
+- Item 3 bergerak **arah berlawanan**: `2026_11_30_153100` justru menambah kolom
+  `model_has_roles.facility_scope`, dipakai `FacilityAccess` dan `UserSeeder`.
+- Item 2 memerlukan rewrite read-path: `DashboardSummary`, `StockLotController`, dua Blade
+  (`master/drugs`, `stock/drug`), `DrugSeeder`, `DrugRequest`, serta dua assertion test.
+- Tabel `passkeys` (dari `laravel/passkeys`) ada di migrasi tetapi belum terdokumentasi di skema
+  mana pun — perlu ditambahkan saat implementasi v1.5.
+- CHECK & trigger immutable hanya aktif di MySQL; dev/test SQLite menegakkan lewat lapisan aplikasi.
+  Gerbang rilis tetap uji MySQL di `docs/nfr-verification.md`.
+
+Implementasi gap ini dikerjakan per-kelompok mengikuti urutan migrasi §14 v1.5 dan wajib lulus test
+integritas di SQLite **dan** MySQL.
 
 ---
 
@@ -184,6 +225,20 @@ Keterangan:
 
 Catatan kronologis per area. Detail teknis lengkap ada di §1–§6; bagian ini sengaja ringkas agar
 mudah dipindai.
+
+### Skema v1.5
+
+- **2026-12-03** — Gelombang 1 selesai: `facility_drug_settings` (min/max/near-ED per fasilitas)
+  menggantikan `drugs.min_stock_base`; `stock_ledger.balance_after_base` nullable + index `+id`;
+  `drug_prices` unique/anti-overlap; `stock_opnames` unique `(facility_id, period)`;
+  `usages.void_ledger_id`; `distributions`/`bast` dapat `facility_id` + `created_by`. Test
+  `SchemaV15WaveOneTest`.
+- **2026-12-03** — Gelombang 2 selesai: PO `rejected` + `rejection_note` (lepas komitmen pagu);
+  penerimaan dapat void (ledger `RECEIPT_VOID`, saldo & `actual` dikembalikan, `received_base`
+  dikembalikan); `BudgetService` menjadi satu-satunya penulis `committed`/`actual` (tahun mengikuti
+  `received_at`); `receipts.receipt_number` unique per fasilitas. Test `SchemaV15WaveTwoTest`.
+- **2026-12-03** — `Database-Schema.md` dipromosikan ke v1.5 (dari draft `Database-Schema-V1-5.md`);
+  v1.4 diarsipkan sebagai riwayat dokumen. Gap implementasi kode terhadap v1.5 didaftar di §3a.
 
 ### Housekeeping
 

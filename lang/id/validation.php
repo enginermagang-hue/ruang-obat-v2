@@ -158,7 +158,9 @@ return [
     'ulid' => 'Kolom :attribute harus berupa ULID yang valid.',
     'uuid' => 'Kolom :attribute harus berupa UUID yang valid.',
 
-    'custom' => [],
+    'custom' => [
+        'drug_price_overlap' => 'Periode berlaku harga tumpang tindih dengan harga lain untuk obat dan sumber dana yang sama.',
+    ],
 
     'attributes' => [
         'email' => 'email',

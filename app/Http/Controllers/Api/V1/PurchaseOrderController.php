@@ -119,6 +119,37 @@ class PurchaseOrderController extends ApiController
         return $this->ok($order->toArray());
     }
 
+    public function reject(Request $request, PurchaseOrder $purchaseOrder): JsonResponse
+    {
+        $this->authorize('approve', $purchaseOrder);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $order = $this->orders->reject($purchaseOrder, $request->user(), (string) $validated['reason']);
+
+        AuditLogger::write('PO', 'po.rejected', $order, null, [
+            'status' => $order->status,
+            'rejection_note' => $order->rejection_note,
+        ], $order->po_number);
+
+        if ($order->created_by) {
+            app(NotificationDispatcher::class)->notifyUser(
+                (int) $order->created_by,
+                'notifications.approval.po_rejected',
+                'notifications.approval.po_rejected_body',
+                ['ref' => $order->po_number],
+                route('procurement.purchase-orders.show', $order),
+                'warning',
+                'approval',
+                $order,
+            );
+        }
+
+        return $this->ok($order->toArray());
+    }
+
     public function cancel(PurchaseOrder $purchaseOrder): JsonResponse
     {
         $this->authorize('update', $purchaseOrder);

@@ -19,8 +19,15 @@
             $meta[__('procurement.receipts.show.meta.verified_at')] = $receipt->verified_at?->translatedFormat('j M Y H:i') ?? $empty;
         }
 
+        if ($receipt->status === 'voided') {
+            $meta[__('procurement.receipts.show.voided_by')] = $receipt->voider?->name ?? $empty;
+            $meta[__('procurement.receipts.show.voided_at')] = $receipt->voided_at?->translatedFormat('j M Y H:i') ?? $empty;
+            $meta[__('procurement.receipts.show.void_reason_label')] = $receipt->void_reason ?? $empty;
+        }
+
         $config = [
             'endpoint' => url("/api/v1/receipts/{$receipt->getKey()}/verify"),
+            'voidEndpoint' => $canVoid ? url("/api/v1/receipts/{$receipt->getKey()}/void") : null,
             'deleteEndpoint' => $canDelete ? url("/api/v1/receipts/{$receipt->getKey()}") : null,
             'listUrl' => url('/penerimaan'),
             'damagedCount' => $damagedCount,
@@ -171,9 +178,52 @@
                         </div>
                     @endif
 
-                    @if (! $canVerify && ! $canDelete)
+                    @if ($canVoid)
+                        <div class="mt-3 space-y-2">
+                            <template x-if="confirming !== 'void'">
+                                <x-button variant="danger" x-on:click="askVoid()" class="w-full">
+                                    {{ __('procurement.receipts.show.void') }}
+                                </x-button>
+                            </template>
+                            <div x-show="confirming === 'void'" x-cloak class="rounded-lg border border-red-200 bg-red-50 p-3">
+                                <p class="text-xs font-medium text-red-900">{{ __('procurement.receipts.show.void_confirm') }}</p>
+                                <label for="receipt-void-reason" class="mt-2 block text-xs text-slate-600">{{ __('procurement.receipts.show.void_reason') }}</label>
+                                <textarea
+                                    id="receipt-void-reason"
+                                    x-model="voidReason"
+                                    rows="2"
+                                    class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/25"
+                                    placeholder="{{ __('procurement.receipts.show.void_reason_placeholder') }}"
+                                ></textarea>
+                                <div class="mt-2 flex gap-2">
+                                    <x-button
+                                        size="sm"
+                                        variant="danger"
+                                        x-on:click="runVoid()"
+                                        x-bind:disabled="loading"
+                                        loading-bind="loading"
+                                        loading-text="{{ __('common.state.processing') }}"
+                                        class="flex-1"
+                                    >
+                                        {{ __('procurement.receipts.show.void_yes') }}
+                                    </x-button>
+                                    <x-button size="sm" variant="secondary" x-on:click="askVoid()" class="flex-1">
+                                        {{ __('procurement.receipts.show.close') }}
+                                    </x-button>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if (! $canVerify && ! $canDelete && ! $canVoid)
                         <p class="mt-3 text-xs text-slate-500">
-                            {{ $receipt->status === 'posted' ? __('procurement.receipts.show.posted_note') : __('procurement.receipts.show.actions_empty') }}
+                            @if ($receipt->status === 'voided')
+                                {{ __('procurement.receipts.show.voided_note') }}
+                            @elseif ($receipt->status === 'posted')
+                                {{ __('procurement.receipts.show.posted_note') }}
+                            @else
+                                {{ __('procurement.receipts.show.actions_empty') }}
+                            @endif
                         </p>
                     @endif
 

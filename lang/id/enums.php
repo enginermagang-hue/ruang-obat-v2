@@ -32,6 +32,7 @@ return [
         'draft' => 'Draf',
         'submitted' => 'Diajukan',
         'approved' => 'Disetujui',
+        'rejected' => 'Ditolak',
         'partial' => 'Diterima Sebagian',
         'closed' => 'Selesai',
         'cancelled' => 'Dibatalkan',
@@ -92,6 +93,7 @@ return [
     'receipt_status' => [
         'draft' => 'Draf',
         'posted' => 'Diposting',
+        'voided' => 'Dibatalkan',
     ],
 
     'period_type' => [
@@ -147,6 +149,7 @@ return [
 
     'ledger_doc_type' => [
         'RECEIPT' => 'Penerimaan',
+        'RECEIPT_VOID' => 'Pembatalan Penerimaan',
         'DISTRIBUTION_OUT' => 'Distribusi Keluar',
         'DISTRIBUTION_IN' => 'Distribusi Masuk',
         'USAGE' => 'Pemakaian',

@@ -72,6 +72,7 @@ class ReceiptPageController extends Controller
             'purchaseOrder',
             'creator:id,name',
             'verifier:id,name',
+            'voider:id,name',
         ]);
 
         $user = $request->user();
@@ -82,6 +83,7 @@ class ReceiptPageController extends Controller
             'canVerify' => $receipt->status === 'draft'
                 && ! $isMaker
                 && $user->can('verify', $receipt),
+            'canVoid' => $receipt->status === 'posted' && $user->can('void', $receipt),
             'canDelete' => $receipt->status === 'draft' && $user->can('delete', $receipt),
             'isMaker' => $isMaker,
             'damagedCount' => $receipt->items->where('condition', 'damaged')->count(),

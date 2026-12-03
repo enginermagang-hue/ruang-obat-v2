@@ -20,7 +20,6 @@
             ['key' => 'strength', 'label' => __('master.drugs.columns.strength'), 'hideOnMobile' => true],
             ['key' => 'dosage_form', 'label' => __('master.drugs.columns.dosage_form')],
             ['key' => 'category', 'label' => __('master.drugs.columns.category'), 'hideOnMobile' => true],
-            ['key' => 'min_stock_base', 'label' => __('master.drugs.columns.min_stock'), 'format' => 'qty', 'align' => 'right'],
             ['key' => 'is_active', 'label' => __('common.fields.status'), 'format' => 'boolean', 'align' => 'center'],
         ];
 
@@ -93,7 +92,6 @@
                         <x-inputs.text name="dosage_form" label="{{ __('master.drugs.form.dosage_form') }}" placeholder="TABLET" required />
                         <x-inputs.text name="category" label="{{ __('master.drugs.form.category') }}" placeholder="Analgesik" required />
                         <x-inputs.text name="ucum_unit" label="{{ __('master.drugs.form.base_unit') }}" placeholder="TAB" />
-                        <x-inputs.number name="min_stock_base" label="{{ __('master.drugs.form.min_stock') }}" :min="0" :step="1" value="0" />
                         <x-inputs.text name="kfa_poak_code" label="KFA POAK" placeholder="93000001" />
                         <x-inputs.text name="kfa_bza_code" label="KFA BZA" placeholder="91000001" />
                         <x-inputs.text name="kfa_pov_code" label="KFA POV" placeholder="92000001" />

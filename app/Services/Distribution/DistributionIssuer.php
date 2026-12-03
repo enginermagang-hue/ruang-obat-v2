@@ -38,6 +38,7 @@ final class DistributionIssuer
 
         return DB::transaction(function () use ($actor, $data, $fromFacility, $toFacility, $at): Distribution {
             $distribution = Distribution::query()->create([
+                'facility_id' => $fromFacility->getKey(),
                 'from_facility_id' => $fromFacility->getKey(),
                 'to_facility_id' => $toFacility->getKey(),
                 'request_id' => $data['request_id'] ?? null,
@@ -46,6 +47,7 @@ final class DistributionIssuer
                 'status' => 'in_transit',
                 'issued_by' => $actor->getKey(),
                 'issued_at' => $at,
+                'created_by' => $actor->getKey(),
                 'total_value' => 0,
             ]);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\Drug;
+use App\Models\FacilityDrugSetting;
 use App\Models\StockLedger;
 use App\Models\StockLot;
 use App\Support\FacilityQuery;
@@ -23,6 +24,14 @@ use Illuminate\Support\Carbon;
  */
 class StockLotController extends ApiController
 {
+    /**
+     * Cache pengaturan stok per (fasilitas, obat) selama satu request agar
+     * `serialize()` tidak memicu query berulang.
+     *
+     * @var array<string, float>
+     */
+    private array $minStockCache = [];
+
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', StockLot::class);
@@ -87,17 +96,22 @@ class StockLotController extends ApiController
 
         $query = FacilityQuery::apply(StockLot::query(), $request->user())
             ->join('drugs', 'drugs.id', '=', 'stock_lots.drug_id')
+            ->leftJoin('facility_drug_settings', function ($join): void {
+                $join->on('facility_drug_settings.facility_id', '=', 'stock_lots.facility_id')
+                    ->on('facility_drug_settings.drug_id', '=', 'stock_lots.drug_id')
+                    ->where('facility_drug_settings.is_active', true);
+            })
             ->selectRaw('stock_lots.drug_id as drug_id')
-            ->selectRaw('COUNT(*) as batch_count')
             ->selectRaw('COALESCE(SUM(stock_lots.qty_on_hand_base), 0) as total_qty_base')
             ->selectRaw('COALESCE(SUM(stock_lots.qty_on_hand_base * stock_lots.unit_cost), 0) as total_value')
+            ->selectRaw('COALESCE(SUM(CASE WHEN stock_lots.qty_on_hand_base > 0 THEN 1 ELSE 0 END), 0) as batch_count')
+            ->selectRaw('MAX(facility_drug_settings.min_stock_base) as min_stock_base')
             ->selectRaw('drugs.generic_name as drug_generic_name')
             ->selectRaw('drugs.brand_name as drug_brand_name')
             ->selectRaw('drugs.strength as drug_strength')
             ->selectRaw('drugs.dosage_form as drug_dosage_form')
             ->selectRaw('drugs.ucum_unit as drug_ucum_unit')
             ->selectRaw('drugs.kfa_poak_code as drug_kfa_poak_code')
-            ->selectRaw('drugs.min_stock_base as drug_min_stock_base')
             ->groupBy([
                 'stock_lots.drug_id',
                 'drugs.generic_name',
@@ -106,7 +120,6 @@ class StockLotController extends ApiController
                 'drugs.dosage_form',
                 'drugs.ucum_unit',
                 'drugs.kfa_poak_code',
-                'drugs.min_stock_base',
             ]);
 
         if ($request->query('has_stock', '1') !== '0') {
@@ -139,9 +152,9 @@ class StockLotController extends ApiController
             });
 
         $sort = (string) $request->query('sort', 'drug');
-        $direction = strtolower((string) $request->query('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $direction = strtolower((string) $request->query('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
         $sortColumn = match ($sort) {
-            'batch_count' => 'COUNT(*)',
+            'batch_count' => 'SUM(CASE WHEN stock_lots.qty_on_hand_base > 0 THEN 1 ELSE 0 END)',
             'total_qty_base' => 'SUM(stock_lots.qty_on_hand_base)',
             'total_value' => 'SUM(stock_lots.qty_on_hand_base * stock_lots.unit_cost)',
             default => 'drugs.generic_name',
@@ -152,14 +165,16 @@ class StockLotController extends ApiController
             ->paginate($this->perPage($request))
             ->through(function (StockLot $row): array {
                 $drugId = (int) $row->getAttribute('drug_id');
-                $minStock = (float) $row->getAttribute('drug_min_stock_base');
+                $minStock = (float) ($row->getAttribute('min_stock_base') ?? 0);
+                $totalQty = (float) $row->getAttribute('total_qty_base');
 
                 return [
                     'id' => $drugId,
                     'batch_count' => (int) $row->getAttribute('batch_count'),
-                    'total_qty_base' => (float) $row->getAttribute('total_qty_base'),
+                    'total_qty_base' => $totalQty,
                     'total_value' => (float) $row->getAttribute('total_value'),
                     'min_stock_base' => $minStock,
+                    'below_minimum' => $minStock > 0 && $totalQty < $minStock,
                     'drug' => [
                         'id' => $drugId,
                         'generic_name' => $row->getAttribute('drug_generic_name'),
@@ -199,7 +214,9 @@ class StockLotController extends ApiController
         $totalValue = (float) $lots->sum(
             fn (StockLot $lot): float => $lot->unit_cost === null ? 0.0 : (float) $lot->qty_on_hand_base * (float) $lot->unit_cost,
         );
-        $minStock = (float) $drug->min_stock_base;
+
+        $facilityIds = $lots->pluck('facility_id')->unique()->values()->all();
+        $minStock = $this->resolveMinStock($drug->getKey(), $facilityIds);
 
         return $this->ok([
             'drug' => [
@@ -249,7 +266,7 @@ class StockLotController extends ApiController
                     'doc_number' => $entry->doc_number,
                     'qty_in_base' => (float) $entry->qty_in_base,
                     'qty_out_base' => (float) $entry->qty_out_base,
-                    'balance_after_base' => (float) $entry->balance_after_base,
+                    'balance_after_base' => $entry->balance_after_base === null ? null : (float) $entry->balance_after_base,
                     'reason' => $entry->reason,
                     'created_at' => Carbon::parse($entry->created_at)->toIso8601String(),
                     'created_by' => $entry->creator?->name,
@@ -292,7 +309,7 @@ class StockLotController extends ApiController
                 'dosage_form' => $lot->drug->dosage_form,
                 'ucum_unit' => $lot->drug->ucum_unit,
                 'kfa_poak_code' => $lot->drug->kfa_poak_code,
-                'min_stock_base' => (float) $lot->drug->min_stock_base,
+                'min_stock_base' => $this->resolveMinStock((int) $lot->drug_id, [(int) $lot->facility_id]),
             ],
             'fund_source' => $lot->fundSource === null ? null : [
                 'id' => (int) $lot->fundSource->getKey(),
@@ -300,5 +317,34 @@ class StockLotController extends ApiController
                 'name' => $lot->fundSource->name,
             ],
         ];
+    }
+
+    /**
+     * Ambang stok minimum untuk obat di satu/lebih fasilitas. Bila ada beberapa
+     * fasilitas, pakai nilai terbesar (representatif untuk penanda "di bawah minimum").
+     *
+     * @param  array<int, int>  $facilityIds
+     */
+    private function resolveMinStock(int $drugId, array $facilityIds): float
+    {
+        $max = 0.0;
+
+        foreach ($facilityIds as $facilityId) {
+            $key = $facilityId.'|'.$drugId;
+
+            if (! array_key_exists($key, $this->minStockCache)) {
+                $value = FacilityDrugSetting::query()
+                    ->where('facility_id', $facilityId)
+                    ->where('drug_id', $drugId)
+                    ->where('is_active', true)
+                    ->value('min_stock_base');
+
+                $this->minStockCache[$key] = $value === null ? 0.0 : (float) $value;
+            }
+
+            $max = max($max, $this->minStockCache[$key]);
+        }
+
+        return $max;
     }
 }

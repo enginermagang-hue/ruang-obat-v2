@@ -44,12 +44,14 @@ final class BastReceiver
             }
 
             $bast = Bast::query()->create([
+                'facility_id' => $distribution->from_facility_id,
                 'distribution_id' => $distribution->getKey(),
                 'bast_number' => DocumentNumberGenerator::next((int) $distribution->to_facility_id, 'BAST'),
                 'received_by' => $actor->getKey(),
                 'received_at' => $occurredAt,
                 'signed_file_path' => $data['signed_file_path'] ?? null,
                 'notes' => $data['notes'] ?? null,
+                'created_by' => $actor->getKey(),
             ]);
 
             $allReceived = true;

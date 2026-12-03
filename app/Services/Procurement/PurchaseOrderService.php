@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class PurchaseOrderService
 {
+    public function __construct(private readonly BudgetService $budgets) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -128,9 +130,12 @@ final class PurchaseOrderService
                 abort(422, 'Pagu tidak mencukupi: sisa '.number_format($pagu - $committed, 2, ',', '.').'.');
             }
 
-            DB::table('budgets')
-                ->where('id', $budget->id)
-                ->update(['committed' => $committed + $total, 'updated_at' => now()]);
+            $this->budgets->commit(
+                (int) $locked->facility_id,
+                (int) $locked->fund_source_id,
+                (int) now()->year,
+                $total,
+            );
 
             $locked->forceFill([
                 'status' => 'approved',
@@ -153,17 +158,52 @@ final class PurchaseOrderService
             }
 
             if ($locked->status === 'approved') {
-                DB::table('budgets')
-                    ->where('year', (int) now()->year)
-                    ->where('facility_id', $locked->facility_id)
-                    ->where('fund_source_id', $locked->fund_source_id)
-                    ->update([
-                        'committed' => DB::raw('committed - '.((float) $locked->total_amount)),
-                        'updated_at' => now(),
-                    ]);
+                $this->budgets->releaseCommitment(
+                    (int) $locked->facility_id,
+                    (int) $locked->fund_source_id,
+                    (int) now()->year,
+                    (float) $locked->total_amount,
+                );
             }
 
             $locked->forceFill(['status' => 'cancelled'])->save();
+
+            return $locked->refresh();
+        });
+    }
+
+    /**
+     * Tolak PO (status `rejected`). Bila PO belum approved, tidak ada komitmen
+     * pagu untuk dilepas; bila sudah approved namun ditolak ulang (jarang),
+     * komitmen dikembalikan.
+     */
+    public function reject(PurchaseOrder $order, User $actor, string $reason, ?Carbon $at = null): PurchaseOrder
+    {
+        $at ??= now();
+
+        return DB::transaction(function () use ($order, $actor, $reason, $at): PurchaseOrder {
+            /** @var PurchaseOrder $locked */
+            $locked = PurchaseOrder::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, ['submitted', 'approved'], true)) {
+                abort(422, 'Hanya PO yang diajukan atau disetujui yang bisa ditolak.');
+            }
+
+            if ($locked->status === 'approved') {
+                $this->budgets->releaseCommitment(
+                    (int) $locked->facility_id,
+                    (int) $locked->fund_source_id,
+                    (int) now()->year,
+                    (float) $locked->total_amount,
+                );
+            }
+
+            $locked->forceFill([
+                'status' => 'rejected',
+                'approved_by' => $actor->getKey(),
+                'approved_at' => $at,
+                'rejection_note' => $reason,
+            ])->save();
 
             return $locked->refresh();
         });

@@ -9,11 +9,13 @@ import { trans } from './i18n';
 Alpine.data('receiptDetail', (config = {}) => ({
     endpoint: config.endpoint ?? '',
     deleteEndpoint: config.deleteEndpoint ?? null,
+    voidEndpoint: config.voidEndpoint ?? null,
     listUrl: config.listUrl ?? '/penerimaan',
     damagedCount: Number(config.damagedCount ?? 0),
     loading: false,
     confirming: '',
     message: '',
+    voidReason: '',
 
     ask() {
         this.message = '';
@@ -23,6 +25,42 @@ Alpine.data('receiptDetail', (config = {}) => ({
     askDelete() {
         this.message = '';
         this.confirming = this.confirming === 'delete' ? '' : 'delete';
+    },
+
+    askVoid() {
+        this.message = '';
+        this.confirming = this.confirming === 'void' ? '' : 'void';
+    },
+
+    async runVoid() {
+        if (this.loading || !this.voidEndpoint) {
+            return;
+        }
+
+        if (!this.voidReason.trim()) {
+            this.message = trans('js.receipt.void_reason_required');
+            this.$dispatch('toast', { type: 'error', message: this.message });
+
+            return;
+        }
+
+        this.loading = true;
+        this.message = '';
+
+        try {
+            await window.axios.post(this.voidEndpoint, { reason: this.voidReason });
+
+            this.$dispatch('toast', { type: 'success', message: trans('js.receipt.void_success') });
+
+            window.location.reload();
+        } catch (error) {
+            this.message =
+                error.response?.data?.message ?? trans('js.receipt.void_failed');
+            this.confirming = '';
+            this.$dispatch('toast', { type: 'error', message: this.message });
+        } finally {
+            this.loading = false;
+        }
     },
 
     async run() {

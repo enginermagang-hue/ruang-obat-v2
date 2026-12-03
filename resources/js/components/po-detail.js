@@ -13,6 +13,7 @@ Alpine.data('poDetail', (config = {}) => ({
     loading: false,
     confirming: '',
     message: '',
+    rejectionReason: '',
 
     ask(action) {
         this.message = '';
@@ -28,7 +29,9 @@ Alpine.data('poDetail', (config = {}) => ({
         this.message = '';
 
         try {
-            await window.axios.post(this.endpoints[action]);
+            const payload = action === 'reject' ? { reason: this.rejectionReason } : {};
+
+            await window.axios.post(this.endpoints[action], payload);
 
             this.$dispatch('toast', {
                 type: 'success',

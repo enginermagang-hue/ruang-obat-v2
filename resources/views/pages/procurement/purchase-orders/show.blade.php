@@ -9,6 +9,7 @@
         $canSubmit = $canUpdate && $status === 'draft';
         $canCancel = $canUpdate && in_array($status, ['draft', 'submitted', 'approved'], true);
         $canApproveAction = $canApprove && $status === 'submitted';
+        $canRejectAction = $canApprove && $status === 'submitted';
 
         $actions = [];
         $messages = [];
@@ -21,6 +22,11 @@
         if ($canApproveAction) {
             $actions['approve'] = url("/api/v1/purchase-orders/{$order->getKey()}/approve");
             $messages['approve'] = __('procurement.show.approve_message');
+        }
+
+        if ($canRejectAction) {
+            $actions['reject'] = url("/api/v1/purchase-orders/{$order->getKey()}/reject");
+            $messages['reject'] = __('procurement.show.reject_message');
         }
 
         if ($canCancel) {
@@ -81,6 +87,12 @@
         >
             @if ($order->notes)
                 <p class="text-sm text-slate-600">{{ $order->notes }}</p>
+            @endif
+            @if ($order->rejection_note)
+                <p class="mt-2 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                    <x-icon name="alert" class="mt-0.5 size-4 shrink-0 text-red-500" />
+                    <span><span class="font-medium">{{ __('procurement.show.rejection_note') }}:</span> {{ $order->rejection_note }}</span>
+                </p>
             @endif
         </x-doc-header>
 
@@ -206,6 +218,41 @@
                                         </x-button>
                                         <x-button size="sm" variant="secondary" x-on:click="ask('approve')" class="flex-1">
                                             {{ __('common.actions.cancel') }}
+                                        </x-button>
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if (isset($actions['reject']))
+                                <template x-if="confirming !== 'reject'">
+                                    <x-button variant="danger" x-on:click="ask('reject')" class="w-full">
+                                        {{ __('procurement.show.reject') }}
+                                    </x-button>
+                                </template>
+                                <div x-show="confirming === 'reject'" x-cloak class="rounded-lg border border-red-200 bg-red-50 p-3">
+                                    <p class="text-xs font-medium text-red-900">{{ __('procurement.show.reject_confirm') }}</p>
+                                    <label for="po-reject-reason" class="mt-2 block text-xs text-slate-600">{{ __('procurement.show.reject_reason') }}</label>
+                                    <textarea
+                                        id="po-reject-reason"
+                                        x-model="rejectionReason"
+                                        rows="2"
+                                        class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/25"
+                                        placeholder="{{ __('procurement.show.reject_reason_placeholder') }}"
+                                    ></textarea>
+                                    <div class="mt-2 flex gap-2">
+                                        <x-button
+                                            size="sm"
+                                            variant="danger"
+                                            x-on:click="run('reject')"
+                                            x-bind:disabled="loading"
+                                            loading-bind="loading"
+                                            loading-text="{{ __('common.state.processing') }}"
+                                            class="flex-1"
+                                        >
+                                            {{ __('procurement.show.reject_yes') }}
+                                        </x-button>
+                                        <x-button size="sm" variant="secondary" x-on:click="ask('reject')" class="flex-1">
+                                            {{ __('procurement.show.close') }}
                                         </x-button>
                                     </div>
                                 </div>

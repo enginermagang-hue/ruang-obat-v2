@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\ReceiptRequest;
+use App\Http\Requests\VoidReceiptRequest;
 use App\Models\PurchaseOrder;
 use App\Models\Receipt;
 use App\Notifications\NotificationDispatcher;
 use App\Services\Inventory\ReceiptPoster;
+use App\Services\Inventory\ReceiptVoider;
 use App\Support\AuditLogger;
 use App\Support\DocumentNumberGenerator;
 use App\Support\FacilityAccess;
@@ -20,7 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class ReceiptController extends ApiController
 {
-    public function __construct(private readonly ReceiptPoster $poster) {}
+    public function __construct(
+        private readonly ReceiptPoster $poster,
+        private readonly ReceiptVoider $voider,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -126,6 +131,33 @@ class ReceiptController extends ApiController
         }
 
         return $this->ok($posted->load('items')->toArray());
+    }
+
+    public function void(VoidReceiptRequest $request, Receipt $receipt): JsonResponse
+    {
+        $this->authorize('void', $receipt);
+
+        $voided = $this->voider->void($receipt, $request->user(), (string) $request->validated()['reason']);
+
+        AuditLogger::write('RECEIPT', 'receipt.voided', $voided, null, [
+            'status' => $voided->status,
+            'void_reason' => $voided->void_reason,
+        ], $voided->receipt_number);
+
+        if ($voided->created_by) {
+            app(NotificationDispatcher::class)->notifyUser(
+                (int) $voided->created_by,
+                'notifications.approval.receipt_voided',
+                'notifications.approval.receipt_voided_body',
+                ['ref' => $voided->receipt_number],
+                route('procurement.receipts.show', $voided),
+                'warning',
+                'approval',
+                $voided,
+            );
+        }
+
+        return $this->ok($voided->load('items')->toArray());
     }
 
     public function destroy(Receipt $receipt): JsonResponse

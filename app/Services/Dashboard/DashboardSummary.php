@@ -223,12 +223,16 @@ final class DashboardSummary
         return DB::query()
             ->fromSub(
                 DB::table('stock_lots')
-                    ->select('stock_lots.drug_id')
-                    ->join('drugs', 'drugs.id', '=', 'stock_lots.drug_id')
+                    ->select('stock_lots.facility_id', 'stock_lots.drug_id')
+                    ->join('facility_drug_settings', function ($join): void {
+                        $join->on('facility_drug_settings.facility_id', '=', 'stock_lots.facility_id')
+                            ->on('facility_drug_settings.drug_id', '=', 'stock_lots.drug_id');
+                    })
                     ->whereIn('stock_lots.facility_id', $facilityIds)
-                    ->where('drugs.min_stock_base', '>', 0)
-                    ->groupBy('stock_lots.drug_id', 'drugs.min_stock_base')
-                    ->havingRaw('SUM(stock_lots.qty_on_hand_base) < drugs.min_stock_base'),
+                    ->where('facility_drug_settings.is_active', true)
+                    ->where('facility_drug_settings.min_stock_base', '>', 0)
+                    ->groupBy('stock_lots.facility_id', 'stock_lots.drug_id', 'facility_drug_settings.min_stock_base')
+                    ->havingRaw('SUM(stock_lots.qty_on_hand_base) < facility_drug_settings.min_stock_base'),
                 'below_minimum',
             )
             ->count();
