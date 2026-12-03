@@ -24,12 +24,19 @@ class DrugController extends ApiController
                         ->orWhere('kfa_poak_code', 'like', $term);
                 });
             })
-            ->when($request->filled('category'), fn ($q) => $q->where('category', 'like', '%'.$request->string('category').'%'))
+            ->when($request->filled('category'), fn ($q) => $q->where('category', (string) $request->string('category')))
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')));
 
         $this->applySort($query, $request, ['id', 'generic_name', 'category', 'is_active'], 'generic_name');
 
         return $this->paginated($query->paginate($this->perPage($request)));
+    }
+
+    public function categories(): JsonResponse
+    {
+        $this->authorize('viewAny', Drug::class);
+
+        return $this->ok(Drug::query()->categories()->pluck('category')->all());
     }
 
     public function store(DrugRequest $request): JsonResponse

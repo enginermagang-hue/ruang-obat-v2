@@ -405,6 +405,19 @@ Alpine.data('dataTable', (config = {}) => ({
         }
     },
 
+    setFilter(key, value) {
+        if (!key) {
+            return;
+        }
+
+        this.filterValues[key] = value ?? '';
+        this.page = 1;
+
+        if (this.mode === 'server') {
+            this.load();
+        }
+    },
+
     clearFilters() {
         this.filterValues = Object.fromEntries(this.filterDefinitions.map((filter) => [filter.key, filter.default ?? '']));
         this.page = 1;
@@ -412,6 +425,13 @@ Alpine.data('dataTable', (config = {}) => ({
         this.$refs.filterControls
             ?.querySelectorAll('[data-filter-select]')
             .forEach((select) => setSelectValue(select, ''));
+
+        this.$refs.filterControls
+            ?.querySelectorAll('[data-filter-combobox]')
+            .forEach((wrapper) => {
+                const combobox = wrapper.querySelector('[x-data]') ?? wrapper;
+                combobox.dispatchEvent(new CustomEvent('combobox-reset', { bubbles: true }));
+            });
 
         if (this.mode === 'server') {
             this.load();

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -31,6 +32,19 @@ class Drug extends Model
             'min_stock_base' => 'decimal:4',
             'near_ed_months' => 'integer',
         ];
+    }
+
+    /**
+     * Nilai kategori obat unik yang terisi, terurut alfabetis.
+     *
+     * @param  Builder<Drug>  $query
+     */
+    public function scopeCategories(Builder $query): void
+    {
+        $query->whereNotNull('category')
+            ->where('category', '<>', '')
+            ->distinct()
+            ->orderBy('category');
     }
 
     /**

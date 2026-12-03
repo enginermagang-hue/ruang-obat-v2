@@ -50,17 +50,38 @@ it('returns pagu, stock buckets, and chart flag for the dinas admin', function (
         ->assertJsonPath('data.stock.total_lots', 2)
         ->assertJsonPath('data.stock.near_ed', 1)
         ->assertJsonPath('data.stock.expired', 0)
-        ->assertJsonPath('data.stock.expiry_buckets.lt6', 1)
-        ->assertJsonPath('data.stock.expiry_buckets.gt12', 1)
-        ->assertJsonPath('data.stock.top_near_ed.0.batch_no', 'DASH-NEAR');
+        ->assertJsonPath('data.stock.expiry_buckets.0', [
+            'key' => 'expired',
+            'count' => 0,
+            'qty' => 0,
+            'url' => route('stock.index', ['ed' => 'expired']),
+        ])
+        ->assertJsonPath('data.stock.expiry_buckets.1.key', 'lt6')
+        ->assertJsonPath('data.stock.expiry_buckets.1.count', 1)
+        ->assertJsonPath('data.stock.expiry_buckets.1.qty', 100)
+        ->assertJsonPath('data.stock.expiry_buckets.1.url', route('stock.index', ['ed' => 'near6']))
+        ->assertJsonPath('data.stock.expiry_buckets.2.key', 'm6_12')
+        ->assertJsonPath('data.stock.expiry_buckets.2.count', 0)
+        ->assertJsonPath('data.stock.expiry_buckets.3.key', 'gt12')
+        ->assertJsonPath('data.stock.expiry_buckets.3.count', 1)
+        ->assertJsonPath('data.stock.expiry_buckets.3.qty', 60)
+        ->assertJsonPath('data.stock.expiry_buckets.3.url', route('stock.index', ['ed' => 'ok']))
+        ->assertJsonPath('data.stock.top_near_ed.0.batch_no', 'DASH-NEAR')
+        ->assertJsonPath('data.stock.near_ed_critical', 0);
 
     $budgets = $response->json('data.budgets');
 
     expect($budgets)->toBeArray()->not->toBeEmpty()
         ->and(collect($budgets)->pluck('fund_source_code'))->toContain('DAK');
+
+    expect($response->json('data.alerts'))->toBeArray();
+    expect($response->json('data.usage_trend.months'))->toBeArray()->toHaveCount(6);
+    expect($response->json('data.usage_trend'))->toHaveKeys(['months', 'labels', 'incoming', 'outgoing', 'usage']);
+    expect($response->json('data.recent_activity'))->toBeArray();
+    expect($response->json('data.operational'))->toHaveKeys(['opname_variance', 'lplpo_fill_rate', 'forecast_accuracy']);
 });
 
-it('keeps the pustu dashboard light: own facility only, no pagu and no chart', function () {
+it('keeps the pustu dashboard scoped: own facility only and no pagu', function () {
     dashboardLot('PUSTU-01', 30, 'PUSTU-SUMMARY', now()->addMonths(2)->toDateString());
     dashboardLot('PKM-01', 90, 'PKM-SUMMARY', now()->addMonths(2)->toDateString());
 
@@ -69,11 +90,20 @@ it('keeps the pustu dashboard light: own facility only, no pagu and no chart', f
     $this->getJson('/api/v1/dashboard/summary')
         ->assertOk()
         ->assertJsonPath('data.facility.type', 'PUSTU')
-        ->assertJsonPath('data.charts.expiry', false)
+        ->assertJsonPath('data.charts.expiry', true)
         ->assertJsonPath('data.stock.total_lots', 1)
         ->assertJsonPath('data.stock.top_near_ed.0.batch_no', 'PUSTU-SUMMARY')
         ->assertJsonPath('data.budgets', null)
-        ->assertJsonPath('data.approvals', []);
+        ->assertJsonPath('data.approvals', [])
+        ->assertJsonPath('data.recent_activity', []);
+});
+
+it('omits recent activity for users without audit trail access', function () {
+    Sanctum::actingAs(dashboardUser('operator.pkm@ruang-obat.test'));
+
+    $this->getJson('/api/v1/dashboard/summary')
+        ->assertOk()
+        ->assertJsonPath('data.recent_activity', []);
 });
 
 it('counts pending approvals only for users with the matching permission', function () {

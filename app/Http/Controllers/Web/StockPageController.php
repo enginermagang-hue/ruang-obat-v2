@@ -23,9 +23,12 @@ class StockPageController extends Controller
     {
         $this->authorize('viewAny', StockLot::class);
 
+        $ed = $request->string('ed')->toString();
+
         return view('pages.stock.index', [
             'summary' => (new DashboardSummary($request->user()))->build(),
             'canFilterFacility' => $this->canFilterFacility($request),
+            'defaultEd' => in_array($ed, ['expired', 'near6', 'near12', 'ok'], true) ? $ed : '',
         ]);
     }
 

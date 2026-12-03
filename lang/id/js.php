@@ -248,6 +248,12 @@ return [
         'confirm_revoke' => 'Keluarkan semua perangkat? Semua perangkat akan keluar dan perlu masuk ulang.',
     ],
 
+    'dashboard' => [
+        'trend_in' => 'Masuk',
+        'trend_out' => 'Keluar',
+        'trend_usage' => 'Pemakaian',
+    ],
+
     'notifications' => [
         'unread' => ':count baru',
         'mark_all_read' => 'Tandai semua dibaca',

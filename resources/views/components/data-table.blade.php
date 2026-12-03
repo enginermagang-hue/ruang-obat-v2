@@ -22,21 +22,33 @@
     $tableId = $id ?? 'data-table-'.Str::random(8);
     $filterDefinitions = collect($filters)
         ->map(function (array $filter): array {
+            $type = $filter['type'] ?? 'select';
             $options = collect($filter['options'] ?? []);
             $empty = $options->first(fn (array $option): bool => (string) ($option['value'] ?? '') === '');
 
-            return [
-                'key' => $filter['key'],
-                'label' => $filter['label'],
-                'placeholder' => $filter['placeholder'] ?? ($empty['label'] ?? $filter['label']),
-                'options' => $options
+            $normalizedOptions = $type === 'combobox'
+                ? $options
+                    ->map(fn (array $option): array => [
+                        'value' => (string) ($option['value'] ?? ''),
+                        'label' => (string) ($option['label'] ?? ''),
+                    ])
+                    ->values()
+                    ->all()
+                : $options
                     ->reject(fn (array $option): bool => (string) ($option['value'] ?? '') === '')
                     ->map(fn (array $option): array => [
                         'value' => (string) ($option['value'] ?? ''),
                         'label' => (string) ($option['label'] ?? ''),
                     ])
                     ->values()
-                    ->all(),
+                    ->all();
+
+            return [
+                'key' => $filter['key'],
+                'type' => $type,
+                'label' => $filter['label'],
+                'placeholder' => $filter['placeholder'] ?? ($empty['label'] ?? $filter['label']),
+                'options' => $normalizedOptions,
                 'search' => $filter['search'] ?? null,
                 'config' => array_merge(
                     ['optionAllowEmptyOption' => true],
@@ -96,7 +108,7 @@
     x-on:form-success.window="onFormSuccess($event.detail)"
     x-on:click.window="closeFiltersOnOutside($event)"
     x-on:keydown.escape.window="closeFilterPanel()"
-    {{ $attributes->merge(['class' => 'rounded-xl border border-slate-200 bg-white shadow-sm']) }}
+    {{ $attributes->merge(['class' => 'rounded-xl border border-slate-200 bg-white shadow-xs']) }}
 >
     <div class="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
@@ -157,20 +169,34 @@
                     >
                         <div class="grid grid-cols-1 gap-3">
                             @foreach ($filterDefinitions as $filter)
-                                <x-inputs.select
-                                    :name="null"
-                                    :id="$tableId.'-filter-'.Str::slug($filter['key'])"
-                                    :label="$filter['label']"
-                                    :placeholder="$filter['placeholder']"
-                                    :options="$filter['options']"
-                                    :search="$filter['search']"
-                                    :config="$filter['config']"
-                                    :selected="$filter['default'] ?? null"
-                                    wrapper-class="min-w-0"
-                                    data-filter-select="{{ $filter['key'] }}"
-                                    x-model="filterValues.{{ $filter['key'] }}"
-                                    x-on:change="onFilterChange($event)"
-                                />
+                                @if ($filter['type'] === 'combobox')
+                                    <div class="min-w-0" data-filter-combobox="{{ $filter['key'] }}" x-on:combobox-change="setFilter('{{ $filter['key'] }}', $event.detail.value)">
+                                        <x-inputs.combobox
+                                            :name="$filter['key']"
+                                            :value-name="null"
+                                            :id="$tableId.'-filter-'.Str::slug($filter['key'])"
+                                            :label="$filter['label']"
+                                            :placeholder="$filter['placeholder']"
+                                            :options="$filter['options']"
+                                            wrapper-class="min-w-0"
+                                        />
+                                    </div>
+                                @else
+                                    <x-inputs.select
+                                        :name="null"
+                                        :id="$tableId.'-filter-'.Str::slug($filter['key'])"
+                                        :label="$filter['label']"
+                                        :placeholder="$filter['placeholder']"
+                                        :options="$filter['options']"
+                                        :search="$filter['search']"
+                                        :config="$filter['config']"
+                                        :selected="$filter['default'] ?? null"
+                                        wrapper-class="min-w-0"
+                                        data-filter-select="{{ $filter['key'] }}"
+                                        x-model="filterValues.{{ $filter['key'] }}"
+                                        x-on:change="onFilterChange($event)"
+                                    />
+                                @endif
                             @endforeach
                         </div>
 
@@ -201,21 +227,35 @@
                 </div>
             @else
                 @foreach ($filterDefinitions as $filter)
-                    <x-inputs.select
-                        :name="null"
-                        :id="$tableId.'-filter-'.Str::slug($filter['key'])"
-                        :label="$filter['label']"
-                        :placeholder="$filter['placeholder']"
-                        :options="$filter['options']"
-                        :search="$filter['search']"
-                        :config="$filter['config']"
-                        :selected="$filter['default'] ?? null"
-                        size="sm"
-                        :wrapper-class="$filter['wrapperClass']"
-                        data-filter-select="{{ $filter['key'] }}"
-                        x-model="filterValues.{{ $filter['key'] }}"
-                        x-on:change="onFilterChange($event)"
-                    />
+                    @if ($filter['type'] === 'combobox')
+                        <div class="{{ $filter['wrapperClass'] }}" data-filter-combobox="{{ $filter['key'] }}" x-on:combobox-change="setFilter('{{ $filter['key'] }}', $event.detail.value)">
+                            <x-inputs.combobox
+                                :name="$filter['key']"
+                                :value-name="null"
+                                :id="$tableId.'-filter-'.Str::slug($filter['key'])"
+                                :label="$filter['label']"
+                                :placeholder="$filter['placeholder']"
+                                :options="$filter['options']"
+                                wrapper-class="min-w-0"
+                            />
+                        </div>
+                    @else
+                        <x-inputs.select
+                            :name="null"
+                            :id="$tableId.'-filter-'.Str::slug($filter['key'])"
+                            :label="$filter['label']"
+                            :placeholder="$filter['placeholder']"
+                            :options="$filter['options']"
+                            :search="$filter['search']"
+                            :config="$filter['config']"
+                            :selected="$filter['default'] ?? null"
+                            size="sm"
+                            :wrapper-class="$filter['wrapperClass']"
+                            data-filter-select="{{ $filter['key'] }}"
+                            x-model="filterValues.{{ $filter['key'] }}"
+                            x-on:change="onFilterChange($event)"
+                        />
+                    @endif
                 @endforeach
             @endif
 

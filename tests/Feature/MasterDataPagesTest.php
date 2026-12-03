@@ -77,6 +77,15 @@ it('renders an edit-only form without a trigger button', function () {
         ->assertDontSee('x-on:click="open()"', false);
 });
 
+it('renders the category combobox filter on the drug catalog', function () {
+    $this->actingAs(masterPageUser('admin@ruang-obat.test'))
+        ->get('/obat')
+        ->assertOk()
+        ->assertSee('Semua kategori')
+        ->assertSee('data-hs-combo-box', false)
+        ->assertSee('data-filter-combobox="category"', false);
+});
+
 it('includes the parent facility in the facility listing', function () {
     Sanctum::actingAs(masterPageUser('admin@ruang-obat.test'));
 

@@ -76,6 +76,20 @@ it('keeps the facility filter away from non-dinas facility users', function () {
     }
 });
 
+it('prefills the ED filter from the expiry widget link', function () {
+    stockPageLot('PKM-01', 'PAGE-ED-PREFILL');
+
+    $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
+        ->get('/stok?ed=near6')
+        ->assertOk()
+        ->assertSee('\u0022key\u0022:\u0022ed\u0022,\u0022default\u0022:\u0022near6\u0022', false);
+
+    $this->actingAs(stockPageUser('operator.pkm@ruang-obat.test'))
+        ->get('/stok?ed=unknown')
+        ->assertOk()
+        ->assertSee('\u0022key\u0022:\u0022ed\u0022,\u0022default\u0022:\u0022\u0022', false);
+});
+
 it('renders the lot detail page and blocks other facilities', function () {
     $own = stockPageLot('PKM-01', 'PAGE-OWN');
     $other = stockPageLot('PUSTU-01', 'PAGE-OTHER');
@@ -110,22 +124,34 @@ it('renders the per-drug stock detail page', function () {
         ->assertSee('Semua fasilitas');
 });
 
-it('renders pagu and charts on the dinas dashboard', function () {
+it('renders the informative widgets on the dinas dashboard', function () {
+    stockPageLot('PKM-01', 'DASH-WIDGET');
+
     $this->actingAs(stockPageUser('admin@ruang-obat.test'))
         ->get('/dashboard')
         ->assertOk()
         ->assertSee('Sebaran kedaluwarsa lot')
+        ->assertSee('ed=expired', false)
+        ->assertSee('ed=near6', false)
+        ->assertSee('ed=near12', false)
+        ->assertSee('ed=ok', false)
+        ->assertDontSee('expiryChart', false)
         ->assertSee('Pagu anggaran')
         ->assertSee('Menunggu tindakan Anda')
-        ->assertSee('Prioritas near-ED');
+        ->assertSee('Prioritas near-ED')
+        ->assertSee('Tren mutasi & pemakaian')
+        ->assertSee('Peringatan')
+        ->assertSee('Aktivitas terbaru')
+        ->assertSee('Kesehatan operasional');
 });
 
-it('keeps the pustu dashboard free of charts and pagu', function () {
+it('gives the pustu dashboard charts but no pagu', function () {
     $this->actingAs(stockPageUser('operator.pustu@ruang-obat.test'))
         ->get('/dashboard')
         ->assertOk()
         ->assertSee('Prioritas near-ED')
-        ->assertDontSee('Sebaran kedaluwarsa lot')
+        ->assertSee('Sebaran kedaluwarsa lot')
+        ->assertSee('Tren mutasi & pemakaian')
         ->assertDontSee('Pagu anggaran');
 });
 

@@ -18,6 +18,13 @@ const labels = (() => {
 const resolve = (key) =>
     key.split('.').reduce((value, segment) => (value && typeof value === 'object' ? value[segment] : undefined), labels);
 
+/**
+ * Ambil nilai mentah (bisa array/objek) dari blok label, tanpa interpolasi.
+ */
+export function transRaw(key) {
+    return resolve(key);
+}
+
 export function trans(key, replacements = {}) {
     const value = resolve(key);
 

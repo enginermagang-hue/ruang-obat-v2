@@ -14,7 +14,7 @@ php artisan test --filter="PustuNfrTest|LedgerIntegrityTest|AnnAccuracyTest"
 Yang diperiksa:
 
 - Halaman Pustu (`/dashboard`, `/stok`, `/pemakaian`) < 500 KB dan respons server < 5 detik.
-- Dashboard Pustu tidak memuat ChartJS (`expiryChart`).
+- Widget sebaran kedaluwarsa ED dirender server (tanpa ChartJS); ChartJS hanya dimuat grafik tren.
 - Pagination API dibatasi maksimum 100 baris per halaman.
 - `stock_ledger` menolak update/delete di level aplikasi (dan trigger MySQL di produksi).
 - Model ANN lulus backtest dengan MAPE < 35% dan SMAPE < 40% pada data sintetis 24 bulan.

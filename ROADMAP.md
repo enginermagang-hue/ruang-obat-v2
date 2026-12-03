@@ -112,8 +112,13 @@ Keterangan:
 - [x] Input lanjutan: file upload default, input-style file picker, single-image/avatar, input
       number compact, combobox, PIN input, radio group, switch, strong password; Dropzone + Preline
       plugin + galeri
-- [x] Halaman Dashboard adaptif per peran (`dashboard/summary`) + Stok/Batch (`/stok`,
-      `/stok/{lot}`), ChartJS lazy hanya non-Pustu
+- [x] Halaman Dashboard informatif renovasi: baris KPI bergaya tautan, panel peringatan gabungan,
+      grafik tren mutasi & pemakaian 6 bulan (`usageTrendChart`), sebaran ED untuk semua peran, feed
+      aktivitas terbaru (`audit_logs`), dan kartu kesehatan operasional (varians opname, fill-rate
+      LPLPO, MAPE forecast) — semua gated izin & di-cache 5 menit
+- [x] Widget sebaran ED server-rendered (bar proporsional per bucket, tanpa ChartJS) dengan tautan
+      `?ed=…` yang langsung mengisi filter tabel stok (`data-table` menerima `default` filter)
+- [x] Stok/Batch (`/stok`, `/stok/{lot}`), ChartJS lazy
 - [x] Halaman master data: `/obat`, `/supplier`, `/sumber-dana` (+pagu), `/fasilitas`; `form-async`
       mendukung mode ubah (`openFor` + method PUT, trigger opsional)
 - [x] Halaman Purchase Order: daftar, form buat/ubah multi-item (pagu real-time, kemasan), detail
@@ -269,6 +274,16 @@ mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-03** — Dashboard informatif: rombak `dashboard.blade.php` menjadi baris KPI bergaya
+  tautan (ikon + hover), panel peringatan gabungan (near-ED kritis ≤60 hari, kedaluwarsa, stok <
+  minimum, transit >7 hari, dokumen menunggu, karantina), grafik tren mutasi & pemakaian 6 bulan
+  (`usageTrendChart`, bar masuk/keluar + garis pemakaian), sebaran ED kini dirender untuk semua
+  peran (ChartJS untuk Pustu di dashboard), feed aktivitas terbaru dari `audit_logs`, dan kartu
+  kesehatan operasional (varians opname, fill-rate LPLPO, MAPE forecast). `DashboardSummary`
+  menambah `alerts()`, `usageTrend()` (agregasi bulanan di PHP, portabel), `recentActivity()`,
+  `operationalHealth()`; semua gated izin, scope fasilitas, cache 5 menit (kunci kini per bulan).
+  Label chart lewat `trans()`; guard ukuran/waktu Pustu tetap diuji. Test penyesuaian
+  (`PustuNfrTest`/`StockPagesTest` kini mengizinkan grafik di dashboard Pustu).
 - **2026-12-02** — Gelombang 11: notifikasi real-time dengan Laravel Reverb. `AppNotification`
   (kanal `database` + `broadcast`) menyimpan payload ber-key bahasa; `NotificationDispatcher`
   memilih penerima berbasis permission + isolasi fasilitas, menghormati preferensi

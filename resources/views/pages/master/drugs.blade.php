@@ -30,6 +30,16 @@
 
         $filters = [
             [
+                'key' => 'category',
+                'label' => __('master.drugs.columns.category'),
+                'type' => 'combobox',
+                'placeholder' => __('master.drugs.filters.category_all'),
+                'options' => collect($categories)
+                    ->map(fn (string $category): array => ['value' => $category, 'label' => $category])
+                    ->all(),
+                'wrapperClass' => 'w-full sm:w-64',
+            ],
+            [
                 'key' => 'is_active',
                 'label' => __('common.fields.status'),
                 'options' => [

@@ -29,6 +29,7 @@ class MasterDataPageController extends Controller
         return view('pages.master.drugs', [
             'canManage' => $request->user()->can('create', Drug::class),
             'canDelete' => $request->user()->can('delete', new Drug),
+            'categories' => Drug::query()->categories()->pluck('category')->all(),
         ]);
     }
 

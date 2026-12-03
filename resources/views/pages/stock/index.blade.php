@@ -45,6 +45,7 @@
             [
                 'key' => 'ed',
                 'label' => __('stock.index.columns.ed'),
+                'default' => $defaultEd,
                 'options' => [
                     ['value' => '', 'label' => __('stock.index.filters.ed_all')],
                     ['value' => 'expired', 'label' => __('stock.index.filters.expired')],
@@ -109,7 +110,7 @@
             </div>
             <a
                 href="{{ route('dashboard') }}"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm font-medium text-slate-600 shadow-xs transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
                 <x-icon name="chart" class="size-4" />
                 {{ __('stock.index.dashboard_link') }}
@@ -119,7 +120,7 @@
         @if ($highlight !== [])
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ($highlight as $card)
-                    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                         <p class="text-xs font-medium uppercase tracking-wider text-slate-400">{{ $card['label'] }}</p>
                         <p class="mt-1.5 text-xl font-semibold tracking-tight {{ $card['tone'] ?? 'text-slate-900' }}">{{ $card['value'] }}</p>
                         <p class="mt-0.5 text-xs text-slate-500">{{ $card['hint'] }}</p>

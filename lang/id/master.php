@@ -41,6 +41,9 @@ return [
             'empty_title' => 'Belum ada obat',
             'empty_message' => 'Tambahkan obat pertama atau jalankan seeder KFA.',
         ],
+        'filters' => [
+            'category_all' => 'Semua kategori',
+        ],
         'columns' => [
             'generic_name' => 'Nama generik',
             'kfa_poak' => 'Kode POAK',

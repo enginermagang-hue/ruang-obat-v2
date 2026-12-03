@@ -52,6 +52,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
         Route::apiResource('fund-sources', FundSourceController::class)
             ->parameters(['fund-sources' => 'fund_source']);
         Route::apiResource('suppliers', SupplierController::class);
+        Route::get('drugs/categories', [DrugController::class, 'categories']);
         Route::apiResource('drugs', DrugController::class);
         Route::apiResource('drugs.packagings', DrugPackagingController::class)
             ->parameters(['drugs' => 'drug', 'packagings' => 'packaging']);

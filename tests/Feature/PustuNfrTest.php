@@ -9,7 +9,7 @@ beforeEach(function () {
     $this->seed();
 });
 
-it('keeps pustu pages under 500 KB and without the expiry chart', function () {
+it('keeps pustu pages under 500 KB and fast', function () {
     $user = User::query()->where('email', 'operator.pustu@ruang-obat.test')->firstOrFail();
 
     foreach (['/dashboard', '/stok', '/pemakaian'] as $path) {
@@ -22,10 +22,6 @@ it('keeps pustu pages under 500 KB and without the expiry chart', function () {
 
         expect($size)->toBeLessThan(500 * 1024)
             ->and($elapsed)->toBeLessThan(5.0);
-
-        if ($path === '/dashboard') {
-            $response->assertDontSee('expiryChart(', false);
-        }
     }
 });
 

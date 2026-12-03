@@ -73,6 +73,40 @@ it('lists drugs with pagination and search', function () {
     }
 });
 
+it('filters drugs by exact category', function () {
+    Sanctum::actingAs(apiUser('operator.pustu@ruang-obat.test'));
+
+    $drug = Drug::query()->whereNotNull('category')->firstOrFail();
+
+    $response = $this->getJson('/api/v1/drugs?category='.urlencode($drug->category))->assertOk();
+
+    expect($response->json('meta.total'))->toBeGreaterThan(0);
+
+    foreach ($response->json('data') as $row) {
+        expect($row['category'])->toBe($drug->category);
+    }
+
+    $this->getJson('/api/v1/drugs?category='.urlencode('KATEGORI-TIDAK-ADA'))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 0);
+});
+
+it('lists distinct drug categories', function () {
+    Sanctum::actingAs(apiUser('operator.pustu@ruang-obat.test'));
+
+    $response = $this->getJson('/api/v1/drugs/categories')->assertOk();
+    $categories = $response->json('data');
+
+    expect($categories)->toBeArray()->not->toBeEmpty()
+        ->and($categories)->toBe(array_values(array_unique($categories)));
+
+    $sorted = $categories;
+    sort($sorted);
+    expect($categories)->toBe($sorted);
+
+    expect(in_array(Drug::query()->whereNotNull('category')->value('category'), $categories, true))->toBeTrue();
+});
+
 it('enforces permissions on master mutations', function () {
     Sanctum::actingAs(apiUser('admin@ruang-obat.test'));
 
