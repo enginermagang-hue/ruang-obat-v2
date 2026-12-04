@@ -23,7 +23,12 @@
     );
     $describedBy = $fieldError ? $inputId.'-error' : ($hint ? $inputId.'-hint' : '');
     $current = $name !== null ? (string) old($name, $selected ?? '') : (string) ($selected ?? '');
-    $isSmall = $size === 'sm';
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $toggleSizeClasses = match ($size) {
+        'sm' => 'h-8 px-2.5 text-xs',
+        'lg' => 'h-12 px-4 text-base',
+        default => 'h-10 px-3 text-sm',
+    };
 
     $normalized = [];
     foreach ($options as $key => $option) {
@@ -45,13 +50,11 @@
     $toggleClasses = implode(' ', [
         'flex w-full flex-row-reverse items-center justify-between gap-2 rounded-lg border bg-white text-left text-slate-900 shadow-sm',
         'focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
-        $isSmall ? 'px-2.5 py-2 text-xs' : 'px-3 py-2.5 text-sm',
+        $toggleSizeClasses,
         $stateClasses,
         $disabled ? 'cursor-not-allowed opacity-60' : '',
     ]);
-    $labelClasses = $isSmall
-        ? 'mb-1 block text-xs font-medium text-slate-600'
-        : 'mb-1.5 block text-sm font-medium text-slate-700';
+    $labelClasses = 'mb-1.5 block text-sm font-medium text-slate-700';
 
     $toggleLabel = $label ?? $ariaLabel;
     $toggleAria = $toggleLabel !== null ? ' aria-label="'.e($toggleLabel).'"' : '';

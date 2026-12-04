@@ -53,8 +53,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('administration.audit.index.table.title') }}"
-            description="{{ __('administration.audit.index.table.description') }}"
             endpoint="/api/v1/audit-logs"
             :columns="$columns"
             :filters="$filters"

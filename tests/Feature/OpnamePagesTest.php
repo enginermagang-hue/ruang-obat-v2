@@ -66,7 +66,7 @@ it('renders the opname list for monitoring and operational roles', function () {
     $this->actingAs(opnamePageUser('admin@ruang-obat.test'))
         ->get('/opname')
         ->assertOk()
-        ->assertSee('Daftar opname')
+        ->assertSee('data-table-')
         ->assertDontSee('Buat opname');
 
     $this->actingAs(opnamePageUser('pembuat.po@ruang-obat.test'))

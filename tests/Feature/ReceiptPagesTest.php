@@ -60,7 +60,7 @@ it('renders the receipt list for warehouse roles only', function () {
     $this->actingAs(receiptPageUser('kepala.gudang@ruang-obat.test'))
         ->get('/penerimaan')
         ->assertOk()
-        ->assertSee('Daftar penerimaan');
+        ->assertSee('data-table-');
 
     $this->actingAs(receiptPageUser('penyetuju.po@ruang-obat.test'))
         ->get('/penerimaan')

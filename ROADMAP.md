@@ -198,8 +198,12 @@ integritas di SQLite **dan** MySQL.
 - [x] Halaman Profil (`/profil`) & Pengaturan (`/pengaturan`): avatar (disk privat via
       `AttachmentStore`), nama/email/telepon/jabatan + audit, ubah kata sandi (Fortify), 2FA
       (aktivasi QR + konfirmasi + recovery, gated `password.confirm`), daftar & keluarkan sesi
-      token, preferensi notifikasi & tampilan di `users.preferences`; dropdown header aktif
+      token, preferensi notifikasi & tampilan di `users.preferences` (lebar konten `maxwidth`
+      1280px/`fullwidth` 1600px, tampilan menu `sidebar`/`topbar` horizontal di bawah header);
+      dropdown header aktif
 - [x] Ekspor PDF (kop + QR + tanda tangan) dan XLSX untuk PO, SBBK, BAST, LPLPO, RKO, dan BA Opname
+- [x] Impor/ekspor supplier (XLSX/XLS/CSV): ekspor mengikuti filter `q`/`is_active`, impor parsial
+      per baris dengan kunci nama PBF + laporan error bernomor baris, template 2 sheet
 - [x] Test: SoD (PO, penerimaan, permintaan, opname, LPLPO, RKO), immutable ledger (model guard +
       trigger MySQL), dan akurasi ANN (MAPE/SMAPE + backtest TEST)
 - [x] Uji NFR Pustu otomatis: payload <500 KB dan respons server <5 dtk pada
@@ -273,6 +277,13 @@ mudah dipindai.
 
 ### API v1 & RBAC
 
+- **2026-12-03** — Impor/ekspor supplier: `GET /supplier/export` (XLSX 7 kolom, hormati filter
+  `q`/`is_active`, nomor izin sebagai teks) + `GET /supplier/template` (sheet data + petunjuk) di
+  web, dan `POST /api/v1/suppliers/import` (XLSX/XLS/CSV, maks. 5 MB/1.000 baris, upsert per nama
+  case-insensitive, validasi parsial + error per baris, tolak nama soft-deleted/duplikat dalam
+  berkas); modal `supplier-import`, audit `supplier.imported`/`exported`/`template_downloaded`; 9
+  test.
+
 - **2026-12-01** — Lengkapi permintaan: `PUT/PATCH /api/v1/stock-requests/{id}` (draft milik
   pembuat, item diganti seluruhnya, validasi induk langsung + `VIA_IFK`, audit
   `stock_request.updated`); policy `update` diperketat ke `created_by`. Tambah user demo
@@ -329,6 +340,10 @@ mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-04** — Komponen reusable `x-tabs` berbasis Preline HSTabs: varian underline,
+  underline-bar, segmented, card; orientasi horizontal/vertikal; alignment, scrollable, equal-width,
+  ikon, badge, disabled state; pasangan tab-panel komposisional dengan ARIA; galeri dan regression
+  tests.
 - **2026-12-03** — Dashboard informatif: rombak `dashboard.blade.php` menjadi baris KPI bergaya
   tautan (ikon + hover), panel peringatan gabungan (near-ED kritis ≤60 hari, kedaluwarsa, stok <
   minimum, transit >7 hari, dokumen menunggu, karantina), grafik tren mutasi & pemakaian 6 bulan

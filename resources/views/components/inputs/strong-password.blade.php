@@ -9,6 +9,7 @@
     'hint' => null,
     'required' => false,
     'disabled' => false,
+    'size' => 'md',
     'id' => null,
     'wrapperClass' => '',
 ])
@@ -18,6 +19,14 @@
     $hintsId = $inputId.'-hints';
     $fieldError = $error ?? ($errors->has($name) ? $errors->first($name) : null);
     $describedBy = $fieldError ? $inputId.'-error' : ($hint ? $inputId.'-hint' : '');
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $inputSizeClasses = match ($size) {
+        'sm' => 'h-8 pl-3 pr-10 text-xs',
+        'lg' => 'h-12 pl-4 pr-12 text-base',
+        default => 'h-10 pl-3 pr-12 text-sm',
+    };
+    $toggleWidth = $size === 'sm' ? 'w-8' : 'w-10';
+    $toggleInset = $size === 'sm' ? 'inset-y-0.5' : 'inset-y-1';
 
     $allChecks = ['min-length', 'lowercase', 'uppercase', 'numbers', 'special-characters'];
     $activeChecks = array_values(array_intersect($allChecks, (array) $checks));
@@ -62,14 +71,14 @@
             @if ($disabled) disabled @endif
             @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
             @if ($fieldError) aria-invalid="true" @endif
-            class="block w-full rounded-lg border bg-white py-2.5 pl-3 pr-12 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 {{ $stateClasses }}"
+            class="block w-full rounded-lg border bg-white {{ $inputSizeClasses }} text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 {{ $stateClasses }}"
         >
 
         @if ($showToggle)
             <button
                 type="button"
                 data-hs-toggle-password='{"target": "#{{ $inputId }}"}'
-                class="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
+                class="absolute {{ $toggleInset }} right-1 flex {{ $toggleWidth }} items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
                 aria-label="{{ __('components.input.show_password') }}"
             >
                 <svg class="size-5 hs-active:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">

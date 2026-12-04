@@ -57,7 +57,7 @@ it('renders the usage list for roles with read permission', function () {
     $this->actingAs(usagePageUser('petugas.gudang@ruang-obat.test'))
         ->get('/pemakaian')
         ->assertOk()
-        ->assertSee('Daftar pemakaian');
+        ->assertSee('data-table-');
 
     $this->actingAs(usagePageUser('pembuat.po@ruang-obat.test'))
         ->get('/pemakaian')

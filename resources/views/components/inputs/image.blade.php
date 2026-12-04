@@ -49,13 +49,13 @@
 
             <div class="grow">
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="{{ $fieldId }}-trigger" class="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800" data-hs-file-upload-trigger>
-                        <x-icon name="inbox" class="size-4" />
+                    <x-button type="button" id="{{ $fieldId }}-trigger" size="sm" data-hs-file-upload-trigger>
+                        <x-slot:icon><x-icon name="inbox" class="size-4" /></x-slot:icon>
                         {{ __('components.input.upload_photo') }}
-                    </button>
-                    <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-red-600 shadow-sm transition hover:bg-red-50" data-hs-file-upload-clear>
+                    </x-button>
+                    <x-button type="button" size="sm" variant="secondary" class="text-red-600 hover:border-red-200 hover:bg-red-50" data-hs-file-upload-clear>
                         {{ __('components.input.remove') }}
-                    </button>
+                    </x-button>
                 </div>
                 <p class="mt-1.5 text-[11px] text-slate-400">{{ __('components.input.photo_hint', ['size' => $maxSizeMb]) }}</p>
             </div>

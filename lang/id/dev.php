@@ -29,6 +29,10 @@ return [
             'title' => 'Pilihan & keamanan',
             'description' => 'Radio group, switch, dan indikator kekuatan kata sandi.',
         ],
+        'tabs' => [
+            'title' => 'Tabs',
+            'description' => 'Navigasi panel dengan varian underline, underline bar, segmented, card, dan vertikal.',
+        ],
         'badges' => [
             'title' => 'Badge ED & stok',
             'description' => 'Ambang ED: merah < 6 bulan, kuning 6–12 bulan, hijau > 12 bulan.',
@@ -112,6 +116,10 @@ return [
     ],
 
     'advanced_inputs' => [
+        'control_sizes' => 'Ukuran kontrol',
+        'size_sm' => 'Kecil · 32px',
+        'size_md' => 'Standar · 40px',
+        'size_lg' => 'Besar · 48px',
         'default_file' => 'Default file upload',
         'local_preview_hint' => 'Mode preview lokal — tidak mengunggah ke server.',
         'file_picker' => 'Input-style file picker',
@@ -122,8 +130,8 @@ return [
         'default_controls_hint' => 'Input melebar dengan tombol terpisah di kanan.',
         'horizontal_buttons' => 'Horizontal buttons',
         'horizontal_hint' => 'Tombol menempel dan dipisah garis.',
-        'compact_size' => 'Compact size',
-        'compact_hint' => 'Tombol di kiri dan kanan nilai.',
+        'compact_size' => 'Susunan tombol compact',
+        'compact_hint' => 'Ukuran MD; tombol di kiri dan kanan nilai.',
         'rupiah' => 'Input rupiah',
         'rupiah_hint' => 'Pemisah ribuan otomatis; nilai tersimpan sebagai integer.',
         'combobox' => 'Combo box pencarian obat',
@@ -131,6 +139,24 @@ return [
         'combobox_hint' => 'Label masuk ke input teks, ID masuk ke hidden input.',
         'pin' => 'PIN input (6 digit)',
         'pin_hint' => 'Fokus pindah otomatis; nilai gabungan dikirim lewat hidden input.',
+    ],
+
+    'tabs' => [
+        'account' => 'Akun',
+        'security' => 'Keamanan',
+        'notifications' => 'Notifikasi',
+        'profile' => 'Profil',
+        'preferences' => 'Preferensi',
+        'unavailable' => 'Tidak tersedia',
+        'account_panel' => 'Informasi akun dan fasilitas aktif.',
+        'security_panel' => 'Pengaturan keamanan akun pengguna.',
+        'notifications_panel' => 'Pengaturan notifikasi near-ED dan dokumen.',
+        'profile_panel' => 'Data profil pengguna.',
+        'preferences_panel' => 'Preferensi tampilan dan penggunaan.',
+        'alignment_start' => 'Rata awal',
+        'alignment_center' => 'Rata tengah',
+        'alignment_end' => 'Rata akhir',
+        'scrollable' => 'Tab dapat digulir dan lebar sama',
     ],
 
     'choices' => [

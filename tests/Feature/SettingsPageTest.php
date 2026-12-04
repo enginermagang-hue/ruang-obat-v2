@@ -26,6 +26,14 @@ it('renders the settings page', function () {
         ->assertSee('Tampilan');
 });
 
+it('binds notification switches to the alpine state so changes are submitted', function () {
+    $html = $this->actingAs(settingsUser())->get('/pengaturan')->getContent();
+
+    foreach (['notify_near_ed', 'notify_in_transit', 'notify_approval', 'notify_email'] as $key) {
+        expect($html)->toMatch('/<input[^>]*name="'.$key.'"[^>]*x-model="notifications.'.$key.'"/s');
+    }
+});
+
 it('guests cannot reach the settings page', function () {
     $this->get('/pengaturan')->assertRedirect('/login');
 });
@@ -65,6 +73,8 @@ it('stores appearance preferences and keeps other keys', function () {
             'rows_per_page' => 50,
             'table_density' => 'compact',
             'reduce_motion' => true,
+            'content_width' => 'fullwidth',
+            'menu_layout' => 'topbar',
         ])
         ->assertOk();
 
@@ -73,6 +83,8 @@ it('stores appearance preferences and keeps other keys', function () {
     expect($user->preference('rows_per_page'))->toBe(50)
         ->and($user->preference('table_density'))->toBe('compact')
         ->and($user->preference('reduce_motion'))->toBeTrue()
+        ->and($user->preference('content_width'))->toBe('fullwidth')
+        ->and($user->preference('menu_layout'))->toBe('topbar')
         ->and($user->preference('notify_email'))->toBeTrue();
 });
 
@@ -81,6 +93,41 @@ it('rejects an out-of-range rows_per_page', function () {
         ->putJson('/pengaturan/tampilan', ['rows_per_page' => 999])
         ->assertStatus(422)
         ->assertJsonValidationErrors('rows_per_page');
+});
+
+it('rejects unknown appearance layout options', function () {
+    $this->actingAs(settingsUser())
+        ->putJson('/pengaturan/tampilan', [
+            'content_width' => 'wide',
+            'menu_layout' => 'mega',
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['content_width', 'menu_layout']);
+});
+
+it('applies appearance layout preferences to the app shell', function () {
+    $user = settingsUser();
+    $user->setPreferences(['content_width' => 'fullwidth', 'menu_layout' => 'topbar']);
+
+    $this->actingAs($user)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee('data-content-width="fullwidth"', false)
+        ->assertSee('data-menu-layout="topbar"', false)
+        ->assertSee('id="app-topbar-nav"', false)
+        ->assertDontSee('id="app-sidebar"', false)
+        ->assertSee('max-w-[1600px]', false);
+
+    $user->setPreferences(['content_width' => 'maxwidth', 'menu_layout' => 'sidebar']);
+
+    $this->actingAs($user)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee('data-content-width="maxwidth"', false)
+        ->assertSee('data-menu-layout="sidebar"', false)
+        ->assertSee('id="app-sidebar"', false)
+        ->assertSee('max-w-7xl', false)
+        ->assertDontSee('id="app-topbar-nav"', false);
 });
 
 it('changes the password through the fortify endpoint', function () {

@@ -44,8 +44,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('distribution.bast.index.table.title') }}"
-            description="{{ __('distribution.bast.index.table.description') }}"
             endpoint="/api/v1/bast"
             :columns="$columns"
             :filters="$filters"

@@ -220,6 +220,9 @@
                 <x-button variant="warning">{{ __('dev.buttons.warn') }}</x-button>
                 <x-button size="sm">{{ __('dev.buttons.small') }}</x-button>
                 <x-button size="lg">{{ __('dev.buttons.large') }}</x-button>
+                <x-button size="icon" aria-label="{{ __('common.actions.save') }}">
+                    <x-icon name="plus" class="size-4" />
+                </x-button>
                 <x-button loading loading-text="{{ __('components.form.saving') }}">{{ __('common.actions.save') }}</x-button>
                 <x-button disabled>{{ __('common.state.inactive') }}</x-button>
                 <x-button variant="secondary">
@@ -268,6 +271,20 @@
             </div>
 
             <div class="grid gap-5 rounded-xl border border-slate-200 bg-white p-5 lg:grid-cols-2">
+                <div class="space-y-3 lg:col-span-2">
+                    <p class="text-sm font-medium text-slate-700">{{ __('dev.advanced_inputs.control_sizes') }}</p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <x-button size="sm" variant="secondary">{{ __('dev.advanced_inputs.size_sm') }}</x-button>
+                        <x-button size="md" variant="secondary">{{ __('dev.advanced_inputs.size_md') }}</x-button>
+                        <x-button size="lg" variant="secondary">{{ __('dev.advanced_inputs.size_lg') }}</x-button>
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <x-inputs.text name="demo_size_sm" :label="__('dev.advanced_inputs.size_sm')" size="sm" />
+                        <x-inputs.text name="demo_size_md" :label="__('dev.advanced_inputs.size_md')" size="md" />
+                        <x-inputs.text name="demo_size_lg" :label="__('dev.advanced_inputs.size_lg')" size="lg" />
+                    </div>
+                </div>
+
                 <x-inputs.file
                     label="{{ __('dev.advanced_inputs.default_file') }}"
                     accept=".pdf,.jpg,.png"
@@ -316,6 +333,7 @@
                     name="demo_qty_compact"
                     label="{{ __('dev.advanced_inputs.compact_size') }}"
                     variant="compact"
+                    size="md"
                     :value="1"
                     :min="0"
                     :max="999"
@@ -343,8 +361,87 @@
                     name="demo_pin"
                     label="{{ __('dev.advanced_inputs.pin') }}"
                     :length="6"
+                    size="md"
                     hint="{{ __('dev.advanced_inputs.pin_hint') }}"
                 />
+            </div>
+        </section>
+
+        <section class="space-y-4">
+            <div>
+                <h2 class="text-lg font-semibold text-slate-900">{{ __('dev.sections.tabs.title') }}</h2>
+                <p class="text-sm text-slate-500">{{ __('dev.sections.tabs.description') }}</p>
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                <div class="rounded-xl border border-slate-200 bg-white p-5">
+                    <x-tabs id="demo-tabs-underline" :tabs="[
+                        ['key' => 'account', 'label' => __('dev.tabs.account'), 'icon' => 'user'],
+                        ['key' => 'security', 'label' => __('dev.tabs.security'), 'badge' => '2'],
+                        ['key' => 'notifications', 'label' => __('dev.tabs.notifications')],
+                    ]">
+                        <x-tabs.panel tab="account">{{ __('dev.tabs.account_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="security">{{ __('dev.tabs.security_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="notifications">{{ __('dev.tabs.notifications_panel') }}</x-tabs.panel>
+                    </x-tabs>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-5">
+                    <x-tabs id="demo-tabs-underline-bar" variant="underline-bar" align="center" :tabs="[
+                        ['key' => 'profile', 'label' => __('dev.tabs.profile')],
+                        ['key' => 'preferences', 'label' => __('dev.tabs.preferences')],
+                    ]">
+                        <x-tabs.panel tab="profile">{{ __('dev.tabs.profile_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="preferences">{{ __('dev.tabs.preferences_panel') }}</x-tabs.panel>
+                    </x-tabs>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-5">
+                    <x-tabs id="demo-tabs-segmented" variant="segmented" align="center" :tabs="[
+                        ['key' => 'account', 'label' => __('dev.tabs.account')],
+                        ['key' => 'security', 'label' => __('dev.tabs.security')],
+                        ['key' => 'notifications', 'label' => __('dev.tabs.notifications')],
+                    ]">
+                        <x-tabs.panel tab="account">{{ __('dev.tabs.account_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="security">{{ __('dev.tabs.security_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="notifications">{{ __('dev.tabs.notifications_panel') }}</x-tabs.panel>
+                    </x-tabs>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-5">
+                    <x-tabs id="demo-tabs-card" variant="card" align="end" :tabs="[
+                        ['key' => 'profile', 'label' => __('dev.tabs.profile')],
+                        ['key' => 'preferences', 'label' => __('dev.tabs.preferences')],
+                    ]">
+                        <x-tabs.panel tab="profile">{{ __('dev.tabs.profile_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="preferences">{{ __('dev.tabs.preferences_panel') }}</x-tabs.panel>
+                    </x-tabs>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
+                    <x-tabs id="demo-tabs-vertical" variant="card" orientation="vertical" :tabs="[
+                        ['key' => 'account', 'label' => __('dev.tabs.account'), 'icon' => 'user'],
+                        ['key' => 'security', 'label' => __('dev.tabs.security'), 'badge' => '2'],
+                        ['key' => 'notifications', 'label' => __('dev.tabs.notifications'), 'disabled' => true],
+                    ]">
+                        <x-tabs.panel tab="account">{{ __('dev.tabs.account_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="security">{{ __('dev.tabs.security_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="notifications">{{ __('dev.tabs.notifications_panel') }}</x-tabs.panel>
+                    </x-tabs>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
+                    <p class="mb-3 text-sm font-medium text-slate-700">{{ __('dev.tabs.scrollable') }}</p>
+                    <x-tabs id="demo-tabs-scrollable" scrollable equal-width align="center" :tabs="[
+                        ['key' => 'account', 'label' => __('dev.tabs.account')],
+                        ['key' => 'security', 'label' => __('dev.tabs.security')],
+                        ['key' => 'notifications', 'label' => __('dev.tabs.notifications')],
+                    ]">
+                        <x-tabs.panel tab="account">{{ __('dev.tabs.account_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="security">{{ __('dev.tabs.security_panel') }}</x-tabs.panel>
+                        <x-tabs.panel tab="notifications">{{ __('dev.tabs.notifications_panel') }}</x-tabs.panel>
+                    </x-tabs>
+                </div>
             </div>
         </section>
 
@@ -528,8 +625,6 @@
                 class="space-y-4"
             >
                 <x-data-table
-                    title="{{ __('dev.tables.facility_server') }}"
-                    description="{{ __('dev.tables.facility_description') }}"
                     endpoint="/api/v1/facilities"
                     :columns="$facilityColumns"
                     :filters="$facilityFilters"
@@ -538,8 +633,6 @@
                 />
 
                 <x-data-table
-                    title="{{ __('dev.tables.fund_source_simple') }}"
-                    description="{{ __('dev.tables.fund_source_description') }}"
                     endpoint="/api/v1/fund-sources"
                     mode="simple"
                     :columns="$fundSourceColumns"

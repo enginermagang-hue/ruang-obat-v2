@@ -153,6 +153,8 @@ Peran tiap tingkat dalam rantai pasok:
 - **FR-07 (Satuan, Kategori, Supplier & Fasilitas):** Satuan kemasan, kategori farmakologi/program,
   PBF (nama, izin PBF/CDOB, kontak), fasilitas (`tipe: DINKES/RS/PKM/PUSTU`, `parent_id`, status
   BLUD, akun e-Monev). Non-aktif (soft-delete) bukan hapus fisik jika sudah dipakai transaksi.
+  Impor/ekspor XLSX untuk supplier: ekspor mengikuti filter daftar, impor parsial per baris dengan
+  kunci nama PBF; nama milik record soft-deleted ditolak dan tidak dipulihkan otomatis.
 
 ### 3.3. Perencanaan (RKO) & Prediksi
 

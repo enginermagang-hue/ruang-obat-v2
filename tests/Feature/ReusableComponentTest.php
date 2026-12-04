@@ -23,6 +23,96 @@ it('maps enum values to indonesian labels', function () {
         ->and(enum_label('po_status', null))->toBe('—');
 });
 
+it('renders grouped data table filters with the shared button component', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="grouped-filter-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['key' => 'status', 'label' => 'Status'],
+                ['key' => 'facility', 'label' => 'Facility'],
+                ['key' => 'fund_source', 'label' => 'Fund source'],
+            ]"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('hs-dropdown-toggle')
+        ->toContain('aria-haspopup="true"')
+        ->toContain('Filter')
+        ->toContain('h-10 px-4 text-sm')
+        ->toContain('focus-visible:ring-emerald-600')
+        ->toContain('x-bind:class="activeFilterCount > 0 ?');
+});
+
+it('renders a responsive skeleton that mirrors the table columns and mobile cards', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="skeleton-table"
+            endpoint="/api/v1/test"
+            :columns="[
+                ['key' => 'name', 'label' => 'Name'],
+                ['key' => 'batch', 'label' => 'Batch', 'hideOnMobile' => true],
+            ]"
+            :mobile-card="['quantityLabel' => 'Qty', 'batchCountLabel' => 'Batches', 'batchCountKey' => 'batch_count', 'valueLabel' => 'Value', 'valueKey' => 'value', 'belowMinimumLabel' => 'Low', 'belowMinimumKey' => 'below', 'actionLabel' => 'Detail']"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('table class="w-full"')
+        ->toContain('hidden sm:table-cell')
+        ->toContain('hidden sm:block')
+        ->toContain('grid gap-3 p-3 sm:hidden')
+        ->not->toContain('table-fixed');
+});
+
+it('renders tabs with linked accessible panels and configured variants', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-tabs
+            id="account-tabs"
+            variant="segmented"
+            orientation="vertical"
+            selected="security"
+            :tabs="[
+                ['key' => 'profile', 'label' => 'Profil', 'icon' => 'user'],
+                ['key' => 'security', 'label' => 'Keamanan', 'badge' => '2'],
+                ['key' => 'disabled', 'label' => 'Nonaktif', 'disabled' => true],
+            ]"
+        >
+            <x-tabs.panel tab="profile">Isi profil</x-tabs.panel>
+            <x-tabs.panel tab="security">Isi keamanan</x-tabs.panel>
+            <x-tabs.panel tab="disabled">Isi nonaktif</x-tabs.panel>
+        </x-tabs>
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('role="tablist"')
+        ->toContain('aria-orientation="vertical"')
+        ->toContain('role="tab"')
+        ->toContain('id="account-tabs-tab-profile"')
+        ->toContain('data-hs-tab="#account-tabs-panel-profile"')
+        ->toContain('aria-selected="true"')
+        ->toContain('id="account-tabs-tab-security"')
+        ->toContain('role="tabpanel"')
+        ->toContain('class="hidden"')
+        ->toContain('aria-labelledby="account-tabs-tab-profile"')
+        ->toContain('Isi profil')
+        ->toContain('hs-tab-active:bg-white')
+        ->toContain('id="account-tabs-panel-profile"')
+        ->toContain('class="hidden"')
+        ->toContain('aria-disabled="true"')
+        ->toContain('id="account-tabs-tab-disabled"');
+});
+
 it('renders a formless filter select with merged preline options', function () {
     $html = Blade::render(
         <<<'BLADE'
@@ -67,14 +157,12 @@ it('renders the component gallery for authenticated users', function () {
         ->assertSee('Overstock')
         ->assertSee('Pemisahan tugas')
         ->assertSee('tidak boleh orang yang sama')
-        ->assertSee('min-[1600px]')
+        ->assertSee('xl:hidden')
         ->assertSee('hs-datepicker')
         ->assertSee('data-hs-select')
         ->assertSee('dropdownScope')
         ->assertSee('dropdownAutoPlacement')
         ->assertSee('global-search')
-        ->assertSee('Fasilitas (mode server)')
-        ->assertSee('Sumber dana (mode simple)')
         ->assertSee('Baris per halaman')
         ->assertSee('Form async')
         ->assertSee('Editor baris dinamis')
@@ -90,7 +178,14 @@ it('renders the component gallery for authenticated users', function () {
         ->assertSee('Single-image upload')
         ->assertSee('Default controls')
         ->assertSee('Horizontal buttons')
-        ->assertSee('Compact size')
+        ->assertSee('Tabs')
+        ->assertSee('segmented')
+        ->assertSee('aria-orientation="vertical"', false)
+        ->assertSee('Susunan tombol compact')
+        ->assertSee('Ukuran kontrol')
+        ->assertSee('Kecil · 32px')
+        ->assertSee('Standar · 40px')
+        ->assertSee('Besar · 48px')
         ->assertSee('Input rupiah')
         ->assertSee('demo_amount')
         ->assertSee('Combo box pencarian obat')
@@ -277,19 +372,61 @@ it('renders the number input with optional dynamic alpine bindings', function ()
         ->assertSee('x-bind:aria-describedby="errorId(column, row)"', false);
 });
 
-it('renders the input number variants', function () {
-    $horizontal = $this->blade('<x-inputs.number name="qty" label="Qty" variant="horizontal" :value="1" />');
-    $horizontal->assertSee('border-l', false)
+it('renders input number variants without changing their selected size', function () {
+    $horizontal = $this->blade('<x-inputs.number name="qty" label="Qty" variant="horizontal" size="md" :value="1" />');
+    $horizontal->assertSee('h-10', false)
+        ->assertSee('border-l', false)
         ->assertSeeInOrder(['data-hs-input-number-input', 'data-hs-input-number-decrement', 'data-hs-input-number-increment'], false);
 
-    $default = $this->blade('<x-inputs.number name="qty" label="Qty" variant="default" :value="1" />');
-    $default->assertSee('items-center gap-2', false)
+    $default = $this->blade('<x-inputs.number name="qty" label="Qty" variant="default" size="md" :value="1" />');
+    $default->assertSee('h-10', false)
+        ->assertSee('items-center gap-2', false)
         ->assertSee('rounded-md', false)
         ->assertSeeInOrder(['data-hs-input-number-input', 'data-hs-input-number-decrement', 'data-hs-input-number-increment'], false);
 
-    $compact = $this->blade('<x-inputs.number name="qty" label="Qty" variant="compact" :value="1" />');
-    $compact->assertSee('size-6', false)
+    $compact = $this->blade('<x-inputs.number name="qty" label="Qty" variant="compact" size="md" :value="1" />');
+    $compact->assertSee('h-10', false)
+        ->assertSee('size-7', false)
         ->assertSeeInOrder(['data-hs-input-number-decrement', 'data-hs-input-number-input', 'data-hs-input-number-increment'], false);
+});
+
+it('renders shared control sizes at consistent heights', function () {
+    $sm = $this->blade(<<<'BLADE'
+        <x-inputs.text name="small_text" size="sm" error="" />
+        <x-inputs.select name="small_select" size="sm" error="" />
+        <x-inputs.date name="small_date" size="sm" error="" />
+        <x-inputs.combobox name="small_combo" size="sm" error="" />
+        <x-inputs.number name="small_number" size="sm" error="" />
+        <x-inputs.rupiah name="small_rupiah" size="sm" error="" />
+        <x-inputs.strong-password name="small_password" size="sm" error="" :show-hints="false" />
+        <x-inputs.file-picker size="sm" error="" />
+        BLADE);
+
+    $md = $this->blade(<<<'BLADE'
+        <x-inputs.text name="medium_text" size="md" error="" />
+        <x-inputs.select name="medium_select" size="md" error="" />
+        <x-inputs.date name="medium_date" size="md" error="" />
+        <x-inputs.combobox name="medium_combo" size="md" error="" />
+        <x-inputs.number name="medium_number" size="md" error="" />
+        <x-inputs.rupiah name="medium_rupiah" size="md" error="" />
+        <x-inputs.strong-password name="medium_password" size="md" error="" :show-hints="false" />
+        <x-inputs.file-picker size="md" error="" />
+        BLADE);
+
+    $lg = $this->blade(<<<'BLADE'
+        <x-inputs.text name="large_text" size="lg" error="" />
+        <x-inputs.select name="large_select" size="lg" error="" />
+        <x-inputs.date name="large_date" size="lg" error="" />
+        <x-inputs.combobox name="large_combo" size="lg" error="" />
+        <x-inputs.number name="large_number" size="lg" error="" />
+        <x-inputs.rupiah name="large_rupiah" size="lg" error="" />
+        <x-inputs.strong-password name="large_password" size="lg" error="" :show-hints="false" />
+        <x-inputs.file-picker size="lg" error="" />
+        BLADE);
+
+    $sm->assertSee('h-8', false);
+    $md->assertSee('h-10', false);
+    $lg->assertSee('h-12', false);
 });
 
 it('renders the rupiah input with a numeric hidden value', function () {

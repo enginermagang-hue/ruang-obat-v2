@@ -37,7 +37,7 @@ it('renders the audit list for admin and warehouse chief', function () {
     $this->actingAs(administrationUser('kepala.gudang@ruang-obat.test'))
         ->get('/audit')
         ->assertOk()
-        ->assertSee('Daftar audit');
+        ->assertSee('data-table-');
 
     $this->actingAs(administrationUser('operator.pustu@ruang-obat.test'))
         ->get('/audit')

@@ -59,8 +59,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('planning.forecast.index.table.title') }}"
-            description="{{ __('planning.forecast.index.table.description') }}"
             endpoint="/api/v1/forecast-models"
             :columns="$columns"
             :filters="$filters"

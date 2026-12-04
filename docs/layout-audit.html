@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Layout — Ruang Obat</title>
+<style>
+    body { margin: 0; font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif); color: var(--foreground, #0f172a); background: var(--background, transparent); line-height: 1.6; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px 4px 64px; }
+    h1 { font-size: 1.35rem; font-weight: 700; margin: 8px 0 4px; }
+    h2 { font-size: 1.05rem; font-weight: 700; margin: 40px 0 8px; padding-top: 16px; border-top: 1px solid var(--border, #e2e8f0); }
+    h3 { font-size: .95rem; font-weight: 600; margin: 24px 0 6px; }
+    p, li { font-size: .92rem; }
+    .meta { color: var(--muted-foreground, #64748b); font-size: .8rem; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; margin: 10px 0; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--border, #e2e8f0); }
+    th { color: var(--muted-foreground, #64748b); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+    code { font-family: var(--font-mono, ui-monospace, monospace); font-size: .8rem; background: var(--code-background, #f1f5f9); color: var(--code-foreground, #0f172a); padding: 1px 5px; border-radius: 5px; }
+    pre { background: var(--code-background, #f1f5f9); color: var(--code-foreground, #0f172a); padding: 12px 14px; border-radius: var(--radius, 10px); overflow-x: auto; font-size: .78rem; line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+    .pill { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+    .tinggi { background: #fee2e2; color: #b91c1c; }
+    .sedang { background: #fef3c7; color: #b45309; }
+    .rendah { background: #dbeafe; color: #1d4ed8; }
+    .info { background: #dcfce7; color: #15803d; }
+    .card { background: var(--card, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius, 12px); padding: 14px 16px; margin: 10px 0; }
+    ol { padding-left: 22px; }
+    ul { padding-left: 22px; }
+    .muted { color: var(--muted-foreground, #64748b); }
+    .file { font-size: .78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Audit Layout — Ruang Obat</h1>
+<p class="meta">Diperiksa statis (Blade/JS/CSS) dan dinamis di browser: 390 · 1400 · 1440 · 1728 px, login sebagai <code>admin_dinas</code>. Terverifikasi dengan pengukuran DOM &amp; uji perbaikan langsung.</p>
+
+<h2>1. Arsitektur layout saat ini</h2>
+<div class="card">
+    <ul style="margin:0">
+        <li><strong>Header</strong> sticky <code>h-16</code>, <code>z-40</code>: hamburger (&lt;1600px), logo, search palette (Ctrl/Cmd+K), bell notifikasi (Preline dropdown), menu pengguna.</li>
+        <li><strong>Sidebar</strong> <code>aside</code> fixed <code>w-72</code> (288px), hanya tampil <code>min-[1600px]:flex</code>; footer info fasilitas + peran. Di bawah 1600px digantikan drawer Preline <code>#app-drawer</code> (<code>z-[80]</code>).</li>
+        <li><strong>Main</strong> <code>px-4 py-6 sm:px-6 lg:px-8 min-[1600px]:ml-72</code> — tanpa container max-width.</li>
+        <li><strong>Overlay</strong>: command palette <code>z-[90]</code>, toast host <code>z-[100]</code>, confirm dialog komponen.</li>
+        <li><strong>Guest layout</strong> terpisah dan sederhana (split-screen hijau/putih) — diperiksa di 1280px, rapi.</li>
+    </ul>
+</div>
+<p>Struktur dasarnya sehat: konvensi z-index konsisten, drawer &amp; palette memakai Preline <code>hs-overlay</code>, <code>motion-safe:</code> dipakai untuk animasi, dan <code>data-table</code> sudah membungkus tabel dengan <code>overflow-x-auto</code>. Temuan di bawah ini yang perlu ditindak.</p>
+
+<h2>2. Temuan</h2>
+<table>
+    <thead><tr><th>No</th><th>Berat</th><th>Temuan</th><th>Lokasi</th></tr></thead>
+    <tbody>
+        <tr><td>F1</td><td><span class="pill tinggi">Tinggi</span></td><td>Sidebar hanya muncul ≥1600px; mayoritas laptop (1280–1599px) hanya dapat hamburger + drawer</td><td class="file">layouts/app.blade.php</td></tr>
+        <tr><td>F2</td><td><span class="pill tinggi">Tinggi</span></td><td>Overflow horizontal dashboard di layar sempit: grid item tanpa <code>min-w-0</code>; canvas Chart.js mengunci lebar (terverifikasi scrollWidth 918 vs viewport 390; fix 1 baris menurunkan ke 375)</td><td class="file">dashboard.blade.php §grid xl:grid-cols-3</td></tr>
+        <tr><td>F3</td><td><span class="pill sedang">Sedang</span></td><td>Slug peran tampil mentah (<code>admin_dinas</code>) di header, sidebar, dashboard, profile — melanggar konvensi <code>enum_label()</code></td><td class="file">app.blade.php, dashboard, profile</td></tr>
+        <tr><td>F4</td><td><span class="pill rendah">Rendah</span></td><td>±70 baris logika navigasi (definisi grup + filter role + state aktif) hidup di dalam <code>@php</code> layout</td><td class="file">layouts/app.blade.php baris 12–68</td></tr>
+        <tr><td>F5</td><td><span class="pill rendah">Rendah</span></td><td>Inter dari Google Fonts CDN tanpa <code>preconnect</code>; lingkungan dinas sering intranet/offline</td><td class="file">app.blade.php, guest.blade.php</td></tr>
+        <tr><td>F6</td><td><span class="pill rendah">Rendah</span></td><td>Kelas <code>duration</code> tanpa nilai pada dropdown (tidak ber efek)</td><td class="file">app.blade.php ×2</td></tr>
+        <tr><td>F7</td><td><span class="pill rendah">Rendah</span></td><td>Konten utama tanpa batas lebar — di 1920px+ kartu &amp; form meregang penuh</td><td class="file">layouts/app.blade.php <code>&lt;main&gt;</code></td></tr>
+        <tr><td>F8</td><td><span class="pill rendah">Rendah</span></td><td>Label mikro <code>text-slate-400</code> 10–11px kontras ±3.4:1, di bawah WCAG AA 4.5:1 untuk teks kecil</td><td class="file">app-nav, header, kartu dashboard</td></tr>
+        <tr><td>—</td><td><span class="pill info">Info</span></td><td>Sudah baik: drawer mobile berfungsi penuh, halaman <code>/stok</code> bebas overflow di 390px, <code>prefers-reduced-motion</code> dihormati, aria-label/role dialog lengkap</td><td class="file">—</td></tr>
+    </tbody>
+</table>
+
+<h2>3. Langkah perubahan detail</h2>
+
+<h3>F1 — Turunkan breakpoint sidebar: <code>min-[1600px]</code> → <code>xl</code> (1280px)</h3>
+<p>Dengan sidebar 288px, konten pada 1280px masih dapat ±960px — aman untuk <code>data-table</code> server. Tiga penggantian di <code>resources/views/layouts/app.blade.php</code>:</p>
+<pre><code>// 1) Tombol hamburger
+- class="... focus-visible:ring-emerald-600 min-[1600px]:hidden"
++ class="... focus-visible:ring-emerald-600 xl:hidden"
+
+// 2) Aside
+- &lt;aside class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 border-r border-slate-200 bg-white min-[1600px]:flex min-[1600px]:flex-col"&gt;
++ &lt;aside class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 flex-col border-r border-slate-200 bg-white xl:flex"&gt;
+
+// 3) Main
+- &lt;main class="px-4 py-6 sm:px-6 lg:px-8 min-[1600px]:ml-72"&gt;
++ &lt;main class="px-4 py-6 sm:px-6 lg:px-8 xl:ml-72"&gt;</code></pre>
+<p><strong>Verifikasi:</strong> resize 1279px (drawer) vs 1280px (sidebar), pastikan tidak ada flicker; cek drawer tidak bisa dibuka saat sidebar aktif (tombolnya sudah tersembunyi).</p>
+<p class="muted">Alternatif bila 1280px dirasa sempit: pakai <code>2xl</code> (1536px) — tetap jauh lebih baik dari 1600px.</p>
+
+<h3>F2 — Hentikan overflow horizontal dashboard</h3>
+<p>Akar: item grid <code>min-width:auto</code> mewarisi min-content isi (tabel <code>min-w-full</code> + header <code>whitespace-nowrap</code>, dan canvas Chart.js yang inline width-nya 860px). Karena item menolak mengecil, ResizeObserver Chart.js tak pernah aktif saat viewport menyusut. Di <code>resources/views/dashboard.blade.php</code> baris ±157–158:</p>
+<pre><code>- &lt;div class="grid gap-4 xl:grid-cols-3"&gt;
+-     &lt;div class="space-y-4 xl:col-span-2"&gt;
++ &lt;div class="grid gap-4 xl:grid-cols-3"&gt;
++     &lt;div class="min-w-0 space-y-4 xl:col-span-2"&gt;</code></pre>
+<p>dan pada elemen kolom ketiga (kartu "Menunggu tindakan Anda", baris ±283) berikan <code>min-w-0</code> juga. Amankan chart secara permanen:</p>
+<pre><code>// resources/views/dashboard.blade.php baris ±176
+- &lt;canvas x-ref="canvas" aria-label="..." role="img"&gt;&lt;/canvas&gt;
++ &lt;canvas x-ref="canvas" class="max-w-full" aria-label="..." role="img"&gt;&lt;/canvas&gt;</code></pre>
+<p><strong>Terbukti di browser:</strong> setelah <code>min-width:0</code> diterapkan, canvas menyusut 860→301px dan <code>scrollWidth</code> 918→375 (&lt; 390). <strong>Verifikasi:</strong> muat dashboard di 1440px lalu kecilkan tanpa reload ke 390px — tidak boleh ada scrollbar horizontal; lalu muat langsung di 390px.</p>
+
+<h3>F3 — Label peran lewat <code>enum_label()</code></h3>
+<p>1) Tambahkan grup di <code>lang/id/enums.php</code>:</p>
+<pre><code>'roles' =&gt; [
+    'admin_dinas' =&gt; 'Admin Dinas',
+    'kepala_gudang' =&gt; 'Kepala Gudang',
+    'petugas_gudang' =&gt; 'Petugas Gudang',
+    'apoteker_pj' =&gt; 'Apoteker PJ',
+    'operator_pkm' =&gt; 'Operator Puskesmas',
+    'operator_pustu' =&gt; 'Operator Pustu',
+    'pembuat_po' =&gt; 'Pembuat PO',
+    'penyetuju_po' =&gt; 'Penyetuju PO',
+    // sesuaikan dengan daftar role Spatie aktual
+],</code></pre>
+<p>2) Ganti keempat pemakaian <code>$roleNames-&gt;join(', ')</code> (app.blade.php ×2, dashboard.blade.php, profile/edit.blade.php) menjadi:</p>
+<pre><code>{{ $roleNames-&gt;map(fn (string $r): string =&gt; enum_label('role', $r))-&gt;implode(', ') }}</code></pre>
+<p><strong>Verifikasi:</strong> <code>php artisan test --filter=LocalizationTest</code> + pastikan nilai fallback tetap slug bila key tidak ada (perilaku <code>enum_label()</code> sudah aman).</p>
+
+<h3>F4 — Pindahkan logika navigasi ke view composer</h3>
+<ol>
+    <li><code>php artisan make:class App\\View\\Composers\\NavigationComposer</code>; pindahkan array <code>$groups</code> + filter role + deteksi <code>routeIs()</code> ke metode <code>compose()</code>, kembalikan struktur sama.</li>
+    <li>Daftarkan di <code>AppServiceProvider</code>: <code>View::composer('layouts.app', NavigationComposer::class);</code></li>
+    <li>Di layout tinggal <code>&lt;x-app-nav :groups="$groups" /&gt;</code> — layout lebih tipis dari 403 → ±330 baris, dan filter role jadi bisa diuji unit.</li>
+</ol>
+
+<h3>F5 — Font: tambah preconnect (minimal) atau self-host</h3>
+<p>Minimal, di kedua layout sebelum tag font:</p>
+<pre><code>&lt;link rel="preconnect" href="https://fonts.googleapis.com"&gt;
+&lt;link rel="preconnect" href="https://fonts.gstatic.com" crossorigin&gt;</code></pre>
+<p class="muted">Jika jaringan dinas nanti dipastikan tertutup, unduh Inter (woff2) ke <code>public/fonts</code> + <code>@font-face</code> di <code>app.css</code> dan hapus CDN — jangan lakukan sekarang tanpa persetujuan (perubahan aset).</p>
+
+<h3>F6 — Bersihkan kelas <code>duration</code> kosong</h3>
+<p>Di app.blade.php (dropdown notifikasi &amp; pengguna):</p>
+<pre><code>- class="hs-dropdown-menu hs-dropdown-open:opacity-100 z-50 ... transition-[opacity,margin] duration motion-safe:duration-150"
++ class="hs-dropdown-menu hs-dropdown-open:opacity-100 z-50 ... transition-[opacity,margin] motion-safe:duration-150"</code></pre>
+
+<h3>F7 — Batas lebar konten (opsional, putuskan dulu)</h3>
+<p>Bila diinginkan konsistensi di ultrawide, bungkus isi <code>&lt;main&gt;</code> dengan container: <code>&lt;main class="... "&gt;&lt;div class="mx-auto max-w-[1600px]"&gt;@yield('content')&lt;/div&gt;&lt;/main&gt;</code>. Diskusikan dulu — halaman tabel lebar (LPLPO, audit) justru diuntungkan layar penuh, jadi ini preferensi, bukan bug.</p>
+
+<h3>F8 — Kontras label mikro</h3>
+<p>Ubah label section/meta <code>text-slate-400</code> (ukuran ≤11px) menjadi <code>text-slate-500</code> (4.8:1) pada: label grup nav (<code>app-nav.blade.php</code>), kbd hint, meta kartu dashboard, dan footer sidebar. Sentuh hanya teks mikro — jangan mengubah badge/ikon dekoratif.</p>
+
+<h2>4. Urutan eksekusi yang disarankan</h2>
+<ol>
+    <li>F2 (bug nyata, 2 baris) → verifikasi resize 1440→390 tanpa reload.</li>
+    <li>F1 (3 penggantian class) → verifikasi 1279/1280/1728.</li>
+    <li>F3 (keys + 4 pemakaian) → <code>LocalizationTest</code>.</li>
+    <li>F4 (refactor composer) → <code>php artisan test</code> penuh.</li>
+    <li>F5–F8 (polish) → <code>npm run build</code>, <code>vendor/bin/pint --dirty --format agent</code>, <code>npm run markdown:check</code>.</li>
+</ol>
+</div>
+</body>
+</html>

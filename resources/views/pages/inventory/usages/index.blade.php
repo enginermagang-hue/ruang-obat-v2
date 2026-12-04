@@ -69,8 +69,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('inventory.usages.index.table.title') }}"
-            description="{{ __('inventory.usages.index.table.description') }}"
             endpoint="/api/v1/usages"
             :columns="$columns"
             :filters="$filters"

@@ -205,6 +205,33 @@ it('aggregates stock per drug with batch count and total quantity', function () 
         ->assertJsonPath('data.0.total_qty_base', 165);
 });
 
+it('filters aggregated stock by fund source', function () {
+    $dak = FundSource::query()->where('code', 'DAK')->firstOrFail();
+    $bok = FundSource::query()->where('code', 'BOK')->firstOrFail();
+    $drugId = Drug::query()->where('generic_name', 'parasetamol')->where('dosage_form', 'TABLET')->value('id');
+
+    stockLotFixture('PKM-01', 100, 'FUND-DAK', now()->addMonths(6)->toDateString());
+    StockLot::query()->create([
+        'facility_id' => Facility::query()->where('code', 'PKM-01')->value('id'),
+        'drug_id' => $drugId,
+        'batch_no' => 'FUND-BOK',
+        'expired_date' => now()->addMonths(7)->toDateString(),
+        'fund_source_id' => $bok->id,
+        'state' => 'AVAILABLE',
+        'qty_on_hand_base' => 50,
+        'unit_cost' => 1200,
+        'last_movement_at' => now()->subDays(2),
+    ]);
+
+    Sanctum::actingAs(stockLotUser('operator.pkm@ruang-obat.test'));
+
+    $this->getJson('/api/v1/stock-summary?fund_source_id='.$dak->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.batch_count', 1)
+        ->assertJsonPath('data.0.total_qty_base', 100);
+});
+
 it('returns per-drug stock detail with lots and totals', function () {
     $lot = stockLotFixture('PKM-01', 100, 'DRUG-1', now()->addMonths(6)->toDateString());
     stockLotFixture('PKM-01', 50, 'DRUG-2', now()->addMonths(9)->toDateString());

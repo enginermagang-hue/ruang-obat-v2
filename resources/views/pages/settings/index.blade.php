@@ -23,6 +23,16 @@
             ['value' => 'comfortable', 'label' => __('settings.appearance.density_comfortable')],
             ['value' => 'compact', 'label' => __('settings.appearance.density_compact')],
         ];
+
+        $contentWidthOptions = [
+            ['value' => 'maxwidth', 'label' => __('settings.appearance.content_width_maxwidth')],
+            ['value' => 'fullwidth', 'label' => __('settings.appearance.content_width_fullwidth')],
+        ];
+
+        $menuLayoutOptions = [
+            ['value' => 'sidebar', 'label' => __('settings.appearance.menu_layout_sidebar')],
+            ['value' => 'topbar', 'label' => __('settings.appearance.menu_layout_topbar')],
+        ];
     @endphp
 
     <div x-data="settingsPage(@js($config))" class="space-y-6">
@@ -238,6 +248,26 @@
                             :selected="$preferences['table_density']"
                             :search="false"
                             x-model="appearance.table_density"
+                        />
+
+                        <x-inputs.select
+                            name="content_width"
+                            label="{{ __('settings.appearance.content_width') }}"
+                            hint="{{ __('settings.appearance.content_width_desc') }}"
+                            :options="$contentWidthOptions"
+                            :selected="$preferences['content_width']"
+                            :search="false"
+                            x-model="appearance.content_width"
+                        />
+
+                        <x-inputs.select
+                            name="menu_layout"
+                            label="{{ __('settings.appearance.menu_layout') }}"
+                            hint="{{ __('settings.appearance.menu_layout_desc') }}"
+                            :options="$menuLayoutOptions"
+                            :selected="$preferences['menu_layout']"
+                            :search="false"
+                            x-model="appearance.menu_layout"
                         />
 
                         <div class="sm:col-span-2">

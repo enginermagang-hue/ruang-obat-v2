@@ -66,8 +66,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('planning.lplpo.index.table.title') }}"
-            description="{{ __('planning.lplpo.index.table.description') }}"
             endpoint="/api/v1/lplpo-reports"
             :columns="$columns"
             :filters="$filters"

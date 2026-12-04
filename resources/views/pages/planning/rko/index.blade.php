@@ -69,8 +69,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('planning.rko.index.table.title') }}"
-            description="{{ __('planning.rko.index.table.description') }}"
             endpoint="/api/v1/rkos"
             :columns="$columns"
             :filters="$filters"

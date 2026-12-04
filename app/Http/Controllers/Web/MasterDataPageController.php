@@ -40,6 +40,9 @@ class MasterDataPageController extends Controller
         return view('pages.master.suppliers', [
             'canManage' => $request->user()->can('create', Supplier::class),
             'canDelete' => $request->user()->can('delete', new Supplier),
+            'canExport' => $request->user()->can('viewAny', Supplier::class),
+            'canImport' => $request->user()->can('create', Supplier::class)
+                && $request->user()->can('update', new Supplier),
         ]);
     }
 

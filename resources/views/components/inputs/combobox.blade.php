@@ -9,6 +9,7 @@
     'hint' => null,
     'required' => false,
     'disabled' => false,
+    'size' => 'md',
     'id' => null,
     'wrapperClass' => '',
 ])
@@ -31,6 +32,17 @@
         }
     }
 
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $inputSizeClasses = match ($size) {
+        'sm' => 'h-8 px-3 pr-8 text-xs',
+        'lg' => 'h-12 px-4 pr-10 text-base',
+        default => 'h-10 px-3 pr-9 text-sm',
+    };
+    $iconWidth = match ($size) {
+        'sm' => 'w-8',
+        'lg' => 'w-10',
+        default => 'w-9',
+    };
     $currentValue = (string) old($name, $selected ?? '');
     $selectedLabel = '';
     foreach ($normalized as $option) {
@@ -69,10 +81,10 @@
             @if ($required) required @endif
             @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
             @if ($fieldError) aria-invalid="true" @endif
-            class="block w-full rounded-lg border bg-white py-2.5 pl-3 pr-9 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 {{ $stateClasses }}"
+            class="block w-full rounded-lg border bg-white {{ $inputSizeClasses }} text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 {{ $stateClasses }}"
         >
-        <span class="pointer-events-none absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400">
-            <x-icon name="search" class="size-4" />
+        <span class="pointer-events-none absolute inset-y-0 right-0 flex {{ $iconWidth }} items-center justify-center text-slate-400">
+            <x-icon name="search" :class="$size === 'sm' ? 'size-3.5' : 'size-4'" />
         </span>
 
         @if ($valueName !== null)

@@ -10,6 +10,7 @@
     'placeholder' => 'YYYY-MM-DD',
     'min' => null,
     'max' => null,
+    'size' => 'md',
     'id' => null,
     'wrapperClass' => '',
 ])
@@ -21,8 +22,15 @@
     $stateClasses = $fieldError
         ? 'border-red-400 focus:border-red-500 focus:ring-red-500/25'
         : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/25';
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $sizeClasses = match ($size) {
+        'sm' => 'h-8 pl-9 pr-8 text-xs',
+        'lg' => 'h-12 pl-12 pr-11 text-base',
+        default => 'h-10 pl-11 pr-10 text-sm',
+    };
     $inputClasses = implode(' ', [
-        'hs-datepicker block w-full rounded-lg border bg-white py-2.5 pl-11 pr-10 text-sm text-slate-900 shadow-sm',
+        'hs-datepicker block w-full rounded-lg border bg-white text-slate-900 shadow-sm',
+        $sizeClasses,
         'placeholder:text-slate-400 focus:outline-none focus:ring-2',
         'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
         $stateClasses,
@@ -63,8 +71,13 @@
     @endif
 
     <div class="relative">
-        <span class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-slate-400">
-            <x-icon name="calendar" class="size-5" />
+        <span @class([
+            'pointer-events-none absolute inset-y-0 left-0 flex items-center justify-center text-slate-400',
+            'w-9' => $size === 'sm',
+            'w-11' => $size === 'md',
+            'w-12' => $size === 'lg',
+        ])>
+            <x-icon name="calendar" :class="$size === 'sm' ? 'size-4' : 'size-5'" />
         </span>
 
         <input

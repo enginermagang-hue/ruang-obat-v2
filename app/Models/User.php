@@ -79,6 +79,8 @@ class User extends Authenticatable
             'rows_per_page' => 20,
             'table_density' => 'comfortable',
             'reduce_motion' => false,
+            'content_width' => 'maxwidth',
+            'menu_layout' => 'sidebar',
         ];
     }
 

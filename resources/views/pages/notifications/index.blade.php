@@ -69,7 +69,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('notifications.index.table.title') }}"
             endpoint="/api/v1/notifications"
             :columns="$columns"
             :per-page="20"

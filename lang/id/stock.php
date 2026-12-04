@@ -28,6 +28,8 @@ return [
             'all_facility' => 'Semua fasilitas',
             'search_facility' => 'Cari fasilitas…',
             'ed_all' => 'Semua ED',
+            'all_fund_sources' => 'Semua sumber dana',
+            'search_fund_sources' => 'Cari sumber dana…',
             'expired' => 'Kedaluwarsa',
             'near6' => '< 6 bulan',
             'near12' => '6–12 bulan',

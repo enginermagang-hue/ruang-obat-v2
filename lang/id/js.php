@@ -27,6 +27,15 @@ return [
         'session_expired' => 'Sesi kedaluwarsa. Muat ulang halaman lalu masuk kembali.',
     ],
 
+    'supplier_import' => [
+        'success' => 'Impor selesai: :created dibuat, :updated diperbarui, :skipped dilewati, :failed gagal.',
+        'invalid' => 'Periksa kembali berkas impor.',
+        'session_expired' => 'Sesi kedaluwarsa. Muat ulang halaman lalu masuk kembali.',
+        'failed' => 'Impor gagal diproses. Periksa koneksi lalu coba lagi.',
+        'file_required' => 'Pilih berkas terlebih dahulu.',
+        'row' => 'Baris :row:',
+    ],
+
     'table' => [
         'active' => 'Aktif',
         'inactive' => 'Nonaktif',

@@ -41,6 +41,10 @@ return [
         'loading' => 'Memproses…',
     ],
 
+    'tabs' => [
+        'label' => 'Navigasi tab',
+    ],
+
     'line_items' => [
         'title' => 'Item',
         'add' => 'Tambah item',

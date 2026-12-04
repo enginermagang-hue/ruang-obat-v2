@@ -60,7 +60,7 @@ it('renders the lplpo list for planning roles', function () {
     $this->actingAs(lplpoPageUser('admin@ruang-obat.test'))
         ->get('/lplpo')
         ->assertOk()
-        ->assertSee('Daftar LPLPO')
+        ->assertSee('data-table-')
         ->assertDontSee('Buat LPLPO');
 
     $this->actingAs(lplpoPageUser('pembuat.po@ruang-obat.test'))

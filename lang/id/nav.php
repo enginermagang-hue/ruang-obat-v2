@@ -13,12 +13,14 @@ return [
     'logout' => 'Keluar',
 
     'groups' => [
+        'dashboard' => 'Dashboard',
         'operations' => 'Operasional',
         'master' => 'Master Data',
         'distribution' => 'Distribusi',
         'planning' => 'Perencanaan',
         'procurement' => 'Pengadaan',
         'administration' => 'Administrasi',
+        'settings' => 'Pengaturan',
     ],
 
     'items' => [
@@ -41,6 +43,7 @@ return [
         'receipts' => 'Penerimaan',
         'users' => 'Pengguna',
         'audit' => 'Audit Trail',
+        'settings' => 'Pengaturan',
     ],
 
     'notifications' => [

@@ -18,7 +18,7 @@
             ],
             ['key' => 'drug.kfa_poak_code', 'label' => __('stock.index.columns.kfa'), 'format' => 'mono', 'hideOnMobile' => true],
             ['key' => 'batch_count', 'label' => __('stock.index.columns.batch_count'), 'format' => 'qty', 'align' => 'right', 'sortable' => true],
-            ['key' => 'total_qty_base', 'label' => __('stock.index.columns.total_qty'), 'format' => 'qty', 'align' => 'right', 'sortable' => true],
+            ['key' => 'total_qty_base', 'label' => __('stock.index.columns.total_qty'), 'format' => 'qty_unit', 'unitKey' => 'drug.ucum_unit', 'align' => 'right', 'sortable' => true],
             ['key' => 'total_value', 'label' => __('stock.index.columns.value'), 'format' => 'currency', 'align' => 'right', 'hideOnMobile' => true, 'sortable' => true],
             [
                 'key' => 'actions',
@@ -56,6 +56,34 @@
             ],
         ];
 
+        $filters[] = [
+            'key' => 'fund_source_id',
+            'label' => __('stock.index.columns.fund_source'),
+            'placeholder' => __('stock.index.filters.all_fund_sources'),
+            'search' => true,
+            'wrapperClass' => 'w-full sm:w-60',
+            'config' => [
+                'apiUrl' => '/api/v1/fund-sources',
+                'apiQuery' => 'sort=name&direction=asc',
+                'apiSearchQueryKey' => 'q',
+                'searchPlaceholder' => __('stock.index.filters.search_fund_sources'),
+                'apiDataPart' => 'data',
+                'apiTotalPath' => 'meta.total',
+                'apiFieldsMap' => [
+                    'id' => 'id',
+                    'val' => 'id',
+                    'title' => 'name',
+                    'page' => 'page',
+                    'limit' => 'per_page',
+                ],
+                'apiLoadMore' => [
+                    'perPage' => 20,
+                    'scrollThreshold' => 80,
+                ],
+                'dropdownClasses' => 'z-[110] max-h-72 w-80 overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg',
+            ],
+        ];
+
         if ($canFilterFacility) {
             array_unshift($filters, [
                 'key' => 'facility_id',
@@ -87,10 +115,10 @@
         }
 
         $highlight = $stock === null ? [] : [
-            ['label' => __('dashboard.stats.stock_drugs'), 'value' => number_format($stock['total_drugs'], 0, ',', '.'), 'hint' => __('stock.index.highlight.lot_count', ['count' => number_format($stock['total_lots'], 0, ',', '.')])],
-            ['label' => __('dashboard.stats.near_ed'), 'value' => number_format($stock['near_ed'], 0, ',', '.'), 'hint' => __('stock.index.highlight.prioritize_fefo'), 'tone' => $stock['near_ed'] > 0 ? 'text-amber-700' : null],
-            ['label' => __('dashboard.stats.expired'), 'value' => number_format($stock['expired'], 0, ',', '.'), 'hint' => __('stock.index.highlight.past_ed'), 'tone' => $stock['expired'] > 0 ? 'text-red-700' : null],
-            ['label' => __('dashboard.stats.below_minimum'), 'value' => number_format($stock['below_minimum'], 0, ',', '.'), 'hint' => __('stock.index.highlight.below_minimum'), 'tone' => $stock['below_minimum'] > 0 ? 'text-amber-700' : null],
+            ['label' => __('dashboard.stats.stock_drugs'), 'value' => number_format($stock['total_drugs'], 0, ',', '.'), 'hint' => __('stock.index.highlight.lot_count', ['count' => number_format($stock['total_lots'], 0, ',', '.')]), 'accent' => 'border-l-emerald-500'],
+            ['label' => __('dashboard.stats.near_ed'), 'value' => number_format($stock['near_ed'], 0, ',', '.'), 'hint' => __('stock.index.highlight.prioritize_fefo'), 'tone' => $stock['near_ed'] > 0 ? 'text-amber-700' : null, 'accent' => 'border-l-amber-500'],
+            ['label' => __('dashboard.stats.expired'), 'value' => number_format($stock['expired'], 0, ',', '.'), 'hint' => __('stock.index.highlight.past_ed'), 'tone' => $stock['expired'] > 0 ? 'text-red-700' : null, 'accent' => 'border-l-red-500'],
+            ['label' => __('dashboard.stats.below_minimum'), 'value' => number_format($stock['below_minimum'], 0, ',', '.'), 'hint' => __('stock.index.highlight.below_minimum'), 'tone' => $stock['below_minimum'] > 0 ? 'text-amber-700' : null, 'accent' => 'border-l-sky-500'],
         ];
     @endphp
 
@@ -120,21 +148,35 @@
         @if ($highlight !== [])
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ($highlight as $card)
-                    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                        <p class="text-xs font-medium uppercase tracking-wider text-slate-400">{{ $card['label'] }}</p>
-                        <p class="mt-1.5 text-xl font-semibold tracking-tight {{ $card['tone'] ?? 'text-slate-900' }}">{{ $card['value'] }}</p>
-                        <p class="mt-0.5 text-xs text-slate-500">{{ $card['hint'] }}</p>
+                    <div class="rounded-xl border border-slate-200 border-l-4 {{ $card['accent'] }} bg-white p-4 shadow-xs">
+                        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $card['label'] }}</p>
+                        <p class="mt-2 text-2xl font-semibold tracking-tight {{ $card['tone'] ?? 'text-slate-900' }}">{{ $card['value'] }}</p>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-500">{{ $card['hint'] }}</p>
                     </div>
                 @endforeach
             </div>
         @endif
 
         <x-data-table
-            title="{{ __('stock.index.table.title') }}"
-            description="{{ __('stock.index.table.description') }}"
             endpoint="/api/v1/stock-summary"
             :columns="$columns"
             :filters="$filters"
+            :mobile-card="[
+                'titleKey' => 'drug.brand_name',
+                'fallbackKey' => 'drug.generic_name',
+                'secondaryKey' => 'drug.generic_name',
+                'subtitleKeys' => ['drug.generic_name', 'drug.strength', 'drug.dosage_form'],
+                'quantityKey' => 'total_qty_base',
+                'unitKey' => 'drug.ucum_unit',
+                'batchCountKey' => 'batch_count',
+                'valueKey' => 'total_value',
+                'belowMinimumKey' => 'below_minimum',
+                'actionLabel' => __('stock.index.columns.detail'),
+                'quantityLabel' => __('stock.index.columns.total_qty'),
+                'batchCountLabel' => __('stock.index.columns.batch_count'),
+                'valueLabel' => __('stock.index.columns.value'),
+                'belowMinimumLabel' => __('stock.index.highlight.below_minimum'),
+            ]"
             :per-page="20"
             search-placeholder="{{ __('stock.index.table.search') }}"
             empty-title="{{ __('stock.index.table.empty_title') }}"

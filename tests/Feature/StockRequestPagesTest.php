@@ -57,7 +57,7 @@ it('renders the request list for roles with read permission', function () {
     $this->actingAs(requestPageUser('kepala.gudang@ruang-obat.test'))
         ->get('/permintaan')
         ->assertOk()
-        ->assertSee('Daftar permintaan')
+        ->assertSee('data-table-')
         ->assertDontSee('Buat permintaan');
 
     $this->actingAs(requestPageUser('pembuat.po@ruang-obat.test'))

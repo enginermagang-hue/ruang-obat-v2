@@ -29,13 +29,27 @@
         'min' => (int) $min,
         'max' => $max !== null ? (int) $max : null,
     ];
-    $height = $size === 'compact' ? 'py-2' : 'py-2.5';
-    $padding = $prefix !== null ? 'pl-11 pr-3' : 'px-3';
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $height = match ($size) {
+        'sm' => 'h-8 text-xs',
+        'lg' => 'h-12 text-base',
+        default => 'h-10 text-sm',
+    };
+    $prefixWidth = match ($size) {
+        'sm' => 'w-9',
+        'lg' => 'w-12',
+        default => 'w-11',
+    };
+    $padding = $prefix !== null ? match ($size) {
+        'sm' => 'pl-9 pr-3',
+        'lg' => 'pl-12 pr-4',
+        default => 'pl-11 pr-3',
+    } : 'px-3';
     $stateClasses = $fieldError !== null
         ? 'border-red-400 focus:border-red-500 focus:ring-red-500/25'
         : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/25';
     $inputClasses = implode(' ', [
-        'block w-full rounded-lg border bg-white text-sm text-slate-900 shadow-sm tabular-nums',
+        'block w-full rounded-lg border bg-white text-slate-900 shadow-sm tabular-nums',
         'placeholder:text-slate-400 focus:outline-none focus:ring-2',
         'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
         $height,
@@ -57,7 +71,7 @@
 
     <div class="relative" x-data="rupiahInput(@js($config))">
         @if ($prefix !== null)
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-sm font-medium text-slate-500">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex {{ $prefixWidth }} items-center justify-center text-sm font-medium text-slate-500">
                 {{ $prefix }}
             </span>
         @endif

@@ -11,9 +11,12 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-full bg-slate-50 font-sans text-slate-900 antialiased" x-data="appShell">
+    <body class="min-h-full bg-slate-50 font-sans text-slate-900 antialiased" x-data="appShell" data-menu-layout="{{ auth()->user()?->preference('menu_layout', 'sidebar') ?? 'sidebar' }}">
         @php
             $user = auth()->user();
+            $appearance = $user?->resolvedPreferences() ?? \App\Models\User::defaultPreferences();
+            $contentWidth = $appearance['content_width'] ?? 'maxwidth';
+            $menuLayout = $appearance['menu_layout'] ?? 'sidebar';
             $facility = $user?->facility;
             $roleNames = $user?->getRoleNames() ?? collect();
             $initials = collect(preg_split('/\s+/', trim((string) ($user?->name ?? ''))) ?: [])
@@ -24,16 +27,15 @@
 
             $groups = [
                 [
-                    'label' => __('nav.groups.operations'),
+                    'label' => __('nav.groups.dashboard'),
+                    'icon' => 'home',
                     'items' => [
                         ['label' => __('nav.items.dashboard'), 'icon' => 'home', 'route' => 'dashboard', 'roles' => null],
-                        ['label' => __('nav.items.stock'), 'icon' => 'archive', 'route' => 'stock.index', 'roles' => null],
-                        ['label' => __('nav.items.usage'), 'icon' => 'pill', 'route' => 'inventory.usages.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
-                        ['label' => __('nav.items.opname'), 'icon' => 'clipboard', 'route' => 'inventory.opnames.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
                     ],
                 ],
                 [
                     'label' => __('nav.groups.master'),
+                    'icon' => 'cube',
                     'items' => [
                         ['label' => __('nav.items.suppliers'), 'icon' => 'building', 'route' => 'master.suppliers', 'roles' => ['admin_dinas', 'petugas_gudang']],
                         ['label' => __('nav.items.drugs'), 'icon' => 'beaker', 'route' => 'master.drugs', 'roles' => null],
@@ -42,7 +44,25 @@
                     ],
                 ],
                 [
+                    'label' => __('nav.groups.operations'),
+                    'icon' => 'archive',
+                    'items' => [
+                        ['label' => __('nav.items.stock'), 'icon' => 'archive', 'route' => 'stock.index', 'roles' => null],
+                        ['label' => __('nav.items.usage'), 'icon' => 'pill', 'route' => 'inventory.usages.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
+                        ['label' => __('nav.items.opname'), 'icon' => 'clipboard', 'route' => 'inventory.opnames.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
+                    ],
+                ],
+                [
+                    'label' => __('nav.groups.procurement'),
+                    'icon' => 'cart',
+                    'items' => [
+                        ['label' => __('nav.items.purchase_orders'), 'icon' => 'cart', 'route' => 'procurement.purchase-orders.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'pembuat_po', 'penyetuju_po']],
+                        ['label' => __('nav.items.receipts'), 'icon' => 'inbox', 'route' => 'procurement.receipts.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj']],
+                    ],
+                ],
+                [
                     'label' => __('nav.groups.distribution'),
+                    'icon' => 'truck',
                     'items' => [
                         ['label' => __('nav.items.requests'), 'icon' => 'document', 'route' => 'distribution.requests.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
                         ['label' => __('nav.items.sbbk'), 'icon' => 'truck', 'route' => 'distribution.sbbk.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj']],
@@ -52,6 +72,7 @@
                 ],
                 [
                     'label' => __('nav.groups.planning'),
+                    'icon' => 'chart',
                     'items' => [
                         ['label' => __('nav.items.lplpo'), 'icon' => 'chart', 'route' => 'planning.lplpo.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj', 'operator_pkm', 'operator_pustu']],
                         ['label' => __('nav.items.rko'), 'icon' => 'chart', 'route' => 'planning.rko.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'apoteker_pj', 'operator_pkm']],
@@ -59,17 +80,18 @@
                     ],
                 ],
                 [
-                    'label' => __('nav.groups.procurement'),
-                    'items' => [
-                        ['label' => __('nav.items.purchase_orders'), 'icon' => 'cart', 'route' => 'procurement.purchase-orders.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'pembuat_po', 'penyetuju_po']],
-                        ['label' => __('nav.items.receipts'), 'icon' => 'inbox', 'route' => 'procurement.receipts.index', 'roles' => ['admin_dinas', 'kepala_gudang', 'petugas_gudang', 'apoteker_pj']],
-                    ],
-                ],
-                [
                     'label' => __('nav.groups.administration'),
+                    'icon' => 'shield',
                     'items' => [
                         ['label' => __('nav.items.users'), 'icon' => 'users', 'route' => 'administration.users.index', 'roles' => ['admin_dinas']],
                         ['label' => __('nav.items.audit'), 'icon' => 'shield', 'route' => 'administration.audit.index', 'roles' => ['admin_dinas', 'kepala_gudang']],
+                    ],
+                ],
+                [
+                    'label' => __('nav.groups.settings'),
+                    'icon' => 'cog',
+                    'items' => [
+                        ['label' => __('nav.items.settings'), 'icon' => 'cog', 'route' => 'settings.index', 'roles' => null],
                     ],
                 ],
             ];
@@ -109,7 +131,7 @@
             <div class="flex h-16 items-center gap-3 px-4 sm:px-6">
                 <button
                     type="button"
-                    class="inline-flex size-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 min-[1600px]:hidden"
+                    class="inline-flex size-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 xl:hidden"
                     data-hs-overlay="#app-drawer"
                     aria-label="{{ __('nav.menu_open') }}"
                     aria-haspopup="dialog"
@@ -268,16 +290,23 @@
             </div>
         </header>
 
-        <aside class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 border-r border-slate-200 bg-white min-[1600px]:flex min-[1600px]:flex-col">
-            <x-app-nav :groups="$groups" />
+        @if ($menuLayout === 'topbar')
+            {{-- Menu horizontal di bawah header --}}
+            <x-app-nav-topbar :groups="$groups" />
+        @endif
+
+        @if ($menuLayout === 'sidebar')
+            <aside id="app-sidebar" class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 border-r border-slate-200 bg-white xl:flex xl:flex-col">
+                <x-app-nav :groups="$groups" />
 
             <div class="border-t border-slate-200 px-4 py-3">
                 <p class="truncate text-xs font-medium text-slate-600">{{ $facility?->name ?? __('nav.facility_missing') }}</p>
                 <p class="mt-0.5 text-[11px] text-slate-400">{{ $facility?->code ?? '—' }} · {{ $roleNames->join(', ') ?: __('nav.no_role') }}</p>
             </div>
-        </aside>
+            </aside>
+        @endif
 
-        {{-- Drawer navigasi untuk layar < 1600px --}}
+        {{-- Drawer navigasi untuk layar < 1280px --}}
         <div
             id="app-drawer"
             class="hs-overlay hidden fixed inset-y-0 left-0 z-[80] w-80 max-w-[85vw] overflow-y-auto bg-white shadow-2xl"
@@ -310,8 +339,10 @@
             </form>
         </div>
 
-        <main class="px-4 py-6 sm:px-6 lg:px-8 min-[1600px]:ml-72">
-            @yield('content')
+        <main class="px-4 py-6 sm:px-6 lg:px-8 {{ $menuLayout === 'sidebar' ? 'xl:ml-72' : '' }}" data-content-width="{{ $contentWidth }}">
+            <div class="mx-auto w-full {{ $contentWidth === 'fullwidth' ? 'max-w-[1600px]' : 'max-w-7xl' }}">
+                @yield('content')
+            </div>
         </main>
 
         {{-- Command palette --}}

@@ -28,6 +28,8 @@ class SettingsPreferencesRequest extends FormRequest
             'rows_per_page' => ['sometimes', 'integer', Rule::in([20, 50, 100])],
             'table_density' => ['sometimes', Rule::in(['comfortable', 'compact'])],
             'reduce_motion' => ['sometimes', 'boolean'],
+            'content_width' => ['sometimes', Rule::in(['maxwidth', 'fullwidth'])],
+            'menu_layout' => ['sometimes', Rule::in(['sidebar', 'topbar'])],
         ];
     }
 }

@@ -7,12 +7,19 @@
     'hint' => null,
     'error' => null,
     'disabled' => false,
+    'size' => 'md',
     'id' => null,
 ])
 
 @php
     $fieldId = $id ?? 'file-picker-'.Str::random(8);
     $fieldError = $error ?? ($errors->has('file_picker') ? $errors->first('file_picker') : null);
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $controlSizeClasses = match ($size) {
+        'sm' => 'h-8 text-xs',
+        'lg' => 'h-12 text-base',
+        default => 'h-10 text-sm',
+    };
     $config = json_encode([
         'url' => $url ?? '#',
         'autoProcessQueue' => (bool) $autoUpload,
@@ -37,9 +44,9 @@
             </div>
         </template>
 
-        <div class="relative flex w-full overflow-hidden rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/25">
-            <span class="flex items-center whitespace-nowrap bg-slate-50 px-4 py-2.5 font-medium text-slate-700">{{ __('components.input.file_pick') }}</span>
-            <span id="{{ $fieldId }}" class="group flex h-full grow items-center overflow-hidden px-4 py-2.5 text-slate-500" data-hs-file-upload-previews>
+        <div class="relative flex w-full overflow-hidden rounded-lg border border-slate-300 bg-white text-slate-700 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/25 {{ $controlSizeClasses }}">
+            <span class="flex h-full items-center whitespace-nowrap bg-slate-50 px-4 font-medium text-slate-700">{{ __('components.input.file_pick') }}</span>
+            <span id="{{ $fieldId }}" class="group flex h-full grow items-center overflow-hidden px-4 text-slate-500" data-hs-file-upload-previews>
                 <span class="group-has-[div]:hidden">{{ __('components.input.no_file') }}</span>
             </span>
             <span id="{{ $fieldId }}-trigger" class="absolute inset-0 size-full cursor-pointer" data-hs-file-upload-trigger></span>

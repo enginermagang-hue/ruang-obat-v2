@@ -197,42 +197,57 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
 - **File:** `components/inputs/*.blade.php` + plugin Preline
 - **Props:** `name, value, error, sumber` + `hasSearch`/range
 - **Dipakai:** FR-05/06/13 + semua date/select
-- **Aturan:** Teks/email/password/textarea/checkbox/radio/switch, select, date, number (integer;
-  `variant="default|horizontal|compact"`, default `horizontal`; `size="md"` + `full-width` di baris
-  dokumen), rupiah (integer + pemisah ribuan), combobox, PIN, strong password, file upload (default,
-  input-style, avatar). Date = Preline Advanced Datepicker; select = Advanced Select (`option <10` →
-  `hasSearch:false`, `dropdownScope:"window"`); strong password = Preline Strong Password; file
-  upload = Dropzone. Base-unit tolak pecahan; ED akhir bulan
+- **Aturan:** Kontrol satu baris memakai skala dimensi `sm` (32px), `md` (40px), dan `lg` (48px);
+  default `md`. Berlaku pada button, text/email/password, select, date, number, rupiah, combobox,
+  strong password, dan file-picker. Input PIN memakai kotak persegi per skala; textarea, checkbox,
+  radio, switch, dan upload Dropzone mempertahankan dimensi sesuai fungsinya. Number integer memakai
+  `variant="default|horizontal|compact"` (default `horizontal`) hanya untuk susunan kontrol; `size`
+  mengatur tinggi, termasuk variant `compact`. `full-width` dipakai di baris dokumen. Date = Preline
+  Advanced Datepicker; select = Advanced Select (`option <10` → `hasSearch:false`,
+  `dropdownScope:"window"`); strong password = Preline Strong Password; file upload = Dropzone.
+  Base-unit tolak pecahan; ED akhir bulan
 
-**#6 `badge-ed`**
+**#6 `tabs`**
+
+- **File:** `components/tabs.blade.php` + `components/tabs/panel.blade.php` + Preline `HSTabs`
+- **Props:**
+  `id, tabs[{key,label,icon?,badge?,disabled?}], variant, orientation, align, scrollable, equal-width, selected, label`
+- **Slot:** `<x-tabs.panel tab="key">...</x-tabs.panel>`; alur Preline mengelola panel aktif
+- **Varian:** `underline` (default), `underline-bar`, `segmented`, `card`; alignment
+  `start|center|end`, orientasi `horizontal|vertical`, scroll horizontal, equal-width
+- **Aturan:** ID tab dan panel unik per instance; struktur ARIA + `data-hs-tab`; plugin Tabs diimpor
+  secara eksplisit; label UI lewat `lang/id`; hover-triggered dan native select mobile tidak
+  termasuk
+
+**#7 `badge-ed`**
 
 - **File:** `components/badge-ed.blade.php`
 - **Props:** `ed-date`
 - **Dipakai:** FR-15/20
 - **Aturan:** Merah <6 / kuning 6–12 / hijau >12
 
-**#7 `badge-stock`**
+**#8 `badge-stock`**
 
 - **File:** `components/badge-stock.blade.php`
 - **Props:** `saldo, minimum`
 - **Dipakai:** FR-20
 - **Aturan:** aman/menipis/habis/mati/overstock
 
-**#8 `doc-header`**
+**#9 `doc-header`**
 
 - **File:** `components/doc-header.blade.php`
 - **Props:** `kop, nomor/tahun, qr, status`
 - **Dipakai:** PO/SBBK/BAST/LPLPO/RKO/BA
 - **Aturan:** Status `draft`→`sent` (label ID via enums.php) + In-Transit aging
 
-**#9 `stock-picker-fefo`**
+**#10 `stock-picker-fefo`**
 
 - **File:** `components/stock-picker-fefo.blade.php`
 - **Props:** `obat, batches(ED asc), alasan?`
 - **Dipakai:** FR-15/BR-02
 - **Aturan:** Default ED terdekat; override + approve
 
-**#10 `lplpo-sheet`**
+**#11 `lplpo-sheet`**
 
 - **File:** `components/lplpo-sheet.blade.php`
 - **Props:** `gudang, sub-units[], lines, showGranted, grantedEditable`
@@ -241,49 +256,49 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
   input (`data-granted`, `data-line-id`); setelah approve ditampilkan read-only. Total pemberian
   ikut footer.
 
-**#11 `receive-check`**
+**#12 `receive-check`**
 
 - **File:** `components/receive-check.blade.php`
 - **Props:** `sbbk, faktur`
 - **Dipakai:** FR-12/16
 - **Aturan:** Penuh/parsial + BA selisih → susut-kirim
 
-**#12 `opname-form`**
+**#13 `opname-form`**
 
 - **File:** `components/opname-form.blade.php`
 - **Props:** `selisih, alasan*, foto?`
 - **Dipakai:** FR-22/BR-06
 - **Aturan:** Alasan wajib; pending→approve PKM
 
-**#13 `pagu-meter`**
+**#14 `pagu-meter`**
 
 - **File:** `components/pagu-meter.blade.php`
 - **Props:** `pagu, committed, actual`
 - **Dipakai:** FR-11
 - **Aturan:** Warning split-PO <7 hari
 
-**#14 `forecast-card`**
+**#15 `forecast-card`**
 
 - **File:** `components/forecast-card.blade.php`
 - **Props:** `12 bln, arsitektur, mape`
 - **Dipakai:** FR-08 ANN §2.1
 - **Aturan:** Training queue; <12 bln block
 
-**#15 `confirm-approve`**
+**#16 `confirm-approve`**
 
 - **File:** `components/confirm-approve.blade.php`
 - **Props:** `maker, checker`
 - **Dipakai:** SoD PO/opname/LPLPO/musnah
 - **Aturan:** Pembuat ≠ penyetuju
 
-**#16 `empty/toast`**
+**#17 `empty/toast`**
 
 - **File:** `components/feedback.blade.php`
 - **Props:** `type, message`
 - **Dipakai:** Global
 - **Aturan:** Ringan, tanpa lib baru
 
-**#17 `line-items`**
+**#18 `line-items`**
 
 - **File:** `components/line-items.blade.php` + `line-items.js`
 - **Props:** `title, columns, initial, error-prefix, min-rows`
@@ -303,7 +318,7 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
   mengganti seluruh baris untuk prefill dokumen; error server dipetakan lewat `formErrors`
   (`x-effect` dari scope induk) + `errorId` untuk `aria-describedby`; total otomatis
 
-**#18 `preline-bind` (`x-preline`)**
+**#19 `preline-bind` (`x-preline`)**
 
 - **File:** `resources/js/components/preline-bind.js`
 - **Props:** `x-preline:select|datepicker|combobox|input-number|dropdown`; select:
@@ -323,7 +338,7 @@ sehingga opsi tidak dirender lewat `x-for` di dalam `<select>`; config bersama d
 `preline_select_config()`. Input angka dinamis memakai `x-inputs.number` dengan mode
 `{ config, value, set }` (integer); input rupiah memakai `x-inputs.rupiah` / `x-modelable`.
 
-**#19 `confirm-dialog`**
+**#20 `confirm-dialog`**
 
 - **File:** `components/confirm-dialog.blade.php` + `resources/js/components/confirm-dialog.js`
 - **Props:** `id, title, confirm-label, cancel-label`

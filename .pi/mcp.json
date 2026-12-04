@@ -1,0 +1,9 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "php",
+            "args": ["artisan", "boost:mcp"],
+            "description": "Laravel ecosystem MCP server: database schema & query, error logs, and semantic documentation search."
+        }
+    }
+}

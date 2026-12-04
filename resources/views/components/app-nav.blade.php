@@ -1,6 +1,6 @@
 @props(['groups' => []])
 
-<nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="{{ __('nav.aria') }}">
+<nav class="app-nav-scroll flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="{{ __('nav.aria') }}">
     @foreach ($groups as $group)
         @if (($group['items'] ?? []) !== [])
             <div>

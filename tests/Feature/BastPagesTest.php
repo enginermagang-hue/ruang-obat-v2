@@ -60,7 +60,7 @@ it('renders the bast list for receiving and monitoring roles', function () {
     $this->actingAs(bastPageUser('kepala.gudang@ruang-obat.test'))
         ->get('/bast')
         ->assertOk()
-        ->assertSee('Daftar BAST');
+        ->assertSee('data-table-');
 
     $this->actingAs(bastPageUser('operator.pkm@ruang-obat.test'))
         ->get('/bast')

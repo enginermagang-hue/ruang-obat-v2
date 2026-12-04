@@ -2,16 +2,20 @@
     'rows' => 8,
     'columns' => 4,
     'flat' => false,
+    'mobileCard' => false,
 ])
 
 @php
-    $columnCount = is_array($columns) ? count($columns) : (int) $columns;
-    $columnCount = max(1, $columnCount);
+    $columnDefinitions = is_array($columns)
+        ? array_values($columns)
+        : array_fill(0, max(1, (int) $columns), []);
+    $columnCount = max(1, count($columnDefinitions));
     $rowCount = max(1, (int) $rows);
-    $widths = ['w-24', 'w-40', 'w-28', 'w-16', 'w-36', 'w-20'];
+    $widths = ['w-1/2', 'w-3/4', 'w-2/3', 'w-1/3', 'w-4/5', 'w-2/5'];
     $wrapperClasses = $flat
         ? 'bg-white'
         : 'overflow-hidden rounded-xl border border-slate-200 bg-white';
+    $cardCount = min($rowCount, 3);
 @endphp
 
 <div
@@ -20,28 +24,54 @@
     aria-live="polite"
     aria-label="{{ __('components.table.loading') }}"
 >
-    <div class="pointer-events-none min-w-full overflow-x-auto">
-        <table class="min-w-full">
+    <div @class(['pointer-events-none overflow-hidden', 'hidden sm:block' => $mobileCard])>
+        <table class="w-full">
             <thead class="border-b border-slate-200 bg-slate-50/70">
                 <tr>
-                    @for ($column = 0; $column < $columnCount; $column++)
-                        <th scope="col" class="px-4 py-3">
-                            <span class="block h-3 {{ $widths[$column % count($widths)] }} rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
+                    @foreach ($columnDefinitions as $column)
+                        <th
+                            scope="col"
+                            @class([
+                                'px-4 py-3',
+                                'hidden sm:table-cell' => (bool) ($column['hideOnMobile'] ?? false),
+                            ])
+                        >
+                            <span class="block h-3 {{ $widths[$loop->index % count($widths)] }} rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
                         </th>
-                    @endfor
+                    @endforeach
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @for ($row = 0; $row < $rowCount; $row++)
                     <tr @class(['hidden sm:table-row' => $row >= 5 && $rowCount > 5])>
-                        @for ($column = 0; $column < $columnCount; $column++)
-                            <td class="px-4 py-3.5">
-                                <span class="block h-3 {{ $widths[($row + $column) % count($widths)] }} rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
+                        @foreach ($columnDefinitions as $column)
+                            <td
+                                @class([
+                                    'px-4 py-3',
+                                    'hidden sm:table-cell' => (bool) ($column['hideOnMobile'] ?? false),
+                                ])
+                            >
+                                <span class="block h-3 {{ $widths[($row + $loop->index) % count($widths)] }} rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
                             </td>
-                        @endfor
+                        @endforeach
                     </tr>
                 @endfor
             </tbody>
         </table>
     </div>
+
+    @if ($mobileCard)
+        <div class="grid gap-3 p-3 sm:hidden">
+            @for ($card = 0; $card < $cardCount; $card++)
+                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                    <span class="block h-3 w-2/3 rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
+                    <span class="mt-2 block h-2.5 w-1/2 rounded bg-slate-100 motion-safe:animate-pulse motion-reduce:animate-none"></span>
+                    <div class="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+                        <span class="block h-3 w-3/4 rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
+                        <span class="block h-3 w-3/4 rounded bg-slate-200 motion-safe:animate-pulse motion-reduce:animate-none"></span>
+                    </div>
+                </div>
+            @endfor
+        </div>
+    @endif
 </div>

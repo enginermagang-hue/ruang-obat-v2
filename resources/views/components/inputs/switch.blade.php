@@ -36,7 +36,7 @@
                 @if ($disabled) disabled @endif
                 @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
                 @if ($fieldError) aria-invalid="true" @endif
-                class="peer sr-only"
+                {{ $attributes->merge(['class' => 'peer sr-only']) }}
             >
             <span class="absolute inset-0 rounded-full bg-slate-200 transition-colors peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 motion-safe:duration-200"></span>
             <span class="pointer-events-none absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5 peer-disabled:opacity-60 motion-safe:duration-200"></span>

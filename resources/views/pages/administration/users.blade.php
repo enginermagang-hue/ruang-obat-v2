@@ -148,8 +148,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('administration.users.table.title') }}"
-            description="{{ __('administration.users.table.description') }}"
             endpoint="/api/v1/users"
             :columns="$columns"
             :filters="$filters"

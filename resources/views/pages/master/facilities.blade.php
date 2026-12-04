@@ -95,8 +95,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('master.facilities.table.title') }}"
-            description="{{ __('master.facilities.table.description') }}"
             endpoint="/api/v1/facilities"
             :columns="$columns"
             :filters="$filters"

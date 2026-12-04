@@ -31,6 +31,8 @@ Alpine.data('settingsPage', (config = {}) => ({
         rows_per_page: Number(config.preferences?.rows_per_page ?? 20),
         table_density: config.preferences?.table_density ?? 'comfortable',
         reduce_motion: Boolean(config.preferences?.reduce_motion),
+        content_width: config.preferences?.content_width ?? 'maxwidth',
+        menu_layout: config.preferences?.menu_layout ?? 'sidebar',
     },
 
     password: { current_password: '', password: '', password_confirmation: '' },
@@ -113,13 +115,22 @@ Alpine.data('settingsPage', (config = {}) => ({
 
         this.appearanceLoading = true;
 
+        const previousContentWidth = this.appearance.content_width;
+        const previousMenuLayout = this.appearance.menu_layout;
+
         try {
             await window.axios.put(this.appearanceUrl, {
                 rows_per_page: Number(this.appearance.rows_per_page),
                 table_density: this.appearance.table_density,
                 reduce_motion: this.appearance.reduce_motion,
+                content_width: this.appearance.content_width,
+                menu_layout: this.appearance.menu_layout,
             });
             this.$dispatch('toast', { type: 'success', message: trans('js.settings.appearance_saved') });
+
+            if (previousContentWidth !== this.appearance.content_width || previousMenuLayout !== this.appearance.menu_layout) {
+                window.setTimeout(() => window.location.reload(), 500);
+            }
         } catch (error) {
             this.handlePreferenceError(error);
         } finally {

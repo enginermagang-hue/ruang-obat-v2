@@ -39,9 +39,13 @@ it('renders the stock page with the server data table', function () {
         ->get('/stok')
         ->assertOk()
         ->assertSee('Stok & Batch')
-        ->assertSee('Saldo per obat')
         ->assertSee('stock-summary')
-        ->assertSee('Near-ED (< 6 bulan)');
+        ->assertSee('Near-ED (< 6 bulan)')
+        ->assertSee('hidden sm:block', false)
+        ->assertSee('grid gap-3 p-3 sm:hidden', false)
+        ->assertSee('fund_source_id')
+        ->assertSee('api/v1/fund-sources')
+        ->assertSee('Semua sumber dana');
 });
 
 it('shows the facility filter and drug name column for dinas users', function () {
@@ -54,6 +58,8 @@ it('shows the facility filter and drug name column for dinas users', function ()
         ->assertSee('drug.brand_name')
         ->assertSee('api/v1/facilities')
         ->assertSee('apiSearchQueryKey')
+        ->assertSee('api/v1/fund-sources')
+        ->assertSee('Semua sumber dana')
         ->assertSee('Filter')
         ->assertSee('Reset filter')
         ->assertSee('Tutup');
@@ -72,7 +78,8 @@ it('keeps the facility filter away from non-dinas facility users', function () {
             ->assertDontSee('Semua fasilitas')
             ->assertDontSee('facility_id')
             ->assertDontSee('api/v1/facilities')
-            ->assertDontSee('Reset filter');
+            ->assertSee('api/v1/fund-sources')
+            ->assertSee('Semua sumber dana');
     }
 });
 
@@ -136,7 +143,6 @@ it('renders the informative widgets on the dinas dashboard', function () {
         ->assertSee('ed=near12', false)
         ->assertSee('ed=ok', false)
         ->assertDontSee('expiryChart', false)
-        ->assertSee('Pagu anggaran')
         ->assertSee('Menunggu tindakan Anda')
         ->assertSee('Prioritas near-ED')
         ->assertSee('Tren mutasi & pemakaian')

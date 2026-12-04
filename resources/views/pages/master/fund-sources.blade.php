@@ -133,8 +133,6 @@
         @endif
 
         <x-data-table
-            title="{{ __('master.fund_sources.tables.fund_source_title') }}"
-            description="{{ __('master.fund_sources.tables.fund_source_description') }}"
             endpoint="/api/v1/fund-sources"
             :columns="$fundSourceColumns"
             row-label="name"
@@ -144,8 +142,6 @@
         />
 
         <x-data-table
-            title="{{ __('master.fund_sources.tables.budget_title') }}"
-            description="{{ __('master.fund_sources.tables.budget_description') }}"
             endpoint="/api/v1/budgets"
             :columns="$budgetColumns"
             row-label="year"

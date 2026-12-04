@@ -10,7 +10,7 @@
     'hint' => null,
     'required' => false,
     'disabled' => false,
-    'size' => 'compact',
+    'size' => 'md',
     'variant' => 'horizontal',
     'id' => null,
     'wrapperClass' => '',
@@ -31,37 +31,40 @@
         ? $inputId.'-error'
         : ($hint !== null && $inputId !== null ? $inputId.'-hint' : '');
     $variant = in_array($variant, ['default', 'horizontal', 'compact'], true) ? $variant : 'horizontal';
-    $isCompactVariant = $variant === 'compact';
-    $isCompactSize = $isCompactVariant || $size === 'compact';
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $sizeClasses = match ($size) {
+        'sm' => ['height' => 'h-8', 'text' => 'text-xs', 'button' => 'size-6', 'attached' => 'w-7'],
+        'lg' => ['height' => 'h-12', 'text' => 'text-base', 'button' => 'size-9', 'attached' => 'w-11'],
+        default => ['height' => 'h-10', 'text' => 'text-sm', 'button' => 'size-7', 'attached' => 'w-9'],
+    };
     $config = json_encode(array_filter([
         'min' => (int) $min,
         'max' => $max !== null ? (int) $max : null,
         'step' => (int) $step,
     ], static fn ($value): bool => $value !== null), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    $height = $isCompactSize ? 'h-8 text-xs' : 'h-10 text-sm';
-    $textSize = $isCompactSize ? 'text-xs' : 'text-sm';
-    $attachedButtonWidth = $isCompactSize ? 'w-7' : 'w-9';
-    $squareButtonSize = $isCompactSize ? 'size-6' : 'size-7';
+    $height = $sizeClasses['height'].' '.$sizeClasses['text'];
+    $textSize = $sizeClasses['text'];
+    $attachedButtonWidth = $sizeClasses['attached'];
+    $squareButtonSize = $sizeClasses['button'];
     $wrapperDisplay = $fullWidth ? 'flex w-full' : 'inline-flex';
-    $inputWidth = $fullWidth ? 'w-full flex-1 min-w-0' : ($isCompactVariant ? 'w-10' : 'w-20');
+    $inputWidth = $fullWidth ? 'w-full flex-1 min-w-0' : ($variant === 'compact' ? 'w-10' : 'w-20');
     $stateClasses = $fieldError !== null
         ? 'border-red-400 focus-within:border-red-500 focus-within:ring-red-500/25'
         : 'border-slate-300 focus-within:border-emerald-600 focus-within:ring-emerald-600/25';
     $wrapperClasses = match ($variant) {
-        'default' => $wrapperDisplay.' items-center gap-2 rounded-lg border bg-white shadow-sm focus-within:ring-2 '
-            .($isCompactSize ? 'py-1.5 pl-3 pr-1.5' : 'py-2 pl-3 pr-2').' '.$stateClasses,
-        'compact' => $wrapperDisplay.' items-center gap-1.5 rounded-lg border bg-white px-2 py-1.5 shadow-sm focus-within:ring-2 '.$stateClasses,
-        default => $wrapperDisplay.' items-stretch overflow-hidden rounded-lg border bg-white shadow-sm focus-within:ring-2 '.$stateClasses,
+        'default' => $wrapperDisplay.' '.$height.' items-center gap-2 rounded-lg border bg-white pl-3 pr-2 shadow-sm focus-within:ring-2 '.$stateClasses,
+        'compact' => $wrapperDisplay.' '.$height.' items-center gap-1.5 rounded-lg border bg-white px-2 shadow-sm focus-within:ring-2 '.$stateClasses,
+        default => $wrapperDisplay.' '.$height.' items-stretch overflow-hidden rounded-lg border bg-white shadow-sm focus-within:ring-2 '.$stateClasses,
     };
     $inputClasses = match ($variant) {
         'default' => $textSize.' '.$inputWidth.' border-0 bg-transparent p-0 text-left tabular-nums text-slate-900 focus:ring-0 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-slate-500',
         'compact' => $textSize.' '.$inputWidth.' border-0 bg-transparent p-0 text-center tabular-nums text-slate-900 focus:ring-0 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-slate-500',
-        default => $height.' '.$inputWidth.' border-0 bg-transparent px-2 text-center tabular-nums text-slate-900 focus:ring-0 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-slate-500',
+        default => 'h-full '.$inputWidth.' border-0 bg-transparent px-2 text-center tabular-nums text-slate-900 focus:ring-0 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-slate-500',
     };
-    $attachedDecrementClasses = $attachedButtonWidth.' '.$height.' flex shrink-0 items-center justify-center border-r border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40';
-    $attachedIncrementClasses = $attachedButtonWidth.' '.$height.' flex shrink-0 items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40';
+    $attachedDecrementClasses = $attachedButtonWidth.' h-full flex shrink-0 items-center justify-center border-r border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40';
+    $attachedIncrementClasses = $attachedButtonWidth.' h-full flex shrink-0 items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40';
     $squareButtonClasses = $squareButtonSize.' inline-flex shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40';
-    $defaultButtonGap = $isCompactSize ? 'gap-1' : 'gap-1.5';
+    $defaultButtonGap = $size === 'sm' ? 'gap-1' : 'gap-1.5';
 @endphp
 
 <div class="{{ $wrapperClass }}">

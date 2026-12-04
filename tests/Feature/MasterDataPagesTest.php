@@ -35,7 +35,6 @@ it('hides management forms from read-only roles', function () {
     $this->actingAs(masterPageUser('kepala.gudang@ruang-obat.test'))
         ->get('/sumber-dana')
         ->assertOk()
-        ->assertSee('Pagu anggaran')
         ->assertDontSee('Tambah sumber dana')
         ->assertDontSee('Tambah pagu')
         ->assertDontSee('\u0022action\u0022:\u0022delete\u0022', false);

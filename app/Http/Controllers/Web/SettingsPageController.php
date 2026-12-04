@@ -60,7 +60,7 @@ class SettingsPageController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $data = $request->safe()->only(['rows_per_page', 'table_density', 'reduce_motion']);
+        $data = $request->safe()->only(['rows_per_page', 'table_density', 'reduce_motion', 'content_width', 'menu_layout']);
 
         return $this->persist($request, $user, $data, 'user.appearance_updated', 'appearance-saved');
     }

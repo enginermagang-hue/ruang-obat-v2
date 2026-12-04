@@ -110,8 +110,6 @@
         </div>
 
         <x-data-table
-            title="{{ __('master.drugs.table.title') }}"
-            description="{{ __('master.drugs.table.description') }}"
             endpoint="/api/v1/drugs"
             :columns="$columns"
             :filters="$filters"

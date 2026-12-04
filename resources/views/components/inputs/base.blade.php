@@ -26,14 +26,28 @@
         'tel' => 'tel',
         default => null,
     };
-    $height = $size === 'sm' ? 'py-2' : 'py-2.5';
-    $iconPadding = isset($icon) ? 'pl-11' : 'pl-3';
-    $passwordPadding = $type === 'password' ? 'pr-12' : 'pr-3';
+    $size = in_array($size, ['sm', 'md', 'lg'], true) ? $size : 'md';
+    $height = match ($size) {
+        'sm' => 'h-8 text-xs',
+        'lg' => 'h-12 text-base',
+        default => 'h-10 text-sm',
+    };
+    $iconWidth = match ($size) {
+        'sm' => 'w-9',
+        'lg' => 'w-12',
+        default => 'w-11',
+    };
+    $iconPadding = isset($icon) ? match ($size) {
+        'sm' => 'pl-9',
+        'lg' => 'pl-12',
+        default => 'pl-11',
+    } : 'pl-3';
+    $passwordPadding = $type === 'password' ? ($size === 'sm' ? 'pr-10' : 'pr-12') : 'pr-3';
     $stateClasses = $fieldError
         ? 'border-red-400 focus:border-red-500 focus:ring-red-500/25'
         : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/25';
     $inputClasses = implode(' ', [
-        'block w-full rounded-lg border bg-white text-sm text-slate-900 shadow-sm',
+        'block w-full rounded-lg border bg-white text-slate-900 shadow-sm',
         'placeholder:text-slate-400 focus:outline-none focus:ring-2',
         'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
         $height,
@@ -55,7 +69,7 @@
 
     <div class="relative">
         @if (isset($icon))
-            <span class="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-slate-400">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex {{ $iconWidth }} items-center justify-center text-slate-400">
                 {{ $icon }}
             </span>
         @endif
@@ -81,7 +95,7 @@
             <button
                 type="button"
                 data-hs-toggle-password='{"target": "#{{ $inputId }}"}'
-                class="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
+                class="absolute {{ $size === 'sm' ? 'inset-y-0.5 w-8' : 'inset-y-1 w-10' }} right-1 flex items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 hs-active:text-emerald-700 motion-safe:duration-150"
                 aria-label="{{ $label ? __('components.input.show_named_password', ['label' => Str::lower($label)]) : __('components.input.show_password') }}"
             >
                 <svg class="size-5 hs-active:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">

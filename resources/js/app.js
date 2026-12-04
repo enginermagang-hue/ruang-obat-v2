@@ -26,6 +26,7 @@ import 'preline/plugins/file-upload';
 import 'preline/plugins/input-number';
 import 'preline/plugins/pin-input';
 import 'preline/plugins/combobox';
+import 'preline/plugins/tabs';
 
 // Komponen Alpine per halaman.
 import './auth/login';
@@ -63,6 +64,7 @@ import './components/settings-page';
 import './components/stock-picker';
 import './components/stock-lot';
 import './components/stock-drug';
+import './components/supplier-import';
 import './components/toast';
 import './components/usage-detail';
 import './components/usage-form';

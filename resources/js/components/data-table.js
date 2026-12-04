@@ -16,6 +16,19 @@ const enumLabels = (() => {
 const escapeHtml = (value) =>
     String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
+const TOOLBAR_GAP = 8;
+const TOOLBAR_OVERFLOW_WIDTH = 112;
+const toolbarItemWidths = new WeakMap();
+const toolbarStates = new WeakMap();
+
+const toolbarStateFor = (toolbar) => {
+    if (!toolbarStates.has(toolbar)) {
+        toolbarStates.set(toolbar, { items: [], observer: null, frame: null });
+    }
+
+    return toolbarStates.get(toolbar);
+};
+
 const readPath = (row, path) =>
     String(path ?? '')
         .split('.')
@@ -111,6 +124,12 @@ const builtInRenderers = {
     date: (value) => (value ? dateFormatter.format(new Date(value)) : '—'),
     datetime: (value) => (value ? dateTimeFormatter.format(new Date(value)) : '—'),
     qty: (value) => numberFormatter.format(Number(value ?? 0)),
+    qty_unit: (value, column, row) => {
+        const unit = readPath(row, column.unitKey);
+        const unitLabel = unit && unit !== 'N/A' ? ` ${escapeHtml(unit)}` : '';
+
+        return `${numberFormatter.format(Number(value ?? 0))}${unitLabel}`;
+    },
     percent: (value) => (value === null || value === undefined ? '—' : `${numberFormatter.format(Number(value))}%`),
     currency: (value) => currencyFormatter.format(Number(value ?? 0)),
     boolean: (value, column) =>
@@ -206,6 +225,7 @@ const actionClasses = {
 Alpine.data('dataTable', (config = {}) => ({
     mode: config.mode ?? 'server',
     endpoint: config.endpoint ?? '',
+    mobileCard: config.mobileCard ?? null,
     columns: config.columns ?? [],
     rowKey: config.rowKey ?? 'id',
     rowLabel: config.rowLabel ?? 'name',
@@ -226,8 +246,11 @@ Alpine.data('dataTable', (config = {}) => ({
     filterDefinitions: config.filters ?? [],
     loading: true,
     error: '',
+    overflowCount: 0,
+    inlineFilters: config.inlineFilters ?? 2,
 
     init() {
+        this.$nextTick(() => this.setupToolbar());
         this.load();
     },
 
@@ -418,6 +441,122 @@ Alpine.data('dataTable', (config = {}) => ({
         }
     },
 
+    setupToolbar() {
+        const toolbar = this.$refs.filterControls;
+
+        if (!(toolbar instanceof Element)) {
+            return;
+        }
+
+        const state = toolbarStateFor(toolbar);
+
+        if (state.observer !== null) {
+            return;
+        }
+
+        state.items = Array.from(toolbar.children).filter((element) => element.hasAttribute('data-toolbar-item'));
+        state.observer = new ResizeObserver(() => this.scheduleToolbarLayout());
+        state.observer.observe(toolbar);
+
+        this.layoutToolbar();
+    },
+
+    scheduleToolbarLayout() {
+        const toolbar = this.$refs.filterControls;
+
+        if (!(toolbar instanceof Element)) {
+            return;
+        }
+
+        const state = toolbarStateFor(toolbar);
+
+        if (state.frame !== null) {
+            return;
+        }
+
+        state.frame = requestAnimationFrame(() => {
+            state.frame = null;
+            this.layoutToolbar();
+        });
+    },
+
+    layoutToolbar() {
+        const toolbar = this.$refs.filterControls;
+        const dropdown = this.$refs.filterDropdown;
+        const menu = this.$refs.overflowList;
+        const end = this.$refs.toolbarEnd;
+
+        if (![toolbar, dropdown, menu, end].every((element) => element instanceof Element)) {
+            return;
+        }
+
+        const items = toolbarStateFor(toolbar).items;
+
+        items.forEach((item) => {
+            const width = item.getBoundingClientRect().width;
+
+            if (item.parentElement === toolbar && width > 0) {
+                toolbarItemWidths.set(item, width);
+            }
+        });
+
+        const style = getComputedStyle(toolbar);
+        const available = toolbar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+
+        let fixedWidth = 0;
+
+        Array.from(toolbar.children).forEach((child) => {
+            if (child !== dropdown && !child.hasAttribute('data-toolbar-item') && child !== end && !child.hasAttribute('data-toolbar-spacer')) {
+                fixedWidth += child.getBoundingClientRect().width + TOOLBAR_GAP;
+            }
+        });
+
+        const widths = items.map((item) => (toolbarItemWidths.get(item) ?? 0) + TOOLBAR_GAP);
+        const inlineLimit = Math.min(items.length, this.inlineFilters);
+        const candidateWidths = widths.slice(0, inlineLimit);
+        const totalWidth = candidateWidths.reduce((sum, width) => sum + width, 0);
+
+        let visibleCount = inlineLimit;
+
+        if (inlineLimit < items.length || fixedWidth + totalWidth > available) {
+            const budget = available - fixedWidth - TOOLBAR_OVERFLOW_WIDTH - TOOLBAR_GAP;
+            let used = 0;
+
+            visibleCount = 0;
+
+            for (const width of candidateWidths) {
+                if (used + width > budget) {
+                    break;
+                }
+
+                used += width;
+                visibleCount += 1;
+            }
+        }
+
+        items.forEach((item, index) => {
+            if (index < visibleCount) {
+                item.style.width = '';
+
+                if (item.parentElement !== toolbar) {
+                    toolbar.insertBefore(item, end);
+                }
+            }
+        });
+
+        for (let index = items.length - 1; index >= visibleCount; index -= 1) {
+            const item = items[index];
+
+            item.style.width = '100%';
+
+            if (item.parentElement !== menu) {
+                menu.insertBefore(item, menu.firstChild);
+            }
+        }
+
+        this.overflowCount = items.length - visibleCount;
+    },
+
     clearFilters() {
         this.filterValues = Object.fromEntries(this.filterDefinitions.map((filter) => [filter.key, filter.default ?? '']));
         this.page = 1;
@@ -487,6 +626,34 @@ Alpine.data('dataTable', (config = {}) => ({
 
     valueFor(row, column) {
         return this.get(row, column.key);
+    },
+
+    numberValue(value) {
+        return numberFormatter.format(Number(value ?? 0));
+    },
+
+    moneyValue(value) {
+        return currencyFormatter.format(Number(value ?? 0));
+    },
+
+    mobileTitle(row, card) {
+        return readPath(row, card.titleKey) || readPath(row, card.fallbackKey) || '—';
+    },
+
+    mobileSubtitle(row, card) {
+        const title = String(this.mobileTitle(row, card)).trim();
+
+        return (card.subtitleKeys ?? [])
+            .map((key) => String(readPath(row, key) ?? '').trim())
+            .filter((value, index, values) => value !== '' && value !== title && values.indexOf(value) === index)
+            .join(' · ') || '—';
+    },
+
+    mobileQuantity(row, card) {
+        const quantity = this.numberValue(readPath(row, card.quantityKey));
+        const unit = readPath(row, card.unitKey);
+
+        return unit && unit !== 'N/A' ? `${quantity} ${unit}` : quantity;
     },
 
     renderCell(row, column) {

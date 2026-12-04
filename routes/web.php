@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\SettingsPageController;
 use App\Http\Controllers\Web\StockOpnamePageController;
 use App\Http\Controllers\Web\StockPageController;
 use App\Http\Controllers\Web\StockRequestPageController;
+use App\Http\Controllers\Web\SupplierExportController;
 use App\Http\Controllers\Web\UsagePageController;
 use App\Http\Controllers\Web\UserPageController;
 use App\Models\Drug;
@@ -47,6 +48,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/obat', [MasterDataPageController::class, 'drugs'])->name('master.drugs');
     Route::get('/supplier', [MasterDataPageController::class, 'suppliers'])->name('master.suppliers');
+    Route::get('/supplier/export', [SupplierExportController::class, 'export'])->name('master.suppliers.export');
+    Route::get('/supplier/template', [SupplierExportController::class, 'template'])->name('master.suppliers.template');
     Route::get('/sumber-dana', [MasterDataPageController::class, 'fundSources'])->name('master.fund-sources');
     Route::get('/fasilitas', [MasterDataPageController::class, 'facilities'])->name('master.facilities');
 

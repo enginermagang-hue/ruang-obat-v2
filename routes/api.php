@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\StockLotController;
 use App\Http\Controllers\Api\V1\StockOpnameController;
 use App\Http\Controllers\Api\V1\StockRequestController;
 use App\Http\Controllers\Api\V1\SupplierController;
+use App\Http\Controllers\Api\V1\SupplierImportController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
         Route::apiResource('facilities', FacilityController::class);
         Route::apiResource('fund-sources', FundSourceController::class)
             ->parameters(['fund-sources' => 'fund_source']);
+        Route::post('suppliers/import', [SupplierImportController::class, 'store']);
         Route::apiResource('suppliers', SupplierController::class);
         Route::get('drugs/categories', [DrugController::class, 'categories']);
         Route::apiResource('drugs', DrugController::class);

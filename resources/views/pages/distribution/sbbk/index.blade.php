@@ -67,8 +67,6 @@
         </div>
 
         <x-data-table
-            title="{{ $inTransit ? __('distribution.sbbk.in_transit.table_title') : __('distribution.sbbk.index.table.title') }}"
-            description="{{ $inTransit ? __('distribution.sbbk.in_transit.table_description') : __('distribution.sbbk.index.table.description') }}"
             endpoint="/api/v1/distributions"
             :columns="$columns"
             :filters="$filters"
