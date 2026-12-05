@@ -18,7 +18,7 @@
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => __('distribution.requests.index.columns.view'), 'variant' => 'primary'],
+                    ['action' => 'detail', 'icon' => 'eye', 'label' => __('distribution.requests.index.columns.view'), 'variant' => 'primary'],
                 ],
             ],
         ];

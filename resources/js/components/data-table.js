@@ -222,6 +222,96 @@ const actionClasses = {
     secondary: 'text-slate-600 hover:bg-slate-100',
 };
 
+// Path Heroicon outline — disinkronkan dengan `x-icon` di
+// `resources/views/components/icon.blade.php`. Aksi dirender lewat `x-html`,
+// jadi komponen Blade tidak tersedia di sini.
+const actionIconPaths = {
+    eye: 'M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+    pencil: 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10',
+    trash: 'm14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0',
+    check: 'm4.5 12.75 6 6 9-13.5',
+    'x-mark': 'M6 18 18 6M6 6l12 12',
+    'paper-airplane': 'M6 12 3.269 3.126A59.768 59.768 0 0 1 21.485 12 59.77 59.77 0 0 1 3.27 20.876L5.999 12Zm0 0h7.5',
+    document: 'M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z',
+};
+
+const actionIconFallback = {
+    detail: 'eye',
+    view: 'eye',
+    open: 'eye',
+    edit: 'pencil',
+    'edit-fund-source': 'pencil',
+    'edit-budget': 'pencil',
+    update: 'pencil',
+    delete: 'trash',
+    mark_read: 'check',
+    approve: 'check',
+    verify: 'check',
+    reject: 'x-mark',
+    cancel: 'x-mark',
+    submit: 'paper-airplane',
+    send: 'paper-airplane',
+    download: 'document',
+    export: 'document',
+};
+
+const resolveActionIcon = (action) => actionIconPaths[action?.icon] ? action.icon : (actionIconFallback[action?.action] ?? 'document');
+
+const actionIconSvg = (name, className = 'size-4') => {
+    if (name === 'dots-vertical') {
+        return `<svg class="${className}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`;
+    }
+
+    const path = actionIconPaths[name] ?? actionIconPaths.document;
+
+    return `<svg class="${className}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" aria-hidden="true" stroke="currentColor"><path d="${path}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+};
+
+// Dropdown aksi dirender lewat `x-html` sehingga Preline tidak
+// menginisialisasi instance-nya sendiri. Simpan instance agar bisa
+// dimusnahkan saat baris diganti, dan amati DOM untuk baris baru.
+const actionDropdownInstances = new WeakMap();
+
+const destroyActionDropdowns = (root) => {
+    if (!(root instanceof Element)) {
+        return;
+    }
+
+    root.querySelectorAll('[data-action-dropdown]').forEach((element) => {
+        const instance = actionDropdownInstances.get(element);
+
+        if (instance) {
+            try {
+                instance.destroy?.();
+            } catch {
+                // Elemen sudah dilepas Alpine; instance dibiarkan terkumpul.
+            }
+
+            actionDropdownInstances.delete(element);
+        }
+    });
+};
+
+const initActionDropdowns = (root) => {
+    if (!(root instanceof Element) || !window.HSDropdown) {
+        return;
+    }
+
+    root.querySelectorAll('[data-action-dropdown]').forEach((element) => {
+        if (actionDropdownInstances.has(element)) {
+            return;
+        }
+
+        try {
+            const instance = window.HSDropdown.getInstance?.(element) ?? new window.HSDropdown(element);
+
+            actionDropdownInstances.set(element, instance);
+        } catch {
+            // Preline belum siap; observer akan mencoba lagi pada mutasi berikut.
+        }
+    });
+};
+
 Alpine.data('dataTable', (config = {}) => ({
     mode: config.mode ?? 'server',
     endpoint: config.endpoint ?? '',
@@ -229,6 +319,7 @@ Alpine.data('dataTable', (config = {}) => ({
     columns: config.columns ?? [],
     rowKey: config.rowKey ?? 'id',
     rowLabel: config.rowLabel ?? 'name',
+    rowClickAction: config.rowClickAction ?? '',
     confirmId: config.confirmId ?? 'confirm-dialog',
     searchable: config.searchable ?? true,
     searchPlaceholder: config.searchPlaceholder ?? trans('js.common.search_placeholder'),
@@ -248,13 +339,23 @@ Alpine.data('dataTable', (config = {}) => ({
     error: '',
     overflowCount: 0,
     inlineFilters: config.inlineFilters ?? 2,
+    actionObserver: null,
 
     init() {
-        this.$nextTick(() => this.setupToolbar());
+        this.$nextTick(() => {
+            this.setupToolbar();
+            this.observeActionDropdowns();
+        });
         this.load();
     },
 
+    destroy() {
+        this.actionObserver?.disconnect?.();
+        destroyActionDropdowns(this.$el);
+    },
+
     async load() {
+        destroyActionDropdowns(this.$el);
         this.loading = true;
         this.error = '';
 
@@ -439,6 +540,17 @@ Alpine.data('dataTable', (config = {}) => ({
         if (this.mode === 'server') {
             this.load();
         }
+    },
+
+    observeActionDropdowns() {
+        if (!(this.$el instanceof Element)) {
+            return;
+        }
+
+        this.actionObserver?.disconnect?.();
+        this.actionObserver = new MutationObserver(() => initActionDropdowns(this.$el));
+        this.actionObserver.observe(this.$el, { childList: true, subtree: true });
+        initActionDropdowns(this.$el);
     },
 
     setupToolbar() {
@@ -668,31 +780,79 @@ Alpine.data('dataTable', (config = {}) => ({
     },
 
     renderActions(column) {
-        return `<div class="flex items-center justify-end gap-1">${(column.actions ?? [])
+        const actions = column.actions ?? [];
+        const wrapper = (inner) => `<div class="flex items-center justify-end gap-1">${inner}</div>`;
+
+        if (actions.length === 0) {
+            return wrapper('');
+        }
+
+        if (actions.length <= 2) {
+            return wrapper(
+                actions
+                    .map((action) => {
+                        const classes = actionClasses[action.variant ?? 'secondary'] ?? actionClasses.secondary;
+                        const label = escapeHtml(action.label);
+
+                        return `<button type="button" data-table-action="${escapeHtml(action.action)}" title="${label}" aria-label="${label}" class="inline-flex size-8 items-center justify-center rounded-lg transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 motion-reduce:transition-none ${classes}">${actionIconSvg(resolveActionIcon(action))}</button>`;
+                    })
+                    .join(''),
+            );
+        }
+
+        const moreLabel = escapeHtml(trans('js.table.more_actions'));
+        const items = actions
             .map((action) => {
                 const classes = actionClasses[action.variant ?? 'secondary'] ?? actionClasses.secondary;
+                const label = escapeHtml(action.label);
 
-                return `<button type="button" data-table-action="${escapeHtml(action.action)}" class="rounded-md px-2 py-1 text-xs font-medium transition ${classes}">${escapeHtml(action.label)}</button>`;
+                return `<button type="button" role="menuitem" data-table-action="${escapeHtml(action.action)}" class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 motion-reduce:transition-none ${classes}">${actionIconSvg(resolveActionIcon(action), 'size-4 shrink-0')}<span>${label}</span></button>`;
             })
-            .join('')}</div>`;
+            .join('');
+
+        return wrapper(
+            `<div class="hs-dropdown relative inline-flex" data-action-dropdown>` +
+                `<button type="button" class="hs-dropdown-toggle inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 motion-reduce:transition-none" aria-haspopup="menu" aria-expanded="false" aria-label="${moreLabel}" title="${moreLabel}">${actionIconSvg('dots-vertical')}</button>` +
+                `<div class="hs-dropdown-menu hs-dropdown-open:opacity-100 z-50 hidden w-44 rounded-xl border border-slate-200 bg-white p-1 opacity-0 shadow-lg transition-[opacity,margin] duration motion-safe:duration-150" role="menu" aria-label="${moreLabel}">${items}</div>` +
+                `</div>`,
+        );
     },
 
     handleRowAction(event, row) {
         const button = event.target.closest('[data-table-action]');
 
-        if (!button) {
+        if (button) {
+            const action = button.dataset.tableAction;
+
+            if (action === 'delete') {
+                this.askDelete(row);
+
+                return;
+            }
+
+            this.$dispatch('table-action', { action, row });
+
             return;
         }
 
-        const action = button.dataset.tableAction;
-
-        if (action === 'delete') {
-            this.askDelete(row);
-
+        if (!this.rowClickAction) {
             return;
         }
 
-        this.$dispatch('table-action', { action, row });
+        if (event.target.closest('a, button, input, label, select, textarea, [role="menuitem"]')) {
+            return;
+        }
+
+        this.$dispatch('table-action', { action: this.rowClickAction, row });
+    },
+
+    handleRowKeydown(event, row) {
+        if (!this.rowClickAction || event.target !== event.currentTarget) {
+            return;
+        }
+
+        event.preventDefault();
+        this.$dispatch('table-action', { action: this.rowClickAction, row });
     },
 
     labelFor(row) {

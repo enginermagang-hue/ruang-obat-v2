@@ -59,6 +59,7 @@ import './components/request-detail';
 import './components/request-form';
 import './components/rko-detail';
 import './components/rko-form';
+import './components/role-editor';
 import './components/rupiah';
 import './components/settings-page';
 import './components/stock-picker';

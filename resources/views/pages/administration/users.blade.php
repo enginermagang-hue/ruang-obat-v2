@@ -7,11 +7,11 @@
         $actions = [];
 
         if ($canManage) {
-            $actions[] = ['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+            $actions[] = ['action' => 'edit', 'icon' => 'pencil', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
         }
 
         if ($canDelete) {
-            $actions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+            $actions[] = ['action' => 'delete', 'icon' => 'trash', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
         }
 
         $columns = [

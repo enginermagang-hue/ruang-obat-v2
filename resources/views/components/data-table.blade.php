@@ -7,6 +7,7 @@
     'mobileCard' => null,
     'rowKey' => 'id',
     'rowLabel' => 'name',
+    'rowClickAction' => null,
     'confirmId' => 'confirm-dialog',
     'perPage' => 20,
     'perPageOptions' => [10, 20, 50, 100],
@@ -81,6 +82,7 @@
             ->all(),
         'rowKey' => $rowKey,
         'rowLabel' => $rowLabel,
+        'rowClickAction' => $rowClickAction,
         'confirmId' => $confirmId,
         'perPage' => (int) $perPage,
         'perPageOptions' => $perPageOptions,
@@ -288,7 +290,13 @@
 
             <tbody class="divide-y divide-slate-100">
                 <template x-for="row in visibleRows" :key="row[{{ Js::from($rowKey) }}]">
-                    <tr class="transition hover:bg-slate-50/70" x-on:click="handleRowAction($event, row)">
+                    <tr
+                        class="transition hover:bg-slate-50/70"
+                        :class="rowClickAction ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600' : ''"
+                        :tabindex="rowClickAction ? 0 : null"
+                        x-on:click="handleRowAction($event, row)"
+                        x-on:keydown.enter="handleRowKeydown($event, row)"
+                    >
                         <template x-for="column in columns" :key="column.key">
                             <td
                                 :class="[

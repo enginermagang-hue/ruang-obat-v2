@@ -13,6 +13,7 @@ use App\Http\Controllers\Web\ProfilePageController;
 use App\Http\Controllers\Web\PurchaseOrderPageController;
 use App\Http\Controllers\Web\ReceiptPageController;
 use App\Http\Controllers\Web\RkoPageController;
+use App\Http\Controllers\Web\RolePageController;
 use App\Http\Controllers\Web\SettingsPageController;
 use App\Http\Controllers\Web\StockOpnamePageController;
 use App\Http\Controllers\Web\StockPageController;
@@ -98,6 +99,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/prediksi/{forecast_model}', [ForecastPageController::class, 'show'])->name('planning.forecast.show');
 
     Route::get('/pengguna', [UserPageController::class, 'index'])->name('administration.users.index');
+    Route::get('/peran', [RolePageController::class, 'index'])->name('administration.roles.index');
     Route::get('/audit', [AuditPageController::class, 'index'])->name('administration.audit.index');
     Route::get('/audit/{audit_log}', [AuditPageController::class, 'show'])->name('administration.audit.show');
 

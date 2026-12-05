@@ -16,10 +16,13 @@ use App\Http\Controllers\Api\V1\ForecastController;
 use App\Http\Controllers\Api\V1\FundSourceController;
 use App\Http\Controllers\Api\V1\LplpoController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController;
 use App\Http\Controllers\Api\V1\QuarantineLotController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\RkoController;
+use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockLotController;
 use App\Http\Controllers\Api\V1\StockOpnameController;
 use App\Http\Controllers\Api\V1\StockRequestController;
@@ -36,6 +39,9 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('auth/me', [AuthController::class, 'me']);
 
+        // Global search lintas modul untuk palette Ctrl/Cmd+K
+        Route::get('search', [SearchController::class, 'index']);
+
         // Gelombang 11: notifikasi (database + broadcast Reverb)
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
@@ -44,6 +50,11 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
 
         // Gelombang 10i: pengguna & audit trail
         Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        // Modul Peran & Izin (Admin Dinas): role custom + assignment permission existing
+        Route::get('permissions', [PermissionController::class, 'index']);
+        Route::apiResource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+        Route::put('roles/{role}/permissions', [RoleController::class, 'syncPermissions']);
         Route::apiResource('audit-logs', AuditLogController::class)
             ->parameters(['audit-logs' => 'audit_log'])
             ->only(['index', 'show']);

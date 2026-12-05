@@ -17,7 +17,7 @@ class RolePermissionSeeder extends Seeder
      */
     public const ROLES = [
         'admin_dinas' => [
-            'fund_source:*', 'budget:*', 'drug:*', 'supplier:*', 'facility:*', 'user:*',
+            'fund_source:*', 'budget:*', 'drug:*', 'supplier:*', 'facility:*', 'user:*', 'role:*',
             'forecast:read', 'forecast:train', 'rko:read', 'rko:verify', 'purchase_order:read', 'purchase_order:approve',
             'budget_realization:read', 'budget_realization:approve', 'receipt:read', 'stock_request:read',
             'distribution:read', 'bast:read', 'usage:read', 'usage:void', 'lplpo:read', 'lplpo:approve',
@@ -94,6 +94,7 @@ class RolePermissionSeeder extends Seeder
         'supplier' => ['read', 'create', 'update', 'delete'],
         'facility' => ['read', 'create', 'update', 'delete'],
         'user' => ['read', 'create', 'update', 'delete', 'whitelist'],
+        'role' => ['read', 'create', 'update', 'delete'],
         'forecast' => ['read', 'train'],
         'rko' => ['read', 'create', 'update', 'submit', 'verify'],
         'purchase_order' => ['read', 'create', 'update', 'delete', 'approve'],

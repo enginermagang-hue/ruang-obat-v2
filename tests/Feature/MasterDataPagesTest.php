@@ -98,19 +98,20 @@ it('groups all master data pages under their own navigation group', function () 
         ->get('/obat')
         ->assertOk()
         ->assertSeeInOrder([
-            'Operasional',
             'Master Data',
             'Supplier',
             'Obat & KFA',
             'Fasilitas',
             'Sumber Dana & Pagu',
-            'Distribusi',
-            'Perencanaan',
+            'Operasional',
             'Pengadaan',
             'Purchase Order',
             'Penerimaan',
+            'Distribusi',
+            'Perencanaan',
             'Administrasi',
             'Pengguna',
+            'Peran & Izin',
             'Audit Trail',
         ]);
 });

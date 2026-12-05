@@ -7,11 +7,11 @@
         $fundSourceActions = [];
 
         if ($canManage) {
-            $fundSourceActions[] = ['action' => 'edit-fund-source', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+            $fundSourceActions[] = ['action' => 'edit-fund-source', 'icon' => 'pencil', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
         }
 
         if ($canDeleteFundSource) {
-            $fundSourceActions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+            $fundSourceActions[] = ['action' => 'delete', 'icon' => 'trash', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
         }
 
         $fundSourceColumns = [
@@ -29,11 +29,11 @@
         $budgetActions = [];
 
         if ($canManageBudget) {
-            $budgetActions[] = ['action' => 'edit-budget', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
+            $budgetActions[] = ['action' => 'edit-budget', 'icon' => 'pencil', 'label' => __('common.actions.edit'), 'variant' => 'primary'];
         }
 
         if ($canDeleteBudget) {
-            $budgetActions[] = ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
+            $budgetActions[] = ['action' => 'delete', 'icon' => 'trash', 'label' => __('common.actions.delete'), 'variant' => 'danger'];
         }
 
         $budgetColumns = [

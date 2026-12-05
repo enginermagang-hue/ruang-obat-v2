@@ -169,10 +169,12 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
 **#2 `data-table`**
 
 - **File:** `components/data-table.blade.php`
-- **Props:** `endpoint, columns, filters, per-page, mode, row-label, confirm-id`
+- **Props:** `endpoint, columns, filters, per-page, mode, row-label, row-click-action, confirm-id`
 - **Dipakai:** Semua tabel §3.3
 - **Aturan:** `server` vs `simple`; tanpa reload; aksi `delete` membuka `confirm-dialog` (#19) lalu
-  `DELETE {endpoint}/{id}`, reload (server) atau `splice` (simple)
+  `DELETE {endpoint}/{id}`, reload (server) atau `splice` (simple). `row-click-action` membuat baris
+  dapat diklik/di-Enter dan memancarkan `table-action` dengan aksi tersebut, kecuali klik pada
+  tombol/link/input di dalam baris.
 - **Filter:** setiap filter memakai `x-inputs.select` (Preline Advanced Select, `hasSearch` otomatis
   bila opsi ≥10). Bila filter ≥3, semuanya dipindah ke panel "Filter" berbadge + reset; panel
   ditutup oleh klik di luar (mengabaikan menu select yang di-portal) atau Escape. Filter fasilitas

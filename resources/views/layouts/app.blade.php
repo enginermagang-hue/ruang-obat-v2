@@ -84,6 +84,7 @@
                     'icon' => 'shield',
                     'items' => [
                         ['label' => __('nav.items.users'), 'icon' => 'users', 'route' => 'administration.users.index', 'roles' => ['admin_dinas']],
+                        ['label' => __('nav.items.roles'), 'icon' => 'shield', 'route' => 'administration.roles.index', 'roles' => ['admin_dinas']],
                         ['label' => __('nav.items.audit'), 'icon' => 'shield', 'route' => 'administration.audit.index', 'roles' => ['admin_dinas', 'kepala_gudang']],
                     ],
                 ],
@@ -350,46 +351,100 @@
             <div class="hs-overlay-open:opacity-100 hs-overlay-open:duration-200 flex min-h-full items-start justify-center p-4 opacity-0 transition-all sm:p-10">
                 <div class="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                     <h2 id="global-search-label" class="sr-only">{{ __('nav.search.label') }}</h2>
-                    <form class="flex items-center gap-3 border-b border-slate-200 px-4 py-3" x-on:submit.prevent="submitSearch">
+                    <form class="flex items-center gap-3 border-b border-slate-200 px-4 py-3" x-on:submit.prevent="openActive">
                         <x-icon name="search" class="size-5 shrink-0 text-slate-400" />
                         <input
                             x-ref="searchInput"
                             x-model="search.query"
+                            x-on:input="onSearchInput()"
+                            x-on:keydown="onSearchKeydown($event)"
                             type="search"
                             placeholder="{{ __('nav.search.placeholder') }}"
                             class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-0"
                             aria-label="{{ __('nav.search.keyword') }}"
+                            role="combobox"
+                            aria-expanded="true"
+                            aria-controls="global-search-results"
+                            :aria-activedescendant="search.activeIndex >= 0 ? 'global-search-item-' + search.activeIndex : null"
+                            autocomplete="off"
                         >
                         <button type="button" class="rounded-md border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 hover:bg-slate-50" data-hs-overlay="#global-search" aria-label="{{ __('nav.search.close') }}">Esc</button>
                     </form>
 
-                    <div class="px-4 py-5">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('nav.search.shortcuts') }}</p>
-                        <div class="mt-2 space-y-1">
-                            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                                <x-icon name="home" class="size-4 text-slate-400" /> {{ __('nav.items.dashboard') }}
-                            </a>
-                            <a href="{{ route('stock.index') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                                <x-icon name="archive" class="size-4 text-slate-400" /> {{ __('nav.items.stock') }}
-                            </a>
-                            <a href="{{ route('master.drugs') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                                <x-icon name="beaker" class="size-4 text-slate-400" /> {{ __('nav.items.drugs') }}
-                            </a>
-                            @if (auth()->user()?->can('purchase_order.read'))
-                                <a href="{{ route('procurement.purchase-orders.index') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                                    <x-icon name="cart" class="size-4 text-slate-400" /> {{ __('nav.items.purchase_orders') }}
-                                </a>
-                            @endif
-                            @if (auth()->user()?->can('receipt.read'))
-                                <a href="{{ route('procurement.receipts.index') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                                    <x-icon name="inbox" class="size-4 text-slate-400" /> {{ __('nav.items.receipts') }}
-                                </a>
-                            @endif
-                        </div>
+                    <div id="global-search-results" class="max-h-[60vh] overflow-y-auto px-4 py-5" role="listbox" aria-label="{{ __('nav.search.results') }}">
+                        {{-- Hasil pencarian lintas modul --}}
+                        <template x-if="search.loading">
+                            <p class="flex items-center gap-2 text-sm text-slate-500" role="status">
+                                <x-icon name="search" class="size-4 animate-pulse text-slate-400" />
+                                <span x-text="loadingLabel()"></span>
+                            </p>
+                        </template>
 
-                        <div x-show="search.submitted" x-cloak class="mt-4 rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500">
-                            {{ __('nav.search.hint') }}
-                        </div>
+                        <template x-if="search.error">
+                            <div class="rounded-lg bg-red-50 px-3 py-3 text-center">
+                                <p class="text-xs text-red-600" x-text="errorLabel()"></p>
+                                <button type="button" x-on:click="retrySearch()" class="mt-2 text-xs font-medium text-red-700 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500" x-text="retryLabel()"></button>
+                            </div>
+                        </template>
+
+                        <template x-if="!search.loading && !search.error && search.searched && search.groups.length === 0">
+                            <p class="py-6 text-center text-sm text-slate-500" x-text="emptyLabel()"></p>
+                        </template>
+
+                        <template x-for="(group, groupIndex) in search.groups" :key="group.type">
+                            <div class="mb-3 last:mb-0">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400" x-text="groupLabel(group.type)"></p>
+                                <div class="mt-1 space-y-0.5">
+                                    <template x-for="(item, itemIndex) in group.items" :key="group.type + '-' + item.id">
+                                        <a
+                                            :href="item.url ?? '#'"
+                                            :id="'global-search-item-' + itemIndex(groupIndex, itemIndex)"
+                                            :data-search-index="itemIndex(groupIndex, itemIndex)"
+                                            role="option"
+                                            :aria-selected="search.activeIndex === itemIndex(groupIndex, itemIndex)"
+                                            :class="search.activeIndex === itemIndex(groupIndex, itemIndex) ? 'bg-emerald-50 text-emerald-900' : 'text-slate-700 hover:bg-slate-50'"
+                                            class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                                        >
+                                            <x-icon name="search" class="size-4 shrink-0 text-slate-400" />
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block truncate font-medium" x-text="item.label"></span>
+                                                <span x-show="item.subtitle" x-cloak class="block truncate text-xs text-slate-500" x-text="item.subtitle"></span>
+                                            </span>
+                                        </a>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        {{-- Pintasan saat query kosong --}}
+                        <template x-if="!search.loading && !search.error && !search.searched">
+                            <div>
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('nav.search.shortcuts') }}</p>
+                                <div class="mt-2 space-y-1">
+                                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                        <x-icon name="home" class="size-4 text-slate-400" /> {{ __('nav.items.dashboard') }}
+                                    </a>
+                                    <a href="{{ route('stock.index') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                        <x-icon name="archive" class="size-4 text-slate-400" /> {{ __('nav.items.stock') }}
+                                    </a>
+                                    <a href="{{ route('master.drugs') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                        <x-icon name="beaker" class="size-4 text-slate-400" /> {{ __('nav.items.drugs') }}
+                                    </a>
+                                    @if (auth()->user()?->can('purchase_order.read'))
+                                        <a href="{{ route('procurement.purchase-orders.index') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                            <x-icon name="cart" class="size-4 text-slate-400" /> {{ __('nav.items.purchase_orders') }}
+                                        </a>
+                                    @endif
+                                    @if (auth()->user()?->can('receipt.read'))
+                                        <a href="{{ route('procurement.receipts.index') }}" class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                            <x-icon name="inbox" class="size-4 text-slate-400" /> {{ __('nav.items.receipts') }}
+                                        </a>
+                                    @endif
+                                </div>
+                                <p class="mt-4 rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500">{{ __('nav.search.hint') }}</p>
+                                <p class="mt-2 px-1 text-[11px] text-slate-400">{{ __('nav.search.navigate_hint') }}</p>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>

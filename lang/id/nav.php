@@ -42,6 +42,7 @@ return [
         'purchase_orders' => 'Purchase Order',
         'receipts' => 'Penerimaan',
         'users' => 'Pengguna',
+        'roles' => 'Peran & Izin',
         'audit' => 'Audit Trail',
         'settings' => 'Pengaturan',
     ],
@@ -73,7 +74,13 @@ return [
         'keyword' => 'Kata kunci pencarian',
         'close' => 'Tutup pencarian',
         'shortcuts' => 'Pintasan',
-        'hint' => 'Pencarian lintas modul akan aktif setelah modul stok dan dokumen dibangun.',
+        'hint' => 'Ketik minimal 2 karakter untuk mencari lintas modul sesuai hak akses Anda.',
+        'loading' => 'Memuat hasil…',
+        'empty' => 'Tidak ada hasil untuk pencarian ini.',
+        'error' => 'Pencarian gagal dimuat. Periksa koneksi lalu coba lagi.',
+        'retry' => 'Coba lagi',
+        'results' => 'Hasil pencarian',
+        'navigate_hint' => 'Gunakan panah atas/bawah untuk memilih, Enter untuk membuka.',
     ],
 
 ];

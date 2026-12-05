@@ -31,8 +31,9 @@
             ['key' => 'type', 'label' => __('common.fields.type'), 'format' => 'enum', 'enum' => 'facility_type'],
             ['key' => 'is_active', 'label' => __('common.fields.status'), 'format' => 'boolean', 'align' => 'center'],
             ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => [
-                ['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary'],
-                ['action' => 'delete', 'label' => __('common.actions.delete'), 'variant' => 'danger'],
+                ['action' => 'edit', 'icon' => 'pencil', 'label' => __('common.actions.edit'), 'variant' => 'primary'],
+                ['action' => 'delete', 'icon' => 'trash', 'label' => __('common.actions.delete'), 'variant' => 'danger'],
+                ['action' => 'detail', 'icon' => 'eye', 'label' => __('common.actions.view'), 'variant' => 'secondary'],
             ]],
         ];
 
@@ -52,7 +53,7 @@
             ['key' => 'owner_type', 'label' => __('master.fund_sources.columns.owner'), 'format' => 'enum', 'enum' => 'fund_source_owner'],
             ['key' => 'tipe_penyaluran', 'label' => __('master.fund_sources.columns.channel'), 'format' => 'enum', 'enum' => 'fund_source_channel'],
             ['key' => 'actions', 'label' => __('common.fields.actions'), 'format' => 'actions', 'align' => 'right', 'actions' => [
-                ['action' => 'edit', 'label' => __('common.actions.edit'), 'variant' => 'primary'],
+                ['action' => 'edit', 'icon' => 'pencil', 'label' => __('common.actions.edit'), 'variant' => 'primary'],
             ]],
         ];
 

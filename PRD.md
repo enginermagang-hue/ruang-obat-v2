@@ -298,6 +298,7 @@ Peran tiap tingkat dalam rantai pasok:
 | Supplier (PBF)          | `C,R,U,D`       | `R`          | `R (Own vendor RS)` | `R`                  | `-`       |
 | Fasilitas & `parent_id` | `C,R,U,D`       | `R`          | `R (Own)`           | `R (Own+Child baca)` | `R (Own)` |
 | Pengguna & Whitelist    | `C,R,U,D (All)` | `-`          | `-`                 | `-`                  | `-`       |
+| Peran & Izin            | `C,R,U,D (All)` | `-`          | `-`                 | `-`                  | `-`       |
 
 #### B. Perencanaan, Pengadaan & Penerimaan
 

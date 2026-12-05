@@ -26,7 +26,7 @@
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => __('stock.index.columns.detail'), 'variant' => 'primary'],
+                    ['action' => 'detail', 'icon' => 'eye', 'label' => __('stock.index.columns.detail'), 'variant' => 'primary'],
                 ],
             ],
         ];

@@ -193,6 +193,10 @@ integritas di SQLite **dan** MySQL.
       log epoch + prediksi, polling status training
 - [x] Halaman Pengguna (`/pengguna`): daftar, tambah/ubah via `form-async` (peran, fasilitas,
       status, risiko, whitelist), hapus (soft delete, bukan akun sendiri)
+- [x] Halaman Peran & Izin (`/peran`, khusus Admin Dinas): tambah/ubah role dalam satu modal berisi
+      nama + matriks permission (pencarian, filter dipilih, deskripsi permission), simpan gabungan
+      nama & permission, nama role bawaan dikunci, `admin_dinas` dikunci penuh, `role.*` hanya Admin
+      Dinas
 - [x] Halaman Audit Trail (`/audit`, `/audit/{log}`): daftar read-only dengan isolasi fasilitas,
       filter grup/aksi, detail payload sebelum/sesudah
 - [x] Halaman Profil (`/profil`) & Pengaturan (`/pengaturan`): avatar (disk privat via
@@ -340,6 +344,12 @@ mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-04** — Global search: palette `Ctrl/Cmd+K` kini memanggil `GET /api/v1/search?q=`
+  (agregat 19 grup: obat, fasilitas, supplier, sumber dana, lot stok, PO, penerimaan, permintaan,
+  SBBK, BAST, pemakaian, opname, LPLPO, RKO, forecast, karantina, retur, pengguna, audit). Grup
+  hanya muncul bila `viewAny` diizinkan; baris ber-`facility_id` memakai `FacilityQuery::apply()`
+  (SBBK/BAST/permintaan memakai scope pengirim–penerima). Batas 5 item/grup, debounce 250 ms,
+  navigasi panah + Enter, label grup lewat `js.search_groups`; `GlobalSearchTest` 6 test.
 - **2026-12-04** — Komponen reusable `x-tabs` berbasis Preline HSTabs: varian underline,
   underline-bar, segmented, card; orientasi horizontal/vertikal; alignment, scrollable, equal-width,
   ikon, badge, disabled state; pasangan tab-panel komposisional dengan ARIA; galeri dan regression
@@ -384,6 +394,23 @@ mudah dipindai.
   avatar_path, preferences json), helper `User::preference/setPreferences/resolvedPreferences`,
   komponen Alpine `profilePage`/`settingsPage`, dan dropdown header (Profil/Pengaturan) kini aktif
   dengan avatar. Passkey masih backlog (User belum implement kontrak PasskeyUser).
+- **2026-12-04** — Halaman `/peran` dirapikan: role dipilih lewat klik baris tabel (bukan select),
+  editor permission menampilkan 25 modul dengan kolom deskripsi dari `PermissionCatalog`, pencarian
+  permission, filter "Hanya dipilih", pilih semua/kosongkan, dan status terkunci `admin_dinas`.
+  `data-table` mendapat prop `row-click-action` (aksi baris via klik/Enter tanpa mengganggu tombol
+  aksi). `RolePermissionTest` menambah verifikasi label/deskripsi permission.
+- **2026-12-04** — Modul Peran & Izin (`/peran`, khusus Admin Dinas): permission `role.*` baru di
+  seeder hanya untuk `admin_dinas`; API `roles` (CRUD role custom) + `permissions` (daftar existing
+  per modul) + `PUT roles/{role}/permissions` (sync dalam transaksi); guardrail: 8 role bawaan tidak
+  dapat diubah/dihapus, permission `admin_dinas` dikunci, `role.*` tidak dapat diberikan ke role
+  lain, role terpasang ke user tidak dapat dihapus (semua 422), audit
+  `role.created|updated| deleted|permissions_synced`; halaman dengan `data-table` + `form-async` +
+  matriks checkbox (`role-matrix`); `RolePermissionTest` 8 test. Catatan: DB lama wajib menjalankan
+  ulang `RolePermissionSeeder` agar `role.*` masuk ke `admin_dinas` (tanpa itu `/peran` 403).
+- **2026-12-04** — Halaman `/peran` dirombak: tambah dan edit role memakai satu modal
+  (`role-editor`) berisi nama + matriks permission; simpan mengirim `name` + `permissions` dalam
+  satu request, `POST/PUT roles` menyinkronkan keduanya dalam transaksi, role bawaan non-admin boleh
+  ubah permission tanpa ganti nama, `admin_dinas` tetap terkunci.
 - **2026-12-01** — Gelombang 10i: halaman Pengguna (`/pengguna`, `form-async` tambah/ubah, peran
   checkbox, fasilitas/status/risiko/whitelist, soft delete bukan akun sendiri) dan Audit Trail
   (`/audit`, `/audit/{log}`) read-only dengan isolasi fasilitas, filter grup/aksi, serta detail

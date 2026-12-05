@@ -41,8 +41,8 @@
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'open', 'label' => __('notifications.index.open'), 'variant' => 'primary'],
-                    ['action' => 'mark_read', 'label' => __('notifications.index.mark_read'), 'variant' => 'secondary'],
+                    ['action' => 'open', 'icon' => 'eye', 'label' => __('notifications.index.open'), 'variant' => 'primary'],
+                    ['action' => 'mark_read', 'icon' => 'check', 'label' => __('notifications.index.mark_read'), 'variant' => 'secondary'],
                 ],
             ],
         ];

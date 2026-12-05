@@ -17,7 +17,7 @@
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => __('planning.lplpo.index.columns.view'), 'variant' => 'primary'],
+                    ['action' => 'detail', 'icon' => 'eye', 'label' => __('planning.lplpo.index.columns.view'), 'variant' => 'primary'],
                 ],
             ],
         ];

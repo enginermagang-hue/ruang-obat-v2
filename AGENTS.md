@@ -145,6 +145,13 @@ Perintah Laravel (Laravel 13, PHP 8.4):
   (`/prediksi`, training queue + polling, metrik/log/run, prediksi). LPLPO triwulan menjumlah 3
   bulan, `lplpo-sheet` mendapat kolom pemberian, RKO menolak obat duplikat, dan `forecast.read`
   diberikan ke `operator_pustu`.
+- Global search (selesai): `GET /api/v1/search?q=&type=` agregat 19 grup
+  (obat, fasilitas, supplier, sumber dana, lot stok, PO, penerimaan,
+  permintaan, SBBK, BAST, pemakaian, opname, LPLPO, RKO, forecast,
+  karantina, retur, pengguna, audit) untuk palette `Ctrl/Cmd+K`; `q` min 2
+  karakter, maks 5 item per grup, grup hanya bila `viewAny` + isolasi
+  `FacilityQuery::apply()` (SBBK/BAST/permintaan scope pengirim–penerima),
+  tiap item hanya `id,label,subtitle,url` (navigasi ke halaman detail).
 - Gelombang 10i (selesai): halaman pengguna (`/pengguna`, API `users` + `form-async`, peran,
   fasilitas, status, risiko, whitelist; soft delete selain akun sendiri) dan audit trail (`/audit`,
   `audit-logs` read-only dengan isolasi fasilitas + detail payload). Audit pengguna dicatat sebagai

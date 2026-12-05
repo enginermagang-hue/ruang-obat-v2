@@ -2,6 +2,35 @@
 
 return [
 
+    'search' => [
+        'loading' => 'Memuat hasil…',
+        'empty' => 'Tidak ada hasil untuk pencarian ini.',
+        'error' => 'Pencarian gagal dimuat. Periksa koneksi lalu coba lagi.',
+        'retry' => 'Coba lagi',
+    ],
+
+    'search_groups' => [
+        'drugs' => 'Obat & KFA',
+        'facilities' => 'Fasilitas',
+        'suppliers' => 'Supplier',
+        'fund_sources' => 'Sumber Dana',
+        'stock_lots' => 'Stok & Batch',
+        'purchase_orders' => 'Purchase Order',
+        'receipts' => 'Penerimaan',
+        'stock_requests' => 'Permintaan',
+        'distributions' => 'SBBK',
+        'bast' => 'BAST',
+        'usages' => 'Pemakaian',
+        'stock_opnames' => 'Stock Opname',
+        'lplpo_reports' => 'LPLPO',
+        'rkos' => 'RKO',
+        'forecast_models' => 'Prediksi ANN',
+        'quarantine_lots' => 'Karantina',
+        'returns' => 'Retur',
+        'users' => 'Pengguna',
+        'audit_logs' => 'Audit Trail',
+    ],
+
     'common' => [
         'search_placeholder' => 'Cari…',
         'empty_title' => 'Belum ada data',
@@ -39,6 +68,7 @@ return [
     'table' => [
         'active' => 'Aktif',
         'inactive' => 'Nonaktif',
+        'more_actions' => 'Aksi lainnya',
         'ed_unknown' => 'ED —',
         'expired' => 'Kedaluwarsa',
         'less_than_month' => '<1 bln',

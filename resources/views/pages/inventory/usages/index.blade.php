@@ -18,7 +18,7 @@
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => __('inventory.usages.index.columns.view'), 'variant' => 'primary'],
+                    ['action' => 'detail', 'icon' => 'eye', 'label' => __('inventory.usages.index.columns.view'), 'variant' => 'primary'],
                 ],
             ],
         ];

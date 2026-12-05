@@ -18,7 +18,7 @@
                 'format' => 'actions',
                 'align' => 'right',
                 'actions' => [
-                    ['action' => 'detail', 'label' => __('administration.audit.index.columns.view'), 'variant' => 'primary'],
+                    ['action' => 'detail', 'icon' => 'eye', 'label' => __('administration.audit.index.columns.view'), 'variant' => 'primary'],
                 ],
             ],
         ];
