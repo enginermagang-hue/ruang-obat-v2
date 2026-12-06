@@ -168,17 +168,51 @@ Katalog dijaga sebagai daftar per komponen (bukan tabel lebar) supaya mudah diba
 
 **#2 `data-table`**
 
-- **File:** `components/data-table.blade.php`
-- **Props:** `endpoint, columns, filters, per-page, mode, row-label, row-click-action, confirm-id`
+- **File:** `components/data-table.blade.php` (+ `components/data-table-filter-fields.blade.php`,
+  `components/data-table-filter-groups.blade.php`)
+- **Props:**
+  `endpoint, columns, filters, per-page, mode, filter-mode, filter-columns, filter-panel-width, row-label, row-click-action, confirm-id`
 - **Dipakai:** Semua tabel §3.3
 - **Aturan:** `server` vs `simple`; tanpa reload; aksi `delete` membuka `confirm-dialog` (#19) lalu
   `DELETE {endpoint}/{id}`, reload (server) atau `splice` (simple). `row-click-action` membuat baris
   dapat diklik/di-Enter dan memancarkan `table-action` dengan aksi tersebut, kecuali klik pada
   tombol/link/input di dalam baris.
 - **Filter:** setiap filter memakai `x-inputs.select` (Preline Advanced Select, `hasSearch` otomatis
-  bila opsi ≥10). Bila filter ≥3, semuanya dipindah ke panel "Filter" berbadge + reset; panel
-  ditutup oleh klik di luar (mengabaikan menu select yang di-portal) atau Escape. Filter fasilitas
-  memakai remote search (`apiUrl` + `apiFieldsMap`) agar jumlah fasilitas besar tetap ringan.
+  bila opsi ≥10). Filter fasilitas memakai remote search (`apiUrl` + `apiFieldsMap`) agar jumlah
+  fasilitas besar tetap ringan.
+- **`filter-mode`** (default `dropdown`) menentukan penempatan filter:
+    - `dropdown` — filter inline di toolbar; sisanya dipindah ke panel "Filter" berbadge + reset
+      bila tidak muat. Panel ditutup oleh klik di luar (mengabaikan menu select yang di-portal) atau
+      Escape.
+    - `modal` — semua filter di dialog `hs-overlay` (`z-[120]`), dibuka tombol Filter. Tombol X dan
+      "Tutup" memakai toggle deklaratif `data-hs-overlay` milik Preline, bukan lookup selector.
+    - `overlay` — semua filter di **drawer kanan** (`fixed inset-y-0 right-0 z-[70]`) setinggi
+      viewport dengan konten bisa di-scroll, backdrop `z-[65]`, dan animasi geser dari kanan
+      (`translate-x-full` → `translate-x-0`, dimatikan oleh `motion-reduce`). Scroll halaman dikunci
+      selama drawer terbuka. Ditutup oleh backdrop, tombol X/"Tutup", Escape, atau klik di luar.
+    - `above-table-toolbar` / `below-table-toolbar` — strip statis di atas toolbar atau di antara
+      toolbar dan tabel (tetap tampil saat `mobileCard` menyembunyikan tabel di layar kecil). Nama
+      lama `above-table-header` / `below-table-header` masih diterima sebagai alias.
+    - Mode non-`dropdown` menampilkan **semua** filter di panel; logika `inlineFilters`/overflow
+      hanya berlaku untuk `dropdown`. Nilai tak dikenal jatuh ke `dropdown`.
+    - **`filter-columns`** (default `null`) mengatur jumlah kolom grid field filter, nilai 1–4.
+      `null` memakai default per mode: panel (modal/overlay) 1 kolom, strip 3 kolom. Lebar dialog
+      modal ikut menyesuaikan (`max-w-md` … `max-w-6xl`).
+    - **`filter-panel-width`** (default `28rem`) mengatur lebar drawer mode `overlay` lewat CSS
+      variable `--dt-filter-panel-width` + kelas `sm:w-[min(var(--dt-filter-panel-width),100vw)]`.
+      Di bawah breakpoint `sm` drawer selalu `w-full` agar menyesuaikan layar kecil. Nilai
+      disanitasi ke pola `angka + rem|em|px|vw|%`; nilai lain jatuh ke `28rem`.
+    - **Grup filter:** `filters` menerima daftar datar (bentuk lama) **atau** daftar grup
+      `['columns' => 2, 'filters' => [...]]`. Tiap grup dirender sebagai satu grid dengan jumlah
+      kolomnya sendiri lewat `components/data-table-filter-groups.blade.php`; item datar yang
+      berurutan otomatis digabung menjadi satu grup implisit. Presedensi kolom: `columns` grup →
+      `filter-columns` → default per mode. Grup/grup implisit ditandai `data-filter-group` +
+      `data-filter-columns`.
+    - **`colSpan`** per filter (1–4) membuat field memakan beberapa kolom, mis. rentang tanggal.
+      Nilai di-clamp ke jumlah kolom grupnya. Pada mode `dropdown`, grup dan `colSpan` diabaikan
+      karena `layoutToolbar()` memindahkan item satu per satu ke panel overflow satu kolom.
+    - **z-index:** select mem-portal dropdown ke `window` (`z-[110]` default), sehingga di dalam
+      modal dinaikkan ke `z-[140]` dan datepicker ke `z-[130]`; overlay memakai `z-[80]`.
 
 **#3 `data-table-skeleton`**
 

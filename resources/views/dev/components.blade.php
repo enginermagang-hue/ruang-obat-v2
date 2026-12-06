@@ -640,6 +640,77 @@
                     empty-title="{{ __('dev.tables.fund_source_empty') }}"
                     empty-message="{{ __('dev.tables.fund_source_empty_message') }}"
                 />
+
+                @foreach ([
+                    'modal' => __('dev.tables.filter_mode_modal'),
+                    'overlay' => __('dev.tables.filter_mode_overlay'),
+                    'above-table-toolbar' => __('dev.tables.filter_mode_above'),
+                    'below-table-toolbar' => __('dev.tables.filter_mode_below'),
+                ] as $filterMode => $filterModeLabel)
+                    <div class="space-y-2">
+                        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ $filterModeLabel }}</p>
+
+                        <x-data-table
+                            :id="'dev-filter-'.$filterMode"
+                            endpoint="/api/v1/facilities"
+                            :columns="$facilityColumns"
+                            :filters="$facilityFilters"
+                            :per-page="5"
+                            :filter-mode="$filterMode"
+                            :searchable="false"
+                        />
+                    </div>
+                @endforeach
+
+                <div class="space-y-2">
+                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ __('dev.tables.filter_mode_columns') }}</p>
+
+                    <x-data-table
+                        id="dev-filter-columns"
+                        endpoint="/api/v1/facilities"
+                        :columns="$facilityColumns"
+                        :filters="$facilityFilters"
+                        :per-page="5"
+                        filter-mode="below-table-toolbar"
+                        :filter-columns="2"
+                        :searchable="false"
+                    />
+                </div>
+
+                <div class="space-y-2">
+                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ __('dev.tables.filter_mode_groups') }}</p>
+
+                    <x-data-table
+                        id="dev-filter-groups"
+                        endpoint="/api/v1/facilities"
+                        :columns="$facilityColumns"
+                        :filters="[
+                            ['columns' => 2, 'filters' => array_slice($facilityFilters, 0, 2)],
+                            ['columns' => 3, 'filters' => array_slice($facilityFilters, 2)],
+                        ]"
+                        :per-page="5"
+                        filter-mode="below-table-toolbar"
+                        :searchable="false"
+                    />
+                </div>
+
+                <div class="space-y-2">
+                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ __('dev.tables.filter_mode_panel_width') }}</p>
+
+                    <x-data-table
+                        id="dev-filter-panel-width"
+                        endpoint="/api/v1/facilities"
+                        :columns="$facilityColumns"
+                        :filters="[
+                            ['columns' => 2, 'filters' => array_slice($facilityFilters, 0, 2)],
+                            ['columns' => 2, 'filters' => array_slice($facilityFilters, 2)],
+                        ]"
+                        :per-page="5"
+                        filter-mode="overlay"
+                        filter-panel-width="34rem"
+                        :searchable="false"
+                    />
+                </div>
             </div>
         </section>
 

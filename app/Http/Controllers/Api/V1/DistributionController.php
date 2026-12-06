@@ -29,6 +29,9 @@ class DistributionController extends ApiController
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('from_facility_id'), fn ($q) => $q->where('from_facility_id', $request->integer('from_facility_id')))
             ->when($request->filled('to_facility_id'), fn ($q) => $q->where('to_facility_id', $request->integer('to_facility_id')))
+            ->when($request->filled('fund_source_id'), fn ($q) => $q->where('fund_source_id', $request->integer('fund_source_id')))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('issued_at', '>=', (string) $request->query('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('issued_at', '<=', (string) $request->query('to')))
             ->when($request->filled('q'), fn ($q) => $q->where('sbbk_number', 'like', '%'.$request->string('q').'%'));
 
         /** @var User $user */

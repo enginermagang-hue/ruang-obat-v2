@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\BastPageController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DistributionPageController;
 use App\Http\Controllers\Web\DocumentExportController;
+use App\Http\Controllers\Web\DrugExportController;
 use App\Http\Controllers\Web\ForecastPageController;
 use App\Http\Controllers\Web\LplpoPageController;
 use App\Http\Controllers\Web\MasterDataPageController;
@@ -48,6 +49,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/stok/{stock_lot}', [StockPageController::class, 'show'])->name('stock.show');
 
     Route::get('/obat', [MasterDataPageController::class, 'drugs'])->name('master.drugs');
+    Route::get('/obat/export', [DrugExportController::class, 'export'])->name('master.drugs.export');
+    Route::get('/obat/template', [DrugExportController::class, 'template'])->name('master.drugs.template');
     Route::get('/supplier', [MasterDataPageController::class, 'suppliers'])->name('master.suppliers');
     Route::get('/supplier/export', [SupplierExportController::class, 'export'])->name('master.suppliers.export');
     Route::get('/supplier/template', [SupplierExportController::class, 'template'])->name('master.suppliers.template');

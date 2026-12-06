@@ -36,6 +36,7 @@ import './components/confirm-dialog';
 import './components/data-table';
 import './components/dashboard-chart';
 import './components/distribution-form';
+import './components/drug-import';
 import './components/forecast-detail';
 import './components/forecast-form';
 import './components/form-async';

@@ -13,6 +13,7 @@
     'size' => 'md',
     'id' => null,
     'wrapperClass' => '',
+    'calendarClass' => '',
 ])
 
 @php
@@ -57,6 +58,7 @@
         ],
         'dateMin' => $min,
         'dateMax' => $max,
+        'styles' => $calendarClass !== '' ? ['calendar' => $calendarClass] : null,
     ], static fn ($value): bool => $value !== null), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 @endphp
 

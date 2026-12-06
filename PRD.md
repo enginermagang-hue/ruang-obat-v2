@@ -149,7 +149,9 @@ Peran tiap tingkat dalam rantai pasok:
   `1 Dus = 10 Box, 1 Box = 10 Strip, 1 Strip = N Tablet` dengan N per produk, bukan asumsi 10).
   Semua saldo & ledger disimpan dalam **base unit** (tablet/ml terkecil) dengan aturan pembulatan
   eksplisit (round-half-up, tolak konversi pecahan <1 base unit). Harga simpan per
-  `(obat, sumber dana)` untuk audit.
+  `(obat, sumber dana)` untuk audit. Impor/ekspor XLSX untuk obat: ekspor mengikuti filter daftar,
+  impor parsial per baris dengan kunci nama generik + kekuatan + bentuk sediaan; nama milik record
+  soft-deleted ditolak dan tidak dipulihkan otomatis.
 - **FR-07 (Satuan, Kategori, Supplier & Fasilitas):** Satuan kemasan, kategori farmakologi/program,
   PBF (nama, izin PBF/CDOB, kontak), fasilitas (`tipe: DINKES/RS/PKM/PUSTU`, `parent_id`, status
   BLUD, akun e-Monev). Non-aktif (soft-delete) bukan hapus fisik jika sudah dipakai transaksi.

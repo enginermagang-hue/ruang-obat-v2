@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DestructionController;
 use App\Http\Controllers\Api\V1\DistributionController;
 use App\Http\Controllers\Api\V1\DrugController;
+use App\Http\Controllers\Api\V1\DrugImportController;
 use App\Http\Controllers\Api\V1\DrugPackagingController;
 use App\Http\Controllers\Api\V1\DrugPriceController;
 use App\Http\Controllers\Api\V1\DrugReturnController;
@@ -66,6 +67,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
         Route::post('suppliers/import', [SupplierImportController::class, 'store']);
         Route::apiResource('suppliers', SupplierController::class);
         Route::get('drugs/categories', [DrugController::class, 'categories']);
+        Route::post('drugs/import', [DrugImportController::class, 'store']);
         Route::apiResource('drugs', DrugController::class);
         Route::apiResource('drugs.packagings', DrugPackagingController::class)
             ->parameters(['drugs' => 'drug', 'packagings' => 'packaging']);

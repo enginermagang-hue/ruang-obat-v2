@@ -204,6 +204,13 @@ return [
         'fund_source_description' => 'Endpoint /api/v1/fund-sources — fetch-all sekali, sort/filter lokal.',
         'fund_source_empty' => 'Belum ada sumber dana',
         'fund_source_empty_message' => 'Tambahkan sumber dana terlebih dahulu.',
+        'filter_mode_modal' => 'Filter mode: modal',
+        'filter_mode_overlay' => 'Filter mode: overlay (drawer kanan)',
+        'filter_mode_above' => 'Filter mode: above table toolbar',
+        'filter_mode_below' => 'Filter mode: below table toolbar',
+        'filter_mode_columns' => 'Filter mode: below table toolbar, 2 kolom',
+        'filter_mode_groups' => 'Filter mode: below table toolbar, grup 2 + 3 kolom',
+        'filter_mode_panel_width' => 'Filter mode: overlay, drawer 34rem, grup 2 kolom',
     ],
 
     'form_async' => [

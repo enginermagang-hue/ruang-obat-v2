@@ -73,6 +73,418 @@ it('renders a responsive skeleton that mirrors the table columns and mobile card
         ->not->toContain('table-fixed');
 });
 
+it('renders data table filters in a modal overlay when filter mode is modal', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="modal-filter-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['key' => 'status', 'label' => 'Status'],
+                ['key' => 'facility', 'label' => 'Facility'],
+            ]"
+            filter-mode="modal"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('id="modal-filter-table-filter-modal"')
+        ->toContain('class="hs-overlay hidden fixed inset-0 z-[120] overflow-y-auto"')
+        ->toContain('data-hs-overlay="#modal-filter-table-filter-modal"')
+        ->toContain('role="dialog"')
+        ->not->toContain('hs-dropdown-toggle')
+        ->not->toContain('data-toolbar-item');
+});
+
+it('makes both modal filter close buttons close the dialog', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="modal-close-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="modal"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    // Tombol X di header dan tombol "Tutup" di footer sama-sama memakai
+    // toggle deklaratif Preline, bukan `x-on:click` yang bergantung pada
+    // lookup selector di `$hsOverlayCollection`.
+    expect(substr_count($html, 'data-hs-overlay="#modal-close-table-filter-modal"'))->toBe(3)
+        ->and($html)->not->toContain('x-on:click="closeFilterPanel()"');
+});
+
+it('renders data table filters in a right side drawer when filter mode is overlay', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="overlay-filter-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="overlay"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('x-ref="filterPanel"')
+        ->toContain('id="overlay-filter-table-filter-panel"')
+        ->toContain('fixed inset-y-0 right-0 z-[70]')
+        ->toContain('translate-x-full')
+        ->toContain('aria-modal="true"')
+        ->toContain('x-on:click="toggleFilterPanel()"')
+        ->toContain('style="--dt-filter-panel-width: 28rem"')
+        ->toContain('sm:w-[min(var(--dt-filter-panel-width),100vw)]')
+        ->not->toContain('hs-dropdown-toggle')
+        ->not->toContain('hs-overlay');
+});
+
+it('lets the overlay filter panel width be configured', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="overlay-width-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="overlay"
+            filter-panel-width="34rem"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('style="--dt-filter-panel-width: 34rem"')
+        ->toContain('w-full flex-col')
+        ->toContain('sm:w-[min(var(--dt-filter-panel-width),100vw)]');
+});
+
+it('falls back to the default overlay panel width when given an unsafe value', function (string $width) {
+    $html = Blade::render(
+        <<<BLADE
+        <x-data-table
+            id="overlay-width-guard-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="overlay"
+            filter-panel-width="{$width}"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('style="--dt-filter-panel-width: 28rem"')
+        ->not->toContain('color:red');
+})->with([
+    'css injection' => ['34rem; color:red'],
+    'unitless' => ['34'],
+    'empty' => [''],
+]);
+
+it('keeps a close button in the overlay filter panel', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="overlay-close-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="overlay"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    // Tombol X di header drawer dan tombol "Tutup" di footer.
+    expect($html)
+        ->toContain('aria-label="Tutup"')
+        ->toContain('x-on:click="closeFilterPanel()"')
+        ->toContain('Tutup');
+});
+
+it('renders data table filter strips above and below the table toolbar', function (string $mode, string $strip) {
+    $html = Blade::render(
+        <<<BLADE
+        <x-data-table
+            id="strip-filter-table"
+            endpoint="/api/v1/test"
+            :columns="[['key' => 'name', 'label' => 'Name']]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="{$mode}"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('data-filter-strip="'.$strip.'"')
+        ->not->toContain('hs-dropdown-toggle')
+        ->not->toContain('x-ref="filterPanel"')
+        ->not->toContain('hs-overlay');
+})->with([
+    'above' => ['above-table-toolbar', 'above'],
+    'below' => ['below-table-toolbar', 'below'],
+]);
+
+it('accepts the legacy above/below table header filter mode names', function (string $mode, string $strip) {
+    $html = Blade::render(
+        <<<BLADE
+        <x-data-table
+            id="legacy-strip-table"
+            endpoint="/api/v1/test"
+            :columns="[['key' => 'name', 'label' => 'Name']]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="{$mode}"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)->toContain('data-filter-strip="'.$strip.'"');
+})->with([
+    'above' => ['above-table-header', 'above'],
+    'below' => ['below-table-header', 'below'],
+]);
+
+it('places the filter strips relative to the toolbar rather than the table header', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="strip-order-table"
+            endpoint="/api/v1/test"
+            :columns="[['key' => 'name', 'label' => 'Name']]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="below-table-toolbar"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    $toolbarPosition = strpos($html, 'x-ref="filterControls"');
+    $stripPosition = strpos($html, 'data-filter-strip="below"');
+    $skeletonPosition = strpos($html, 'x-show="loading"');
+
+    expect($toolbarPosition)->toBeLessThan($stripPosition)
+        ->and($stripPosition)->toBeLessThan($skeletonPosition);
+});
+
+it('places the above toolbar filter strip before the toolbar', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="above-order-table"
+            endpoint="/api/v1/test"
+            :columns="[['key' => 'name', 'label' => 'Name']]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="above-table-toolbar"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect(strpos($html, 'data-filter-strip="above"'))
+        ->toBeLessThan(strpos($html, 'x-ref="filterControls"'));
+});
+
+it('configures the filter field column count', function () {
+    $panel = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="columns-panel-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="modal"
+            :filter-columns="2"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    $strip = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="columns-strip-table"
+            endpoint="/api/v1/test"
+            :columns="[['key' => 'name', 'label' => 'Name']]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="below-table-toolbar"
+            :filter-columns="4"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($panel)
+        ->toContain('data-filter-group')
+        ->toContain('grid grid-cols-1 gap-3 sm:grid-cols-2')
+        ->toContain('max-w-2xl')
+        ->and($strip)->toContain('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4');
+});
+
+it('renders nested filter groups with a column count per group', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="nested-group-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['columns' => 2, 'filters' => [
+                    ['key' => 'from_facility_id', 'label' => 'From'],
+                    ['key' => 'to_facility_id', 'label' => 'To'],
+                ]],
+                ['columns' => 3, 'filters' => [
+                    ['key' => 'fund_source_id', 'label' => 'Fund source'],
+                    ['key' => 'issued_from', 'label' => 'Issued from'],
+                    ['key' => 'issued_to', 'label' => 'Issued to'],
+                ]],
+            ]"
+            filter-mode="below-table-toolbar"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect(substr_count($html, 'data-filter-group'))->toBe(2)
+        ->and($html)->toContain('data-filter-columns="2"')
+        ->and($html)->toContain('data-filter-columns="3"')
+        ->and($html)->toContain('grid grid-cols-1 gap-3 sm:grid-cols-2')
+        ->and($html)->toContain('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3')
+        ->and($html)->toContain('data-filter-field="from_facility_id"')
+        ->and($html)->toContain('data-filter-field="fund_source_id"');
+});
+
+it('lets a filter span multiple grid columns', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="colspan-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['columns' => 3, 'filters' => [
+                    ['key' => 'period', 'label' => 'Period', 'colSpan' => 2],
+                    ['key' => 'status', 'label' => 'Status'],
+                    ['key' => 'overflow', 'label' => 'Overflow', 'colSpan' => 9],
+                ]],
+            ]"
+            filter-mode="below-table-toolbar"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    // colSpan 2 -> sm:col-span-2; colSpan 9 di grup 3 kolom -> di-clamp ke 3.
+    expect($html)
+        ->toContain('w-full sm:col-span-2')
+        ->toContain('w-full sm:col-span-2 lg:col-span-3')
+        ->not->toContain('lg:col-span-9');
+});
+
+it('keeps the flat filter list working as a single implicit group', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="flat-group-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['key' => 'status', 'label' => 'Status'],
+                ['key' => 'facility', 'label' => 'Facility'],
+            ]"
+            filter-mode="modal"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect(substr_count($html, 'data-filter-group'))->toBe(1)
+        ->and($html)->toContain('data-filter-columns="1"')
+        ->and($html)->toContain('grid grid-cols-1 gap-3')
+        ->and($html)->toContain('data-filter-field="status"')
+        ->and($html)->toContain('data-filter-field="facility"');
+});
+
+it('lets a group column count override the global filter columns prop', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="group-override-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['columns' => 4, 'filters' => [['key' => 'status', 'label' => 'Status']]],
+            ]"
+            filter-mode="modal"
+            :filter-columns="2"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('data-filter-columns="4"')
+        ->toContain('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4');
+});
+
+it('keeps every nested filter key in the alpine config and renders its default', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="nested-config-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[
+                ['columns' => 2, 'filters' => [
+                    ['key' => 'status', 'label' => 'Status', 'default' => 'active'],
+                    ['key' => 'facility', 'label' => 'Facility'],
+                ]],
+            ]"
+            filter-mode="modal"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('\u0022key\u0022:\u0022status\u0022,\u0022default\u0022:\u0022active\u0022')
+        ->toContain('\u0022key\u0022:\u0022facility\u0022,\u0022default\u0022:\u0022\u0022')
+        ->toContain('data-filter-field="status"')
+        ->toContain('data-filter-field="facility"');
+});
+
+it('falls back to the dropdown filter mode when given an unknown mode', function () {
+    $html = Blade::render(
+        <<<'BLADE'
+        <x-data-table
+            id="fallback-filter-table"
+            endpoint="/api/v1/test"
+            :columns="[]"
+            :filters="[['key' => 'status', 'label' => 'Status']]"
+            filter-mode="unknown-mode"
+            :searchable="false"
+        />
+        BLADE
+    );
+
+    expect($html)
+        ->toContain('hs-dropdown-toggle')
+        ->not->toContain('data-filter-strip')
+        ->not->toContain('x-ref="filterPanel"');
+});
+
 it('renders tabs with linked accessible panels and configured variants', function () {
     $html = Blade::render(
         <<<'BLADE'

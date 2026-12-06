@@ -70,6 +70,54 @@ it('renders the in-transit view with its own heading', function () {
         ->assertSee('Transit');
 });
 
+it('offers facility, fund source, and issue date filters on both lists', function () {
+    $this->actingAs(sbbkPageUser('apoteker.pkm@ruang-obat.test'))
+        ->get('/distribusi')
+        ->assertOk()
+        ->assertSee('from_facility_id')
+        ->assertSee('to_facility_id')
+        ->assertSee('Semua fasilitas asal')
+        ->assertSee('Semua fasilitas tujuan')
+        ->assertSee('api/v1/facilities')
+        ->assertSee('fund_source_id')
+        ->assertSee('api/v1/fund-sources')
+        ->assertSee('Semua sumber dana')
+        ->assertSee('data-filter-date')
+        ->assertSee('z-[80]', false)
+        ->assertSee('--dt-filter-panel-width: 34rem', false)
+        ->assertSee('Terbit dari')
+        ->assertSee('Terbit sampai');
+
+    $this->actingAs(sbbkPageUser('apoteker.pkm@ruang-obat.test'))
+        ->get('/distribusi/in-transit')
+        ->assertOk()
+        ->assertSee('from_facility_id')
+        ->assertSee('fund_source_id')
+        ->assertSee('data-filter-date');
+});
+
+it('lays the sbbk filters out in two column groups inside the drawer', function () {
+    $response = $this->actingAs(sbbkPageUser('apoteker.pkm@ruang-obat.test'))
+        ->get('/distribusi')
+        ->assertOk();
+
+    $html = $response->getContent();
+
+    expect(substr_count($html, 'data-filter-group'))->toBe(3)
+        ->and(substr_count($html, 'data-filter-columns="2"'))->toBe(3);
+
+    // Fasilitas asal & tujuan harus berada pada grup yang sama.
+    $fromPosition = strpos($html, 'data-filter-field="from_facility_id"');
+    $toPosition = strpos($html, 'data-filter-field="to_facility_id"');
+    $secondGroup = strpos($html, 'data-filter-group', strpos($html, 'data-filter-group') + 1);
+    $thirdGroup = strpos($html, 'data-filter-group', $secondGroup + 1);
+
+    expect($fromPosition)->toBeGreaterThan($secondGroup)
+        ->and($fromPosition)->toBeLessThan($thirdGroup)
+        ->and($toPosition)->toBeGreaterThan($secondGroup)
+        ->and($toPosition)->toBeLessThan($thirdGroup);
+});
+
 it('opens the sbbk form with approved requests to distribute', function () {
     $maker = sbbkPageUser('operator.pustu@ruang-obat.test');
 

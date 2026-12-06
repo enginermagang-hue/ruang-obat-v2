@@ -522,6 +522,39 @@ it('reports in-transit aging in the distribution list', function () {
         ->and($row['in_transit_days'])->toBe(0);
 });
 
+it('filters the list by fund source and issue date range', function () {
+    $dak = (int) FundSource::query()->where('code', 'DAK')->value('id');
+    $apbd = (int) FundSource::query()->where('code', 'APBD_I')->value('id');
+
+    $make = fn (string $number, int $fundSourceId, string $issuedAt): Distribution => Distribution::query()->create([
+        'from_facility_id' => facilityId('PKM-01'),
+        'to_facility_id' => facilityId('PUSTU-01'),
+        'sbbk_number' => $number,
+        'fund_source_id' => $fundSourceId,
+        'status' => 'in_transit',
+        'issued_at' => $issuedAt,
+        'total_value' => 10000,
+    ]);
+
+    $inside = $make('SBBK-FILTER-INSIDE', $dak, now()->subDays(2)->toDateTimeString());
+    $outsideDate = $make('SBBK-FILTER-OUTSIDE-DATE', $dak, now()->subMonths(3)->toDateTimeString());
+    $outsideFund = $make('SBBK-FILTER-OUTSIDE-FUND', $apbd, now()->subDays(2)->toDateTimeString());
+
+    Sanctum::actingAs(distUser('apoteker.pkm@ruang-obat.test'));
+
+    $range = now()->subWeek()->toDateString().'&to='.now()->toDateString();
+
+    $this->getJson("/api/v1/distributions?from={$range}")
+        ->assertOk()
+        ->assertJsonFragment(['sbbk_number' => $inside->sbbk_number])
+        ->assertJsonMissing(['sbbk_number' => $outsideDate->sbbk_number]);
+
+    $this->getJson("/api/v1/distributions?fund_source_id={$dak}&from={$range}")
+        ->assertOk()
+        ->assertJsonFragment(['sbbk_number' => $inside->sbbk_number])
+        ->assertJsonMissing(['sbbk_number' => $outsideFund->sbbk_number]);
+});
+
 it('rejects a request reference that does not match the sbbk header', function () {
     seedPkmStock();
 

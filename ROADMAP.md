@@ -208,6 +208,9 @@ integritas di SQLite **dan** MySQL.
 - [x] Ekspor PDF (kop + QR + tanda tangan) dan XLSX untuk PO, SBBK, BAST, LPLPO, RKO, dan BA Opname
 - [x] Impor/ekspor supplier (XLSX/XLS/CSV): ekspor mengikuti filter `q`/`is_active`, impor parsial
       per baris dengan kunci nama PBF + laporan error bernomor baris, template 2 sheet
+- [x] Impor/ekspor obat (XLSX/XLS/CSV) di halaman `/obat`: ekspor mengikuti filter
+      `q`/`category`/`is_active`, impor parsial per baris dengan kunci nama generik + kekuatan +
+      bentuk sediaan + laporan error bernomor baris, template 2 sheet
 - [x] Test: SoD (PO, penerimaan, permintaan, opname, LPLPO, RKO), immutable ledger (model guard +
       trigger MySQL), dan akurasi ANN (MAPE/SMAPE + backtest TEST)
 - [x] Uji NFR Pustu otomatis: payload <500 KB dan respons server <5 dtk pada
@@ -281,6 +284,13 @@ mudah dipindai.
 
 ### API v1 & RBAC
 
+- **2026-12-06** — Impor/ekspor obat: `GET /obat/export` (XLSX 18 kolom full round-trip, hormati
+  filter `q`/`category`/`is_active`) + `GET /obat/template` (sheet data + petunjuk) di web, dan
+  `POST /api/v1/drugs/import` (XLSX/XLS/CSV, maks. 5 MB/1.000 baris, upsert per kunci nama generik +
+  kekuatan + bentuk sediaan, validasi parsial + error per baris, tolak obat soft-deleted/duplikat
+  dalam berkas); modal `drug-import`, audit `drug.imported`/`exported`/`template_downloaded`; 9
+  test.
+
 - **2026-12-03** — Impor/ekspor supplier: `GET /supplier/export` (XLSX 7 kolom, hormati filter
   `q`/`is_active`, nomor izin sebagai teks) + `GET /supplier/template` (sheet data + petunjuk) di
   web, dan `POST /api/v1/suppliers/import` (XLSX/XLS/CSV, maks. 5 MB/1.000 baris, upsert per nama
@@ -344,6 +354,14 @@ mudah dipindai.
 
 ### Blade & komponen
 
+- **2026-12-06** — Filter halaman `/distribusi` dan `/distribusi/in-transit`: fasilitas asal/tujuan
+  (remote search `/api/v1/facilities`), sumber dana (`/api/v1/fund-sources`), serta rentang tanggal
+  terbit (`from`/`to` → `whereDate(issued_at)` di `DistributionController::index`, baru untuk
+  `fund_source_id`). `data-table` mendukung tipe filter `date` (Preline datepicker + event
+  `change.hs.datepicker`, reset ikut `clearFilters`); kalender filter diberi `z-[60]` lewat prop
+  baru `calendarClass` di `x-inputs.date` agar tampil di atas panel overflow `z-50` (kalender
+  di-append ke `<body>` tanpa z-index bawaan); key baru di `lang/id/distribution.php`; test API
+  filter + render halaman.
 - **2026-12-04** — Global search: palette `Ctrl/Cmd+K` kini memanggil `GET /api/v1/search?q=`
   (agregat 19 grup: obat, fasilitas, supplier, sumber dana, lot stok, PO, penerimaan, permintaan,
   SBBK, BAST, pemakaian, opname, LPLPO, RKO, forecast, karantina, retur, pengguna, audit). Grup

@@ -149,6 +149,15 @@ return [
                 'empty_title' => 'Belum ada SBBK',
                 'empty_message' => 'SBBK diterbitkan dari permintaan yang sudah disetujui induk.',
             ],
+            'filters' => [
+                'all_from_facilities' => 'Semua fasilitas asal',
+                'all_to_facilities' => 'Semua fasilitas tujuan',
+                'search_facility' => 'Cari fasilitas…',
+                'all_fund_sources' => 'Semua sumber dana',
+                'search_fund_sources' => 'Cari sumber dana…',
+                'issued_from' => 'Terbit dari',
+                'issued_to' => 'Terbit sampai',
+            ],
         ],
 
         'in_transit' => [

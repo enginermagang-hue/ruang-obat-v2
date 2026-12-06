@@ -335,6 +335,8 @@ Alpine.data('dataTable', (config = {}) => ({
     meta: { current_page: 1, per_page: config.perPage ?? 20, total: 0, last_page: 1 },
     filterValues: Object.fromEntries((config.filters ?? []).map((filter) => [filter.key, filter.default ?? ''])),
     filterDefinitions: config.filters ?? [],
+    filterMode: config.filterMode ?? 'dropdown',
+    filterPanelOpen: false,
     loading: true,
     error: '',
     overflowCount: 0,
@@ -343,7 +345,11 @@ Alpine.data('dataTable', (config = {}) => ({
 
     init() {
         this.$nextTick(() => {
-            this.setupToolbar();
+            if (this.filterMode === 'dropdown') {
+                this.setupToolbar();
+            }
+
+            this.setupDateFilters();
             this.observeActionDropdowns();
         });
         this.load();
@@ -352,6 +358,12 @@ Alpine.data('dataTable', (config = {}) => ({
     destroy() {
         this.actionObserver?.disconnect?.();
         destroyActionDropdowns(this.$el);
+
+        // Jangan tinggalkan halaman terkunci bila drawer masih terbuka saat
+        // komponen dilepas.
+        if (this.filterMode === 'overlay' && this.filterPanelOpen) {
+            document.body.style.overflow = '';
+        }
     },
 
     async load() {
@@ -542,6 +554,48 @@ Alpine.data('dataTable', (config = {}) => ({
         }
     },
 
+    /**
+     * Filter tanggal memakai Preline datepicker, yang memancarkan CustomEvent
+     * `change.hs.datepicker` (bukan native `change`) saat user memilih tanggal.
+     * Listener dipasang sekali di sini; nilai dibaca dari `input.value`.
+     *
+     * Query memakai `$el` agar input di panel/modal/strip ikut terikat, bukan
+     * hanya yang berada di toolbar.
+     */
+    setupDateFilters() {
+        const inputs = this.$el?.querySelectorAll?.('[data-filter-date]') ?? [];
+
+        inputs.forEach((input) => {
+            if (input.dataset.filterDateBound === '1') {
+                return;
+            }
+
+            input.dataset.filterDateBound = '1';
+
+            const sync = () => {
+                const key = input.dataset.filterDate;
+
+                if (!key) {
+                    return;
+                }
+
+                const value = input.value ?? '';
+
+                // Datepicker bisa memancarkan lebih dari satu event untuk satu
+                // pemilihan; abaikan bila nilai tidak berubah agar tidak dobel request.
+                if ((this.filterValues[key] ?? '') === value) {
+                    return;
+                }
+
+                this.setFilter(key, value);
+            };
+
+            input.addEventListener('change.hs.datepicker', sync);
+            input.addEventListener('change', sync);
+            input.addEventListener('input', sync);
+        });
+    },
+
     observeActionDropdowns() {
         if (!(this.$el instanceof Element)) {
             return;
@@ -673,11 +727,15 @@ Alpine.data('dataTable', (config = {}) => ({
         this.filterValues = Object.fromEntries(this.filterDefinitions.map((filter) => [filter.key, filter.default ?? '']));
         this.page = 1;
 
-        this.$refs.filterControls
+        this.$el
             ?.querySelectorAll('[data-filter-select]')
             .forEach((select) => setSelectValue(select, ''));
 
-        this.$refs.filterControls
+        this.$el
+            ?.querySelectorAll('[data-filter-date]')
+            .forEach((input) => this.clearDateInput(input));
+
+        this.$el
             ?.querySelectorAll('[data-filter-combobox]')
             .forEach((wrapper) => {
                 const combobox = wrapper.querySelector('[x-data]') ?? wrapper;
@@ -689,7 +747,72 @@ Alpine.data('dataTable', (config = {}) => ({
         }
     },
 
+    /**
+     * Kosongkan input filter tanggal: `input.value` saja tidak cukup karena
+     * datepicker menyimpan tanggal terpilih di `context.selectedDates` dan
+     * akan menampilkan highlight lama saat dibuka kembali.
+     */
+    clearDateInput(input) {
+        input.value = '';
+
+        try {
+            const instance = window.$hsDatepickerCollection?.find((entry) => entry?.element?.el === input)?.element;
+            const context = instance?.vanillaCalendar?.context;
+
+            if (context && Array.isArray(context.selectedDates)) {
+                context.selectedDates = [];
+            }
+        } catch {
+            // Best-effort: highlight kalender yang tersisa tidak memengaruhi query.
+        }
+    },
+
+    toggleFilterPanel() {
+        if (this.filterPanelOpen) {
+            this.closeFilterPanel();
+
+            return;
+        }
+
+        this.filterPanelOpen = true;
+
+        // Kunci scroll halaman selama drawer terbuka, seperti modal.
+        if (this.filterMode === 'overlay') {
+            document.body.style.overflow = 'hidden';
+
+            this.$nextTick(() => this.$refs.filterPanel?.focus?.());
+        }
+    },
+
     closeFiltersOnOutside(event) {
+        if (this.filterMode === 'overlay') {
+            const panel = this.$refs.filterPanel;
+
+            if (!this.filterPanelOpen || !(panel instanceof Element)) {
+                return;
+            }
+
+            // Klik pada tombol toggle ditangani oleh `toggleFilterPanel()`;
+            // jangan tutup panel di sini agar tidak langsung terbuka-tutup.
+            if (event.target?.closest?.('[data-filter-toggle]')) {
+                return;
+            }
+
+            // Klik di dalam panel bukan "di luar". Backdrop menutup lewat
+            // handler `x-on:click` miliknya sendiri.
+            if (panel.contains(event.target) || event.target?.closest?.('[data-hs-select-dropdown], [data-hs-datepicker]')) {
+                return;
+            }
+
+            this.closeFilterPanel();
+
+            return;
+        }
+
+        if (this.filterMode !== 'dropdown') {
+            return;
+        }
+
         const dropdown = this.$refs.filterDropdown;
         const target = event.target;
 
@@ -705,6 +828,25 @@ Alpine.data('dataTable', (config = {}) => ({
     },
 
     closeFilterPanel() {
+        if (this.filterMode === 'overlay') {
+            this.filterPanelOpen = false;
+            document.body.style.overflow = '';
+
+            return;
+        }
+
+        if (this.filterMode === 'modal') {
+            // Tombol tutup di markup memakai `data-hs-overlay` (deklaratif),
+            // jadi jalur ini hanya cadangan untuk Escape.
+            window.HSOverlay?.close(`#${this.$el.id}-filter-modal`);
+
+            return;
+        }
+
+        if (this.filterMode !== 'dropdown') {
+            return;
+        }
+
         const dropdown = this.$refs.filterDropdown;
 
         if (dropdown instanceof Element) {
